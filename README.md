@@ -24,19 +24,23 @@ le pilote automatique. Tout changement de prix, de texte ou d'offre attend son O
 Pas encore construit : transcription et chapitres automatiques des vidéos, alertes WhatsApp, upsell en un clic après l'achat, paiement en
 plusieurs fois, domaines personnalisés, tarif à la performance.
 
-## Conformité : qui encaisse l'argent
+## Encaissement : le créateur donne seulement son numéro
 
-Encaisser l'argent des acheteurs pour le compte d'autres créateurs, puis le leur reverser, est un service de paiement réservé aux
-établissements agréés par la BCEAO (Instruction n° 001-01-2024, articles 9, 11 et 19). Le code applique donc trois modes, par créateur :
+Le créateur n'a besoin d'aucune compétence technique : dans ses réglages, il saisit son nom, son opérateur (Wave, Orange Money, MTN,
+Moov) et son numéro. Maketia fait le reste.
 
-- `platform` : le compte Paystack de la plateforme encaisse. Réservé au propriétaire de la plateforme (`is_platform_owner`), sauf si
-  `ALLOW_THIRD_PARTY_COLLECTION=true`.
-- `own_account` (par défaut) : le créateur relie son propre compte Paystack ; l'argent arrive directement chez lui. Sa clé est chiffrée
-  (AES-256-GCM) et n'est jamais renvoyée au navigateur.
-- `subaccount` : partage automatique Paystack vers le compte secondaire du créateur, bloqué tant que `ALLOW_PAYSTACK_SUBACCOUNTS` n'est pas
-  à `true` (à activer quand Paystack a confirmé la fonction en Côte d'Ivoire).
+- **Mode `subaccount` (par défaut)** : Maketia crée pour lui un compte secondaire chez Paystack, relié à son numéro Mobile Money. À chaque
+  vente, Paystack (prestataire agréé) encaisse, garde la commission Maketia et verse lui-même la part du créateur sur son numéro.
+  Maketia ne détient jamais l'argent des créateurs. S'active avec `ALLOW_PAYSTACK_SUBACCOUNTS=true`, une fois que Paystack a confirmé
+  que les comptes secondaires avec versement Mobile Money sont ouverts pour ton compte en Côte d'Ivoire.
+- **Mode `platform`** : le compte Paystack de la plateforme encaisse. Toujours permis pour le propriétaire. Pour les autres créateurs,
+  seulement si `ALLOW_THIRD_PARTY_COLLECTION=true` : la plateforme reverse alors chaque lundi les gains de plus de 72 h par l'API Wave
+  Payout (`WAVE_PAYOUT_API_KEY`), et marque « à faire à la main » les autres opérateurs. Encaisser puis reverser l'argent d'autrui est un
+  service de paiement réservé aux établissements agréés par la BCEAO (Instruction n° 001-01-2024, articles 9, 11 et 19) : n'active ce
+  mode qu'avec un agrément ou un partenariat validé par un juriste.
+- **Mode `own_account` (option avancée)** : un créateur qui a déjà un compte Paystack peut y relier sa propre clé.
 
-Fais valider ce schéma par un juriste avant d'ouvrir la plateforme à d'autres créateurs.
+Tant qu'aucun mode n'est ouvert pour un créateur, son numéro est enregistré et ses pages affichent « paiement bientôt ouvert ».
 
 ## Installer
 

@@ -54,3 +54,22 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border);
 .sales details { border-bottom: 1px solid var(--border); padding: 10px 0; }
 .player-wrap { position: relative; }
 .watermark { position: absolute; pointer-events: none; color: rgba(255, 255, 255, 0.45); font-size: 0.8rem; text-shadow: 0 0 2px rgba(0, 0, 0, 0.6); transition: top 1s, left 1s; z-index: 2; }
+
+/* Landing page */
+.hero { background: linear-gradient(180deg, #fff3ea 0%, var(--bg) 100%); padding: 56px 0 32px; }
+.hero h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 8px 0 16px; }
+.kicker { color: var(--accent-dark); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.85rem; }
+.lead { font-size: 1.15rem; color: #3d3a35; }
+.button.big { padding: 14px 22px; font-size: 1.05rem; }
+.center { text-align: center; }
+.features { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.features .card h3 { margin-top: 0; }
+.steps li { margin: 10px 0; font-size: 1.05rem; }
+.pricing { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); max-width: 720px; margin: 0 auto; }
+.price-big { font-size: 1.8rem; font-weight: 800; margin: 8px 0; }
+.muted-card { opacity: 0.8; }
+details.faq { border-bottom: 1px solid var(--border); padding: 12px 0; }
+details.faq summary { font-weight: 600; cursor: pointer; }
+section { padding: 32px 0; }
+.footer { border-top: 1px solid var(--border); padding: 16px 0; color: var(--muted); font-size: 0.9rem; }
+.footer a { color: var(--muted); }

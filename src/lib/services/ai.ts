@@ -28,7 +28,12 @@ const SalesPageSchema = z.object({
 
 export class GenerationError extends Error {}
 
-const client = new Anthropic();
+let client: Anthropic | null = null;
+function anthropic(): Anthropic {
+  // Créé à la première utilisation : la clé API n'est lue qu'au moment de générer une page.
+  client ??= new Anthropic();
+  return client;
+}
 
 /**
  * Écrit une page de vente pour un angle donné.
@@ -44,7 +49,7 @@ export async function generateSalesPage(
   if (opts.current) prompt += `\n\nPage actuelle (JSON) :\n${JSON.stringify(opts.current)}`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const response = await client.messages.parse({
+    const response = await anthropic().messages.parse({
       model,
       max_tokens: 8000,
       system: systemPrompt(),

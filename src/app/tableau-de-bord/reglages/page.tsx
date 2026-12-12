@@ -1,20 +1,54 @@
 import { serverClient } from "@/lib/supabase/server.ts";
-import { savePaystackKey, saveSettings } from "../actions.ts";
+import { connectPayoutAction, savePaystackKey, saveSettings } from "../actions.ts";
 import { siteUrl } from "@/lib/env.ts";
 
-export default async function Settings() {
+const OPERATORS = [
+  { value: "wave", label: "Wave" },
+  { value: "orange", label: "Orange Money" },
+  { value: "mtn", label: "MTN MoMo" },
+  { value: "moov", label: "Moov Money" },
+];
+
+export default async function Settings({ searchParams }: { searchParams: Promise<{ versement?: string }> }) {
+  const sp = await searchParams;
   const supabase = await serverClient();
   const { data: auth } = await supabase.auth.getUser();
   const { data: p } = await supabase
     .from("profiles")
-    .select("display_name, whatsapp, payout_phone, payout_operator, telegram_chat_id, telegram_link_code, payment_mode, commission_bps, is_platform_owner")
+    .select("display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error, telegram_chat_id, telegram_link_code, payment_mode, commission_bps")
     .eq("id", auth.user!.id)
     .single();
   const bot = process.env.TELEGRAM_BOT_USERNAME;
+  const commission = ((p?.commission_bps ?? 700) / 100).toString().replace(".", ",");
 
   return (
     <div className="narrow">
       <h1>Réglages</h1>
+
+      <div className="card">
+        <h2>Recevoir mes gains</h2>
+        <p>
+          Donne simplement ton numéro Mobile Money. À chaque vente, ta part ({100 - Number(commission.replace(",", "."))} %) t'est versée sur
+          ce numéro ; Maketia garde {commission} %.
+        </p>
+        {sp.versement === "ok" && <p className="notice">C'est enregistré.</p>}
+        {p?.payout_status === "active" && <p><span className="badge ok">actif</span> Versements vers {p.payout_phone}.</p>}
+        {p?.payout_status === "pending" && (
+          <p className="notice">Ton numéro est enregistré. Tes ventes s'ouvriront dès que le versement automatique sera activé sur Maketia.</p>
+        )}
+        {p?.payout_status === "error" && <p className="error">{p.payout_error}</p>}
+        <form action={connectPayoutAction}>
+          <label>Nom du titulaire du compte Mobile Money</label>
+          <input name="payout_name" defaultValue={p?.payout_name ?? ""} required placeholder="Comme sur ta pièce d'identité" />
+          <label>Opérateur</label>
+          <select name="payout_operator" defaultValue={p?.payout_operator ?? "wave"} required>
+            {OPERATORS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <label>Numéro</label>
+          <input name="payout_phone" defaultValue={p?.payout_phone ?? ""} required placeholder="07 07 00 00 00" inputMode="tel" />
+          <button type="submit" style={{ marginTop: 12 }}>Enregistrer mon numéro</button>
+        </form>
+      </div>
 
       <form action={saveSettings} className="card">
         <h2>Mon profil</h2>
@@ -22,46 +56,8 @@ export default async function Settings() {
         <input name="display_name" defaultValue={p?.display_name ?? ""} />
         <label>WhatsApp</label>
         <input name="whatsapp" defaultValue={p?.whatsapp ?? ""} />
-        <label>Numéro Mobile Money pour recevoir tes gains</label>
-        <input name="payout_phone" defaultValue={p?.payout_phone ?? ""} placeholder="07 07 00 00 00" />
-        <label>Opérateur</label>
-        <select name="payout_operator" defaultValue={p?.payout_operator ?? ""}>
-          <option value="">Choisir</option>
-          <option value="wave">Wave</option>
-          <option value="orange">Orange Money</option>
-          <option value="mtn">MTN MoMo</option>
-          <option value="moov">Moov Money</option>
-        </select>
         <button type="submit" style={{ marginTop: 12 }}>Enregistrer</button>
       </form>
-
-      <div className="card">
-        <h2>Encaissement</h2>
-        <p>
-          Mode actuel :{" "}
-          <b>
-            {p?.payment_mode === "platform"
-              ? "compte Paystack de la plateforme"
-              : p?.payment_mode === "subaccount"
-                ? "partage automatique Paystack"
-                : "ton propre compte Paystack"}
-          </b>
-          . Commission Maketia : {((p?.commission_bps ?? 700) / 100).toString().replace(".", ",")} %.
-        </p>
-        <p className="small muted">
-          Avec ton propre compte Paystack, l'argent de tes ventes arrive directement chez toi. Paystack accepte en Côte d'Ivoire les
-          entreprises en démarrage : pièce d'identité, justificatif de domicile et compte Mobile Money ou bancaire au même nom.
-        </p>
-        <form action={savePaystackKey}>
-          <label>Clé secrète Paystack (sk_test_… ou sk_live_…)</label>
-          <input name="paystack_secret" type="password" autoComplete="off" required />
-          <p className="small muted">Elle est vérifiée auprès de Paystack, puis chiffrée. Elle ne s'affiche plus jamais ensuite.</p>
-          <button type="submit">Relier mon compte Paystack</button>
-        </form>
-        <p className="small muted">
-          Dans Paystack, règle l'adresse du webhook sur <code>{siteUrl()}/api/webhooks/paystack</code>.
-        </p>
-      </div>
 
       <div className="card">
         <h2>Alertes Telegram</h2>
@@ -74,6 +70,20 @@ export default async function Settings() {
           </p>
         )}
       </div>
+
+      <details className="card">
+        <summary><b>Option avancée : utiliser mon propre compte Paystack</b></summary>
+        <p className="small muted">
+          Seulement si tu as déjà un compte Paystack. L'argent arrive alors directement sur ton compte Paystack, et tu règles la commission
+          Maketia à part.
+        </p>
+        <form action={savePaystackKey}>
+          <label>Clé secrète Paystack (sk_test_… ou sk_live_…)</label>
+          <input name="paystack_secret" type="password" autoComplete="off" required />
+          <button type="submit" style={{ marginTop: 12 }}>Relier mon compte Paystack</button>
+        </form>
+        <p className="small muted">Dans Paystack, règle l'adresse du webhook sur <code>{siteUrl()}/api/webhooks/paystack</code>.</p>
+      </details>
     </div>
   );
 }

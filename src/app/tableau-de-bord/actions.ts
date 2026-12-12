@@ -10,6 +10,7 @@ import { auditContent, type Angle, type ProductBrief, type SalesPageContent } fr
 import { encryptSecret } from "@/lib/core/cryptobox.ts";
 import { generateSalesPage, GenerationError } from "@/lib/services/ai.ts";
 import { decideProposal } from "@/lib/services/proposals.ts";
+import { connectPayout } from "@/lib/services/payout-setup.ts";
 import { env } from "@/lib/env.ts";
 
 async function requireUser() {
@@ -243,20 +244,25 @@ export async function answerProposal(fd: FormData) {
 
 export async function saveSettings(fd: FormData) {
   const { supabase, user } = await requireUser();
-  const phoneRaw = str(fd, "payout_phone");
-  const operator = str(fd, "payout_operator");
-  const phone = phoneRaw ? normalizePhone(phoneRaw) : null;
-  if (phoneRaw && !phone) throw new Error("Numéro Mobile Money invalide.");
   await supabase
     .from("profiles")
-    .update({
-      display_name: str(fd, "display_name") || null,
-      whatsapp: str(fd, "whatsapp") || null,
-      payout_phone: phone,
-      payout_operator: ["wave", "orange", "mtn", "moov"].includes(operator) ? operator : null,
-    })
+    .update({ display_name: str(fd, "display_name") || null, whatsapp: str(fd, "whatsapp") || null })
     .eq("id", user.id);
   revalidatePath("/tableau-de-bord/reglages");
+}
+
+/** Le créateur donne son nom, son opérateur et son numéro : Maketia s'occupe du reste. */
+export async function connectPayoutAction(fd: FormData) {
+  const { user } = await requireUser();
+  const name = requireText(fd.get("payout_name"), "Nom du titulaire", 120);
+  const operator = str(fd, "payout_operator");
+  if (!["wave", "orange", "mtn", "moov"].includes(operator)) throw new Error("Choisis ton opérateur.");
+  const phone = normalizePhone(str(fd, "payout_phone"));
+  if (!phone) throw new Error("Numéro Mobile Money invalide.");
+  const result = await connectPayout(user.id, { name, operator: operator as "wave" | "orange" | "mtn" | "moov", phone });
+  revalidatePath("/tableau-de-bord/reglages");
+  revalidatePath("/tableau-de-bord");
+  redirect(`/tableau-de-bord/reglages?versement=${result.ok ? "ok" : "erreur"}`);
 }
 
 /** La clé secrète Paystack du créateur est chiffrée avant d'être stockée ; elle n'est jamais renvoyée au navigateur. */
