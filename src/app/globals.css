@@ -34,6 +34,8 @@ button.secondary, .button.secondary { background: transparent; color: var(--text
 button:disabled { opacity: 0.6; cursor: wait; }
 button.link { background: none; color: var(--muted, inherit); padding: 0; font-weight: 400; text-decoration: underline; }
 button.link:hover { background: none; }
+.button.google { display: block; text-align: center; background: #fff; color: #1f1f1f; border: 1px solid var(--border); }
+.button.google:hover { background: #f5f5f5; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; border: 1px solid var(--border); }
 .badge.ok { color: var(--ok); border-color: var(--ok); }
 .badge.warn { color: var(--warn); border-color: var(--warn); }

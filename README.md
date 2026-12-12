@@ -57,7 +57,9 @@ npm run dev
 2. **Stockage des fichiers** : dans le même onglet, un stockage Blob privé relié au projet remplit `BLOB_READ_WRITE_TOKEN`.
 3. **Connexion et propriétaire** : `SESSION_SECRET` se génère avec `openssl rand -base64 32`. Mets ton adresse dans `OWNER_EMAIL` :
    à ta première connexion, ton compte devient le propriétaire de la plateforme. La connexion se fait par un lien envoyé par e-mail
-   (Resend), valable 15 minutes, sans mot de passe.
+   (Resend), valable 15 minutes, sans mot de passe, ou avec Google.
+   Pour Google : dans Google Cloud Console, crée un ID client OAuth de type « Application Web », ajoute l'URI de redirection
+   `https://ton-domaine/auth/google/retour`, puis mets `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` dans Vercel.
 4. **Paystack** : mets la clé secrète dans `PAYSTACK_SECRET_KEY` et l'adresse du webhook sur `https://ton-domaine/api/webhooks/paystack`.
 5. **Mux** : crée un jeton d'accès (Mux Video), une clé de signature (Signing Keys) et un webhook vers `https://ton-domaine/api/webhooks/mux`.
 6. **Telegram** : crée un bot avec @BotFather, puis déclare le webhook :

@@ -74,6 +74,13 @@ export async function consumeLoginLink(token: string): Promise<{ user: SessionUs
   return { user, next: safeNextPath(row.next_path) };
 }
 
+/** Ouvre une session pour une adresse déjà vérifiée (par exemple par Google). */
+export async function loginWithVerifiedEmail(email: string): Promise<SessionUser> {
+  const user = await ensureProfile(email.trim().toLowerCase());
+  await startSession(user);
+  return user;
+}
+
 /** Crée le compte à la première connexion. L'adresse de OWNER_EMAIL devient le propriétaire de la plateforme. */
 async function ensureProfile(email: string): Promise<SessionUser> {
   const owner = (envOptional("OWNER_EMAIL") ?? "").trim().toLowerCase();
