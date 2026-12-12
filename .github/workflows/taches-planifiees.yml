@@ -1,0 +1,24 @@
+# Tâches fréquentes, gratuites sur un dépôt public : le plan Hobby de Vercel n'autorise qu'une tâche par jour.
+# À configurer : Settings > Secrets and variables > Actions
+#   - secret MAKETIA_CRON_SECRET = la même valeur que CRON_SECRET sur Vercel
+#   - variable MAKETIA_URL = l'adresse du site, sans / à la fin
+name: Taches planifiees Maketia
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  appeler:
+    runs-on: ubuntu-latest
+    if: ${{ vars.MAKETIA_URL != '' }}
+    steps:
+      - name: Relance des paiements non terminés (toutes les 15 minutes)
+        run: curl -fsS -H "Authorization: Bearer ${{ secrets.MAKETIA_CRON_SECRET }}" "${{ vars.MAKETIA_URL }}/api/cron/recovery"
+      - name: Optimisation (au début de chaque heure)
+        if: ${{ github.event.schedule == '*/15 * * * *' && startsWith(format('{0}', github.run_number), '') }}
+        run: |
+          if [ "$(date -u +%M)" -lt 15 ]; then
+            curl -fsS -H "Authorization: Bearer ${{ secrets.MAKETIA_CRON_SECRET }}" "${{ vars.MAKETIA_URL }}/api/cron/optimize"
+          fi

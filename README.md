@@ -61,9 +61,10 @@ npm run dev
 5. **Telegram** : crée un bot avec @BotFather, puis déclare le webhook :
    `curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://ton-domaine/api/webhooks/telegram&secret_token=<TELEGRAM_WEBHOOK_SECRET>"`
 6. **Secrets internes** : `DOWNLOAD_TOKEN_SECRET`, `ENCRYPTION_KEY` et `CRON_SECRET` se génèrent avec `openssl rand -base64 32`.
-7. **Vercel** : importe le dépôt, copie les variables d'environnement, et déploie. Les tâches planifiées sont dans `vercel.json`
-   (relance toutes les 15 minutes, optimisation toutes les heures, résumé à 20 h). Le plan gratuit n'autorise qu'une tâche par jour :
-   le plan Pro est nécessaire pour ces fréquences.
+7. **Vercel** : le projet `maketia` est relié au dépôt. Copie les variables d'environnement, puis déploie. Les tâches de `vercel.json`
+   tournent une fois par jour (limite du plan gratuit). La relance toutes les 15 minutes et l'optimisation toutes les heures passent par
+   GitHub Actions (`.github/workflows/taches-planifiees.yml`), gratuit sur un dépôt public : ajoute le secret `MAKETIA_CRON_SECRET` et la
+   variable `MAKETIA_URL` dans les réglages du dépôt.
 
 Aucune clé ne doit être écrite dans le dépôt : il est public.
 
