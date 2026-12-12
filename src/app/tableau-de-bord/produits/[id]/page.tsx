@@ -1,0 +1,231 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { serverClient } from "@/lib/supabase/server.ts";
+import { productMetrics } from "@/lib/services/metrics.ts";
+import { formatXof } from "@/lib/core/money.ts";
+import { pct } from "@/lib/core/analytics.ts";
+import { ANGLES, type Angle, type SalesPageContent } from "@/lib/core/salespage.ts";
+import { siteUrl } from "@/lib/env.ts";
+import {
+  addLesson,
+  addModule,
+  deleteFile,
+  generateVariants,
+  setProductStatus,
+  setVariantStatus,
+  updateProduct,
+  updateVariant,
+} from "../../actions.ts";
+import { FileUploader } from "./FileUploader.tsx";
+import { LessonUploader } from "./LessonUploader.tsx";
+
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await serverClient();
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: product } = await supabase.from("products").select("*").eq("id", id).single();
+  if (!product || !auth.user) notFound();
+
+  const [{ data: files }, { data: modules }, { data: lessons }, { data: variants }, metrics] = await Promise.all([
+    supabase.from("product_files").select("id, filename, size_bytes, is_bump").eq("product_id", id).order("created_at"),
+    supabase.from("course_modules").select("id, title, position").eq("product_id", id).order("position"),
+    supabase.from("lessons").select("id, module_id, title, position, video_status").eq("product_id", id).order("position"),
+    supabase.from("page_variants").select("id, label, angle, status, weight, content").eq("product_id", id).order("label"),
+    productMetrics(id),
+  ]);
+  const brief = product.brief as { audience?: string; problem?: string; result?: string; bonus?: string | null };
+  const url = `${siteUrl()}/p/${product.slug}`;
+  const o = metrics.overall;
+
+  return (
+    <>
+      <p><Link href="/tableau-de-bord">← Mes produits</Link></p>
+      <h1>{product.title}</h1>
+      <div className="row">
+        <span className={`badge ${product.status === "published" ? "ok" : ""}`}>{product.status === "published" ? "en ligne" : "brouillon"}</span>
+        {product.status === "published" && <a href={url} target="_blank" rel="noreferrer">{url}</a>}
+        <form action={setProductStatus}>
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="status" value={product.status === "published" ? "draft" : "published"} />
+          <button type="submit" className={product.status === "published" ? "secondary" : ""}>
+            {product.status === "published" ? "Retirer de la vente" : "Publier"}
+          </button>
+        </form>
+      </div>
+
+      <div className="grid" style={{ marginTop: 16 }}>
+        <div className="stat"><span className="muted small">Visiteurs (30 j)</span><b>{o.visitors}</b></div>
+        <div className="stat"><span className="muted small">Ventes</span><b>{o.paid}</b></div>
+        <div className="stat"><span className="muted small">Conversion</span><b>{pct(o.conversionRate)}</b></div>
+        <div className="stat"><span className="muted small">Abandon au paiement</span><b>{pct(o.checkoutAbandonRate, 0)}</b></div>
+        <div className="stat"><span className="muted small">Panier moyen</span><b>{formatXof(o.aov)}</b></div>
+      </div>
+
+      <section className="card">
+        <h2>Pages de vente</h2>
+        <p className="small muted">
+          Choisis un à trois angles. Avec plusieurs angles, le trafic est réparti à parts égales et Maketia te propose de couper les perdantes
+          dès que les chiffres sont fiables.
+        </p>
+        <form action={generateVariants} className="row">
+          <input type="hidden" name="product_id" value={id} />
+          {(Object.keys(ANGLES) as Angle[]).map((a) => (
+            <label key={a} className="row" style={{ fontWeight: 400, margin: 0 }}>
+              <input type="checkbox" name={`angle_${a}`} defaultChecked={a !== "demo"} /> {ANGLES[a].label}
+            </label>
+          ))}
+          <button type="submit">{(variants ?? []).length ? "Régénérer les pages" : "Écrire mes pages avec l'IA"}</button>
+        </form>
+
+        {(variants ?? []).map((v) => {
+          const c = v.content as SalesPageContent;
+          const s = metrics.byVariant.get(v.id);
+          return (
+            <details key={v.id} className="card" open={v.status !== "paused"}>
+              <summary>
+                <b>Variante {v.label}</b> · {ANGLES[v.angle as Angle].label} · <span className="badge">{v.status === "winner" ? "gagnante" : v.status === "active" ? `en test ${v.weight} %` : "en pause"}</span>{" "}
+                <span className="small muted">{s ? `${s.visitors} visiteurs, ${s.paid} ventes, ${pct(s.conversionRate)}` : "pas encore de visites"}</span>
+              </summary>
+              <form action={updateVariant}>
+                <input type="hidden" name="id" value={v.id} />
+                <input type="hidden" name="product_id" value={id} />
+                <label>Titre</label>
+                <input name="headline" defaultValue={c.headline} />
+                <label>Sous-titre</label>
+                <input name="subheadline" defaultValue={c.subheadline} />
+                <label>Problèmes (un par ligne)</label>
+                <textarea name="problem" defaultValue={c.problem.join("\n")} />
+                <label>Promesse</label>
+                <textarea name="promise" defaultValue={c.promise} />
+                <label>Bénéfices (un par ligne)</label>
+                <textarea name="benefits" defaultValue={c.benefits.join("\n")} />
+                <label>Contenu (un élément par ligne)</label>
+                <textarea name="contents" defaultValue={c.contents.join("\n")} />
+                <label>Bonus</label>
+                <input name="bonus" defaultValue={c.bonus ?? ""} />
+                <label>Garantie</label>
+                <input name="guarantee" defaultValue={c.guarantee} />
+                <label>FAQ (une question par ligne, au format « question :: réponse »)</label>
+                <textarea name="faq" defaultValue={c.faq.map((f) => `${f.q} :: ${f.a}`).join("\n")} />
+                <label>Texte du bouton</label>
+                <input name="cta" defaultValue={c.cta} />
+                <div className="row" style={{ marginTop: 12 }}>
+                  <button type="submit">Enregistrer</button>
+                  <a className="button secondary" href={`/p/${product.slug}?variante=${v.label}`} target="_blank" rel="noreferrer">Aperçu</a>
+                </div>
+              </form>
+              <div className="row" style={{ marginTop: 8 }}>
+                {(["winner", "active", "paused"] as const).filter((st) => st !== v.status).map((st) => (
+                  <form action={setVariantStatus} key={st}>
+                    <input type="hidden" name="id" value={v.id} />
+                    <input type="hidden" name="product_id" value={id} />
+                    <input type="hidden" name="status" value={st} />
+                    <button type="submit" className="secondary">{st === "winner" ? "Garder seule" : st === "active" ? "Remettre en test" : "Mettre en pause"}</button>
+                  </form>
+                ))}
+              </div>
+            </details>
+          );
+        })}
+      </section>
+
+      {product.type === "file" ? (
+        <section className="card">
+          <h2>Fichiers livrés</h2>
+          <ul>
+            {(files ?? []).filter((f) => !f.is_bump).map((f) => (
+              <li key={f.id} className="row">
+                {f.filename} <span className="small muted">{f.size_bytes ? `${Math.round(f.size_bytes / 1024)} Ko` : ""}</span>
+                <form action={deleteFile}><input type="hidden" name="id" value={f.id} /><button className="secondary" type="submit">Retirer</button></form>
+              </li>
+            ))}
+          </ul>
+          <FileUploader productId={id} userId={auth.user.id} />
+        </section>
+      ) : (
+        <section className="card">
+          <h2>Formation</h2>
+          {(modules ?? []).map((m) => (
+            <div key={m.id} style={{ marginBottom: 16 }}>
+              <h3>{m.title}</h3>
+              <ol>
+                {(lessons ?? []).filter((l) => l.module_id === m.id).map((l) => (
+                  <li key={l.id}>
+                    {l.title}{" "}
+                    <span className={`badge ${l.video_status === "ready" ? "ok" : l.video_status === "errored" ? "warn" : ""}`}>
+                      {l.video_status === "ready" ? "vidéo prête" : l.video_status === "processing" ? "en traitement" : l.video_status === "errored" ? "erreur vidéo" : "pas de vidéo"}
+                    </span>{" "}
+                    {l.video_status !== "ready" && <LessonUploader lessonId={l.id} />}
+                  </li>
+                ))}
+              </ol>
+              <form action={addLesson} className="row">
+                <input type="hidden" name="product_id" value={id} />
+                <input type="hidden" name="module_id" value={m.id} />
+                <input name="title" placeholder="Titre de la nouvelle leçon" required style={{ flex: 1 }} />
+                <button type="submit" className="secondary">Ajouter la leçon</button>
+              </form>
+            </div>
+          ))}
+          <form action={addModule} className="row">
+            <input type="hidden" name="product_id" value={id} />
+            <input name="title" placeholder="Titre du nouveau module" required style={{ flex: 1 }} />
+            <button type="submit" className="secondary">Ajouter le module</button>
+          </form>
+        </section>
+      )}
+
+      <section className="card">
+        <h2>Réglages du produit</h2>
+        <form action={updateProduct}>
+          <input type="hidden" name="id" value={id} />
+          <label>Titre</label>
+          <input name="title" defaultValue={product.title} required />
+          <label>Prix en FCFA</label>
+          <input name="price" defaultValue={product.price_xof} required inputMode="numeric" />
+          <label>Pour qui</label>
+          <textarea name="audience" defaultValue={brief.audience ?? ""} required />
+          <label>Problème réglé</label>
+          <textarea name="problem" defaultValue={brief.problem ?? ""} required />
+          <label>Résultat obtenu</label>
+          <textarea name="result" defaultValue={brief.result ?? ""} required />
+          <label>Bonus</label>
+          <textarea name="bonus" defaultValue={brief.bonus ?? ""} />
+          <h3>Offre complémentaire (order bump)</h3>
+          <p className="small muted">Proposée au moment du paiement, avec une case à cocher.</p>
+          <label>Titre de l'offre</label>
+          <input name="bump_title" defaultValue={product.bump_title ?? ""} />
+          <label>Description</label>
+          <input name="bump_description" defaultValue={product.bump_description ?? ""} />
+          <label>Prix en FCFA</label>
+          <input name="bump_price" defaultValue={product.bump_price_xof ?? ""} inputMode="numeric" />
+          {product.type === "course" && (
+            <>
+              <label>Lien de ton offre de coaching (facultatif, https://…)</label>
+              <input name="coaching_offer_url" defaultValue={product.coaching_offer_url ?? ""} />
+            </>
+          )}
+          <h3>Livraison</h3>
+          <label>Durée de validité d'un lien de téléchargement (heures)</label>
+          <input name="download_ttl_hours" defaultValue={product.download_ttl_hours} inputMode="numeric" />
+          <label>Téléchargements maximum par fichier et par achat</label>
+          <input name="download_max" defaultValue={product.download_max} inputMode="numeric" />
+          <label className="row" style={{ fontWeight: 400 }}>
+            <input type="checkbox" name="autopilot" defaultChecked={product.autopilot} /> Pilote automatique : couper seul les variantes perdantes
+            (les changements de prix et de texte attendent toujours ton accord)
+          </label>
+          <button type="submit">Enregistrer</button>
+        </form>
+        {product.bump_price_xof != null && (
+          <>
+            <h3>Fichier de l'offre complémentaire</h3>
+            <ul>
+              {(files ?? []).filter((f) => f.is_bump).map((f) => <li key={f.id}>{f.filename}</li>)}
+            </ul>
+            <FileUploader productId={id} userId={auth.user.id} isBump />
+          </>
+        )}
+      </section>
+    </>
+  );
+}
