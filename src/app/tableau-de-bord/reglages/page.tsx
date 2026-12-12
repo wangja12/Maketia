@@ -1,4 +1,5 @@
-import { serverClient } from "@/lib/supabase/server.ts";
+import { currentUser } from "@/lib/auth/index.ts";
+import { one } from "@/lib/db/index.ts";
 import { connectPayoutAction, savePaystackKey, saveSettings } from "../actions.ts";
 import { siteUrl } from "@/lib/env.ts";
 
@@ -11,13 +12,23 @@ const OPERATORS = [
 
 export default async function Settings({ searchParams }: { searchParams: Promise<{ versement?: string }> }) {
   const sp = await searchParams;
-  const supabase = await serverClient();
-  const { data: auth } = await supabase.auth.getUser();
-  const { data: p } = await supabase
-    .from("profiles")
-    .select("display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error, telegram_chat_id, telegram_link_code, payment_mode, commission_bps")
-    .eq("id", auth.user!.id)
-    .single();
+  const user = (await currentUser())!;
+  const p = await one<{
+    display_name: string | null;
+    whatsapp: string | null;
+    payout_name: string | null;
+    payout_phone: string | null;
+    payout_operator: string | null;
+    payout_status: string;
+    payout_error: string | null;
+    telegram_chat_id: string | null;
+    telegram_link_code: string | null;
+    payment_mode: string;
+    commission_bps: number;
+  }>`
+    select display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error,
+           telegram_chat_id, telegram_link_code, payment_mode, commission_bps
+    from profiles where id = ${user.id}`;
   const bot = process.env.TELEGRAM_BOT_USERNAME;
   const commission = ((p?.commission_bps ?? 700) / 100).toString().replace(".", ",");
 

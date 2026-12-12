@@ -32,6 +32,8 @@ button, .button { display: inline-block; background: var(--accent); color: #fff;
 button:hover, .button:hover { background: var(--accent-dark); }
 button.secondary, .button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
 button:disabled { opacity: 0.6; cursor: wait; }
+button.link { background: none; color: var(--muted, inherit); padding: 0; font-weight: 400; text-decoration: underline; }
+button.link:hover { background: none; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; border: 1px solid var(--border); }
 .badge.ok { color: var(--ok); border-color: var(--ok); }
 .badge.warn { color: var(--warn); border-color: var(--warn); }

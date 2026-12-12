@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { serverClient } from "@/lib/supabase/server.ts";
+import { currentUser } from "@/lib/auth/index.ts";
+import { one, q } from "@/lib/db/index.ts";
 import { productMetrics } from "@/lib/services/metrics.ts";
 import { formatXof } from "@/lib/core/money.ts";
 import { pct } from "@/lib/core/analytics.ts";
@@ -21,16 +22,35 @@ import { LessonUploader } from "./LessonUploader.tsx";
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const supabase = await serverClient();
-  const { data: auth } = await supabase.auth.getUser();
-  const { data: product } = await supabase.from("products").select("*").eq("id", id).single();
-  if (!product || !auth.user) notFound();
+  const user = await currentUser();
+  if (!user) return notFound();
+  const product = await one<{
+    id: string;
+    title: string;
+    slug: string;
+    type: "file" | "course";
+    status: string;
+    price_xof: number;
+    brief: Record<string, unknown>;
+    bump_title: string | null;
+    bump_description: string | null;
+    bump_price_xof: number | null;
+    coaching_offer_url: string | null;
+    autopilot: boolean;
+    download_ttl_hours: number;
+    download_max: number;
+  }>`select * from products where id = ${id} and creator_id = ${user.id}`;
+  if (!product) return notFound();
 
-  const [{ data: files }, { data: modules }, { data: lessons }, { data: variants }, metrics] = await Promise.all([
-    supabase.from("product_files").select("id, filename, size_bytes, is_bump").eq("product_id", id).order("created_at"),
-    supabase.from("course_modules").select("id, title, position").eq("product_id", id).order("position"),
-    supabase.from("lessons").select("id, module_id, title, position, video_status").eq("product_id", id).order("position"),
-    supabase.from("page_variants").select("id, label, angle, status, weight, content").eq("product_id", id).order("label"),
+  const [files, modules, lessons, variants, metrics] = await Promise.all([
+    q<{ id: string; filename: string; size_bytes: string | number | null; is_bump: boolean }>`
+      select id, filename, size_bytes, is_bump from product_files where product_id = ${id} order by created_at`,
+    q<{ id: string; title: string; position: number }>`
+      select id, title, position from course_modules where product_id = ${id} order by position`,
+    q<{ id: string; module_id: string; title: string; position: number; video_status: string }>`
+      select id, module_id, title, position, video_status from lessons where product_id = ${id} order by position`,
+    q<{ id: string; label: string; angle: string; status: string; weight: number; content: unknown }>`
+      select id, label, angle, status, weight, content from page_variants where product_id = ${id} order by label`,
     productMetrics(id),
   ]);
   const brief = product.brief as { audience?: string; problem?: string; result?: string; bonus?: string | null };
@@ -74,10 +94,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               <input type="checkbox" name={`angle_${a}`} defaultChecked={a !== "demo"} /> {ANGLES[a].label}
             </label>
           ))}
-          <button type="submit">{(variants ?? []).length ? "Régénérer les pages" : "Écrire mes pages avec l'IA"}</button>
+          <button type="submit">{variants.length ? "Régénérer les pages" : "Écrire mes pages avec l'IA"}</button>
         </form>
 
-        {(variants ?? []).map((v) => {
+        {variants.map((v) => {
           const c = v.content as SalesPageContent;
           const s = metrics.byVariant.get(v.id);
           return (
@@ -133,23 +153,23 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <section className="card">
           <h2>Fichiers livrés</h2>
           <ul>
-            {(files ?? []).filter((f) => !f.is_bump).map((f) => (
+            {files.filter((f) => !f.is_bump).map((f) => (
               <li key={f.id} className="row">
-                {f.filename} <span className="small muted">{f.size_bytes ? `${Math.round(f.size_bytes / 1024)} Ko` : ""}</span>
+                {f.filename} <span className="small muted">{f.size_bytes ? `${Math.round(Number(f.size_bytes) / 1024)} Ko` : ""}</span>
                 <form action={deleteFile}><input type="hidden" name="id" value={f.id} /><button className="secondary" type="submit">Retirer</button></form>
               </li>
             ))}
           </ul>
-          <FileUploader productId={id} userId={auth.user.id} />
+          <FileUploader productId={id} userId={user.id} />
         </section>
       ) : (
         <section className="card">
           <h2>Formation</h2>
-          {(modules ?? []).map((m) => (
+          {modules.map((m) => (
             <div key={m.id} style={{ marginBottom: 16 }}>
               <h3>{m.title}</h3>
               <ol>
-                {(lessons ?? []).filter((l) => l.module_id === m.id).map((l) => (
+                {lessons.filter((l) => l.module_id === m.id).map((l) => (
                   <li key={l.id}>
                     {l.title}{" "}
                     <span className={`badge ${l.video_status === "ready" ? "ok" : l.video_status === "errored" ? "warn" : ""}`}>
@@ -220,9 +240,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <>
             <h3>Fichier de l'offre complémentaire</h3>
             <ul>
-              {(files ?? []).filter((f) => f.is_bump).map((f) => <li key={f.id}>{f.filename}</li>)}
+              {files.filter((f) => f.is_bump).map((f) => <li key={f.id}>{f.filename}</li>)}
             </ul>
-            <FileUploader productId={id} userId={auth.user.id} isBump />
+            <FileUploader productId={id} userId={user.id} isBump />
           </>
         )}
       </section>

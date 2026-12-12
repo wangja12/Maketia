@@ -1,4 +1,4 @@
-import { adminClient } from "@/lib/supabase/admin.ts";
+import { q } from "@/lib/db/index.ts";
 import { fail, json } from "@/lib/http.ts";
 
 const TYPES = new Set(["view", "scroll", "cta_click"]);
@@ -22,7 +22,13 @@ export async function POST(req: Request) {
   if (type === "scroll" && !DEPTHS.has(value as number)) return fail("Profondeur invalide.");
   const source = typeof b.source === "string" ? b.source.slice(0, 64) : null;
 
-  const { error } = await adminClient().from("events").insert({ product_id: productId, variant_id: variantId, visitor_id: visitorId, type, value, source });
-  if (error) return fail("Événement refusé.", 400);
+  try {
+    await q`
+      insert into events (product_id, variant_id, visitor_id, type, value, source)
+      select p.id, (select v.id from page_variants v where v.id::text = ${variantId} and v.product_id = p.id), ${visitorId}, ${type}, ${value}, ${source}
+      from products p where p.id::text = ${productId} and p.status = 'published'`;
+  } catch {
+    return fail("Événement refusé.", 400);
+  }
   return json({ ok: true });
 }

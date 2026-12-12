@@ -1,4 +1,4 @@
-import { adminClient } from "@/lib/supabase/admin.ts";
+import { one, q } from "@/lib/db/index.ts";
 import { parseReply, proposalCode } from "@/lib/core/alerts.ts";
 import { safeEqual } from "@/lib/core/encoding.ts";
 import { sendTelegram } from "@/lib/services/telegram.ts";
@@ -19,16 +19,13 @@ export async function POST(req: Request) {
   const text = update?.message?.text?.trim() ?? "";
   if (!chatId || !text) return json({ ok: true });
   const chat = String(chatId);
-  const db = adminClient();
 
   const link = text.match(/^\/start\s+([A-Z0-9]{8})$/i) ?? text.match(/^LIER\s+([A-Z0-9]{8})$/i);
   if (link) {
-    const { data } = await db
-      .from("profiles")
-      .update({ telegram_chat_id: chat, telegram_link_code: null })
-      .eq("telegram_link_code", link[1].toUpperCase())
-      .select("id");
-    await sendTelegram(chat, data?.length ? "C'est relié : tu recevras ici tes ventes et les décisions à prendre." : "Code inconnu ou déjà utilisé. Copie le code affiché dans tes réglages Maketia.");
+    const linked = await q`
+      update profiles set telegram_chat_id = ${chat}, telegram_link_code = null
+      where telegram_link_code = ${link[1].toUpperCase()} returning id`;
+    await sendTelegram(chat, linked.length ? "C'est relié : tu recevras ici tes ventes et les décisions à prendre." : "Code inconnu ou déjà utilisé. Copie le code affiché dans tes réglages Maketia.");
     return json({ ok: true });
   }
 
@@ -37,13 +34,13 @@ export async function POST(req: Request) {
     await sendTelegram(chat, "Pour répondre à une proposition, écris par exemple « OUI 4F2A9C » ou « NON 4F2A9C ».");
     return json({ ok: true });
   }
-  const { data: creator } = await db.from("profiles").select("id").eq("telegram_chat_id", chat).single();
+  const creator = await one<{ id: string }>`select id from profiles where telegram_chat_id = ${chat}`;
   if (!creator) {
     await sendTelegram(chat, "Cette conversation n'est reliée à aucun compte Maketia.");
     return json({ ok: true });
   }
-  const { data: pending } = await db.from("proposals").select("id").eq("creator_id", creator.id).eq("status", "pending");
-  const match = (pending ?? []).find((p) => proposalCode(p.id) === reply.code);
+  const pending = await q<{ id: string }>`select id from proposals where creator_id = ${creator.id} and status = 'pending'`;
+  const match = pending.find((p) => proposalCode(p.id) === reply.code);
   if (!match) {
     await sendTelegram(chat, "Je ne trouve pas de proposition en attente avec ce code.");
     return json({ ok: true });

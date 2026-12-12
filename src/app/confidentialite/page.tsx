@@ -22,7 +22,7 @@ export default function Privacy() {
           de vente fonctionne le mieux. Elles ne sont pas vendues.
         </p>
         <h2>Prestataires</h2>
-        <p>Hébergement (Vercel, Supabase), paiement (Paystack), vidéo (Mux), e-mails (Resend), rédaction des pages (API Claude), alertes (Telegram).</p>
+        <p>Hébergement et base de données (Vercel, Neon), stockage des fichiers (Vercel Blob), paiement (Paystack), vidéo (Mux), e-mails (Resend), rédaction des pages (API Claude), alertes (Telegram).</p>
         <h2>Tes droits</h2>
         <p>Tu peux demander l'accès, la correction ou la suppression de tes données en écrivant au support.</p>
       </main>

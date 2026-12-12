@@ -1,23 +1,27 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { adminClient } from "@/lib/supabase/admin.ts";
-import { currentUser } from "@/lib/supabase/server.ts";
+import { one, q } from "@/lib/db/index.ts";
+import { currentUser } from "@/lib/auth/index.ts";
 import { SalesPage, type PublicProduct, type PublicVariant } from "@/components/SalesPage.tsx";
 
 async function load(slug: string) {
-  const db = adminClient();
-  const { data: product } = await db
-    .from("products")
-    .select("id, creator_id, title, type, price_xof, status, bump_title, bump_description, bump_price_xof")
-    .eq("slug", slug)
-    .single();
+  const product = await one<{
+    id: string;
+    creator_id: string;
+    title: string;
+    type: "file" | "course";
+    price_xof: number;
+    status: string;
+    bump_title: string | null;
+    bump_description: string | null;
+    bump_price_xof: number | null;
+  }>`
+    select id, creator_id, title, type, price_xof, status, bump_title, bump_description, bump_price_xof
+    from products where slug = ${slug}`;
   if (!product) return null;
-  const { data: variants } = await db
-    .from("page_variants")
-    .select("id, label, status, weight, content")
-    .eq("product_id", product.id)
-    .order("label");
-  return { product, variants: variants ?? [] };
+  const variants = await q<{ id: string; label: string; status: string; weight: number; content: unknown }>`
+    select id, label, status, weight, content from page_variants where product_id = ${product.id} order by label`;
+  return { product, variants };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -44,12 +48,12 @@ export default async function PublicProductPage({
   let forcedLabel: string | null = null;
   const user = sp.variante || product.status !== "published" ? await currentUser() : null;
   const isOwner = !!user && user.id === product.creator_id;
-  if (product.status !== "published" && !isOwner) notFound();
+  if (product.status !== "published" && !isOwner) return notFound();
   if (sp.variante && isOwner) forcedLabel = sp.variante;
 
   const variants: PublicVariant[] = data.variants
     .filter((v) => forcedLabel ? v.label === forcedLabel : v.status !== "paused")
-    .map((v) => ({ id: v.id, label: v.label, status: v.status, weight: v.weight, content: v.content }));
+    .map((v) => ({ id: v.id, label: v.label, status: v.status as PublicVariant["status"], weight: v.weight, content: v.content as PublicVariant["content"] }));
 
   const publicProduct: PublicProduct = {
     id: product.id,

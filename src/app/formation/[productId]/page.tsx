@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { currentUser } from "@/lib/supabase/server.ts";
-import { adminClient } from "@/lib/supabase/admin.ts";
+import { currentUser } from "@/lib/auth/index.ts";
+import { one, q } from "@/lib/db/index.ts";
 import { playbackTokens } from "@/lib/services/mux.ts";
 import { LessonPlayer } from "./LessonPlayer.tsx";
 
@@ -17,21 +17,17 @@ export default async function CoursePage({
   const { productId } = await params;
   const { lecon } = await searchParams;
   const user = await currentUser();
-  if (!user?.email) redirect(`/connexion?next=/formation/${productId}`);
+  if (!user) return redirect(`/connexion?next=/formation/${productId}`);
   const email = user.email.toLowerCase();
-  const db = adminClient();
 
-  const { data: product } = await db.from("products").select("id, title, type, creator_id, coaching_offer_url").eq("id", productId).single();
-  if (!product || product.type !== "course") notFound();
+  const product = await one<{ id: string; title: string; type: string; creator_id: string; coaching_offer_url: string | null }>`
+    select id, title, type, creator_id, coaching_offer_url from products where id::text = ${productId}`;
+  if (!product || product.type !== "course") return notFound();
   const isOwner = product.creator_id === user.id;
-  const { data: grant } = await db
-    .from("access_grants")
-    .select("id")
-    .eq("product_id", productId)
-    .eq("buyer_email", email)
-    .eq("revoked", false)
-    .limit(1)
-    .maybeSingle();
+  const grant = await one<{ id: string }>`
+    select id from access_grants
+    where product_id = ${product.id} and lower(buyer_email) = ${email} and not revoked
+    order by created_at limit 1`;
   if (!grant && !isOwner) {
     return (
       <main className="container narrow">
@@ -42,13 +38,17 @@ export default async function CoursePage({
     );
   }
 
-  const [{ data: modules }, { data: lessons }, progressRes] = await Promise.all([
-    db.from("course_modules").select("id, title, position").eq("product_id", productId).order("position"),
-    db.from("lessons").select("id, module_id, title, position, summary, mux_playback_id, video_status").eq("product_id", productId).order("position"),
-    grant ? db.from("lesson_progress").select("lesson_id, completed_at").eq("grant_id", grant.id) : Promise.resolve({ data: [] as { lesson_id: string; completed_at: string | null }[] }),
+  const [modules, lessons, progress] = await Promise.all([
+    q<{ id: string; title: string; position: number }>`
+      select id, title, position from course_modules where product_id = ${product.id} order by position`,
+    q<{ id: string; module_id: string; title: string; position: number; summary: string | null; mux_playback_id: string | null; video_status: string }>`
+      select id, module_id, title, position, summary, mux_playback_id, video_status from lessons where product_id = ${product.id} order by position`,
+    grant
+      ? q<{ lesson_id: string; completed_at: unknown }>`select lesson_id, completed_at from lesson_progress where grant_id = ${grant.id}`
+      : Promise.resolve([] as { lesson_id: string; completed_at: unknown }[]),
   ]);
-  const done = new Set((progressRes.data ?? []).filter((p) => p.completed_at).map((p) => p.lesson_id));
-  const ordered = (modules ?? []).flatMap((m) => (lessons ?? []).filter((l) => l.module_id === m.id));
+  const done = new Set(progress.filter((p) => p.completed_at).map((p) => p.lesson_id));
+  const ordered = modules.flatMap((m) => lessons.filter((l) => l.module_id === m.id));
   const current = ordered.find((l) => l.id === lecon) ?? ordered.find((l) => !done.has(l.id)) ?? ordered[0];
   const tokens = current?.mux_playback_id && current.video_status === "ready" ? await playbackTokens(current.mux_playback_id) : null;
   const allDone = ordered.length > 0 && ordered.every((l) => done.has(l.id));
@@ -80,11 +80,11 @@ export default async function CoursePage({
           )}
         </section>
         <aside>
-          {(modules ?? []).map((m) => (
+          {modules.map((m) => (
             <div key={m.id}>
               <h3>{m.title}</h3>
               <ol>
-                {(lessons ?? []).filter((l) => l.module_id === m.id).map((l) => (
+                {lessons.filter((l) => l.module_id === m.id).map((l) => (
                   <li key={l.id}>
                     <Link href={`/formation/${productId}?lecon=${l.id}`} style={{ fontWeight: l.id === current?.id ? 700 : 400 }}>
                       {l.title}

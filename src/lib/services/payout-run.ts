@@ -1,5 +1,5 @@
 import "server-only";
-import { adminClient } from "../supabase/admin.ts";
+import { one, q } from "../db/index.ts";
 import { computeSplit, formatXof } from "../core/money.ts";
 import { envFlag, envOptional } from "../env.ts";
 import { notifyCreator } from "./notify.ts";
@@ -11,36 +11,25 @@ import { notifyCreator } from "./notify.ts";
  */
 export async function runPayouts(now = new Date()): Promise<{ payouts: number; skipped: string }> {
   if (!envFlag("ALLOW_THIRD_PARTY_COLLECTION")) return { payouts: 0, skipped: "encaissement pour compte de tiers désactivé" };
-  const db = adminClient();
   const cutoff = new Date(now.getTime() - 72 * 3_600_000).toISOString();
-  const { data: creators } = await db
-    .from("profiles")
-    .select("id, payout_name, payout_phone, payout_operator, commission_bps")
-    .eq("payment_mode", "platform")
-    .eq("is_platform_owner", false)
-    .eq("payout_status", "active");
+  const creators = await q<{ id: string; payout_name: string | null; payout_phone: string | null; payout_operator: string | null; commission_bps: number }>`
+    select id, payout_name, payout_phone, payout_operator, commission_bps from profiles
+    where payment_mode = 'platform' and not is_platform_owner and payout_status = 'active'`;
   let count = 0;
-  for (const c of creators ?? []) {
+  for (const c of creators) {
     if (!c.payout_phone || !c.payout_operator) continue;
-    const { data: orders } = await db
-      .from("orders")
-      .select("id, amount_xof")
-      .eq("creator_id", c.id)
-      .eq("status", "paid")
-      .eq("payment_mode", "platform")
-      .is("payout_id", null)
-      .lte("paid_at", cutoff);
-    if (!orders?.length) continue;
+    const orders = await q<{ id: string; amount_xof: number }>`
+      select id, amount_xof from orders
+      where creator_id = ${c.id} and status = 'paid' and payment_mode = 'platform' and payout_id is null and paid_at <= ${cutoff}`;
+    if (!orders.length) continue;
     const total = orders.reduce((s, o) => s + computeSplit(o.amount_xof, c.commission_bps).creator, 0);
     if (total < 500) continue;
 
-    const { data: payout } = await db
-      .from("payouts")
-      .insert({ creator_id: c.id, amount_xof: total, mobile: c.payout_phone, operator: c.payout_operator })
-      .select("id")
-      .single();
+    const payout = await one<{ id: string }>`
+      insert into payouts (creator_id, amount_xof, mobile, operator)
+      values (${c.id}, ${total}, ${c.payout_phone}, ${c.payout_operator}) returning id`;
     if (!payout) continue;
-    await db.from("orders").update({ payout_id: payout.id }).in("id", orders.map((o) => o.id)).is("payout_id", null);
+    await q`update orders set payout_id = ${payout.id} where id = any(${orders.map((o) => o.id)}::uuid[]) and payout_id is null`;
 
     const waveKey = envOptional("WAVE_PAYOUT_API_KEY");
     if (c.payout_operator === "wave" && waveKey) {
@@ -58,20 +47,16 @@ export async function runPayouts(now = new Date()): Promise<{ payouts: number; s
       });
       const json = (await res.json().catch(() => ({}))) as { id?: string; status?: string; fee?: string; payout_error?: { error_message?: string } };
       const ok = res.ok && json.status !== "failed";
-      await db
-        .from("payouts")
-        .update({
-          status: ok ? (json.status === "succeeded" ? "succeeded" : "processing") : "failed",
-          provider_ref: json.id ?? null,
-          fee_xof: json.fee ? Number(json.fee) : null,
-          error: ok ? null : json.payout_error?.error_message ?? `HTTP ${res.status}`,
-          sent_at: new Date().toISOString(),
-        })
-        .eq("id", payout.id);
+      const status = ok ? (json.status === "succeeded" ? "succeeded" : "processing") : "failed";
+      const error = ok ? null : json.payout_error?.error_message ?? `HTTP ${res.status}`;
+      await q`
+        update payouts set status = ${status}, provider_ref = ${json.id ?? null}, fee_xof = ${json.fee ? Number(json.fee) : null},
+          error = ${error}, sent_at = now()
+        where id = ${payout.id}`;
       if (ok) await notifyCreator(c.id, "payout", "Versement envoyé", `💸 ${formatXof(total)} viennent d'être envoyés sur ton numéro Wave.`);
     } else {
       // Autres opérateurs : versement à faire à la main par le propriétaire, depuis le tableau des versements.
-      await db.from("payouts").update({ status: "manual" }).eq("id", payout.id);
+      await q`update payouts set status = 'manual' where id = ${payout.id}`;
     }
     count++;
   }

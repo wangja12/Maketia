@@ -8,7 +8,7 @@ chaque page, teste plusieurs versions et propose des corrections au créateur.
 
 | Pilier du blueprint | Dans le code |
 | --- | --- |
-| Produits téléchargeables | Stockage privé Supabase, liens de téléchargement signés qui expirent (24 h par défaut), nombre de téléchargements limité par achat |
+| Produits téléchargeables | Stockage privé Vercel Blob, liens de téléchargement signés qui expirent (24 h par défaut), nombre de téléchargements limité par achat |
 | Formations et espace membre | Modules et leçons, envoi direct des vidéos vers Mux, lecture signée, e-mail de l'élève en surimpression mobile, suivi de progression |
 | Concevoir | Pages de vente écrites par l'API Claude selon 1 à 3 angles (problème, transformation, démonstration), relues et modifiables ; offre complémentaire (order bump) |
 | Déclencher | Paiement Paystack en FCFA (Mobile Money et carte), webhook signé et reconfirmé, livraison immédiate par e-mail et page d'accès |
@@ -44,7 +44,7 @@ Tant qu'aucun mode n'est ouvert pour un créateur, son numéro est enregistré e
 
 ## Installer
 
-Prérequis : Node 22.18 ou plus récent, un compte Supabase, Paystack (mode test), Mux, Resend, une clé API Claude et un bot Telegram.
+Prérequis : Node 22.18 ou plus récent, un projet Vercel avec une base Neon et un stockage Blob, Paystack (mode test), Mux, Resend, une clé API Claude et un bot Telegram.
 
 ```bash
 npm install
@@ -52,16 +52,18 @@ cp .env.example .env.local   # puis remplis les valeurs
 npm run dev
 ```
 
-1. **Supabase** : crée un projet, puis exécute `supabase/migrations/0001_init.sql` dans l'éditeur SQL. Dans Authentication > URL
-   Configuration, ajoute `https://ton-domaine/auth/callback` aux adresses de redirection.
-2. **Toi comme propriétaire** : connecte-toi une première fois, puis dans l'éditeur SQL :
-   `update profiles set is_platform_owner = true, payment_mode = 'platform' where email = 'ton@email';`
-3. **Paystack** : mets la clé secrète dans `PAYSTACK_SECRET_KEY` et l'adresse du webhook sur `https://ton-domaine/api/webhooks/paystack`.
-4. **Mux** : crée un jeton d'accès (Mux Video), une clé de signature (Signing Keys) et un webhook vers `https://ton-domaine/api/webhooks/mux`.
-5. **Telegram** : crée un bot avec @BotFather, puis déclare le webhook :
+1. **Base Neon** : dans Vercel, onglet Storage du projet, crée une base Neon (offre gratuite) et relie-la au projet. Vercel remplit
+   `DATABASE_URL`. Le schéma (`db/schema.sql`) s'applique tout seul à chaque déploiement ; en local, `npm run db:migrate`.
+2. **Stockage des fichiers** : dans le même onglet, un stockage Blob privé relié au projet remplit `BLOB_READ_WRITE_TOKEN`.
+3. **Connexion et propriétaire** : `SESSION_SECRET` se génère avec `openssl rand -base64 32`. Mets ton adresse dans `OWNER_EMAIL` :
+   à ta première connexion, ton compte devient le propriétaire de la plateforme. La connexion se fait par un lien envoyé par e-mail
+   (Resend), valable 15 minutes, sans mot de passe.
+4. **Paystack** : mets la clé secrète dans `PAYSTACK_SECRET_KEY` et l'adresse du webhook sur `https://ton-domaine/api/webhooks/paystack`.
+5. **Mux** : crée un jeton d'accès (Mux Video), une clé de signature (Signing Keys) et un webhook vers `https://ton-domaine/api/webhooks/mux`.
+6. **Telegram** : crée un bot avec @BotFather, puis déclare le webhook :
    `curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://ton-domaine/api/webhooks/telegram&secret_token=<TELEGRAM_WEBHOOK_SECRET>"`
-6. **Secrets internes** : `DOWNLOAD_TOKEN_SECRET`, `ENCRYPTION_KEY` et `CRON_SECRET` se génèrent avec `openssl rand -base64 32`.
-7. **Vercel** : le projet `maketia` est relié au dépôt. Copie les variables d'environnement, puis déploie. Les tâches de `vercel.json`
+7. **Secrets internes** : `DOWNLOAD_TOKEN_SECRET`, `ENCRYPTION_KEY` et `CRON_SECRET` se génèrent avec `openssl rand -base64 32`.
+8. **Vercel** : le projet `maketia` est relié au dépôt. Copie les variables d'environnement, puis déploie. Les tâches de `vercel.json`
    tournent une fois par jour (limite du plan gratuit). La relance toutes les 15 minutes et l'optimisation toutes les heures passent par
    GitHub Actions (`.github/workflows/taches-planifiees.yml`), gratuit sur un dépôt public : ajoute le secret `MAKETIA_CRON_SECRET` et la
    variable `MAKETIA_URL` dans les réglages du dépôt.
@@ -83,4 +85,8 @@ recevoir l'e-mail d'accès, télécharger le fichier, puis lancer `/api/cron/opt
 - `src/lib/core/` : logique pure, sans dépendance, testée (`tests/core.test.ts`).
 - `src/lib/services/` : Paystack, Mux, Resend, Telegram, API Claude, livraison, relances, optimisation.
 - `src/app/` : pages et routes Next.js (tableau de bord créateur, page de vente publique, paiement, espace membre, webhooks, tâches planifiées).
-- `supabase/migrations/` : schéma, sécurité par ligne et stockage.
+- `src/lib/db/` : accès à Neon ; `src/lib/auth/` : connexion par lien e-mail et session signée.
+- `db/schema.sql` : schéma de la base, rejoué à chaque déploiement par `scripts/migrate.mjs`.
+
+La base n'a pas de sécurité par ligne : chaque requête qui touche aux données d'un créateur ou d'un acheteur filtre elle-même sur la
+personne connectée (identifiant du créateur, ou adresse e-mail vérifiée de l'acheteur).

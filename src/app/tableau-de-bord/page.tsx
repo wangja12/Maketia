@@ -1,19 +1,23 @@
 import Link from "next/link";
-import { serverClient } from "@/lib/supabase/server.ts";
+import { currentUser } from "@/lib/auth/index.ts";
+import { one, q } from "@/lib/db/index.ts";
 import { formatXof } from "@/lib/core/money.ts";
 import { answerProposal } from "./actions.ts";
 
 export default async function Dashboard() {
-  const supabase = await serverClient();
+  const user = (await currentUser())!;
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const { data: auth } = await supabase.auth.getUser();
-  const [{ data: products }, { data: orders }, { data: proposals }, { data: profile }] = await Promise.all([
-    supabase.from("products").select("id, title, type, status, price_xof, slug").order("created_at", { ascending: false }),
-    supabase.from("orders").select("product_id, amount_xof, commission_xof, status").eq("status", "paid").gte("created_at", since),
-    supabase.from("proposals").select("id, message, created_at").eq("status", "pending").order("created_at", { ascending: false }),
-    supabase.from("profiles").select("payout_status").eq("id", auth.user!.id).single(),
+  const [products, orders, proposals, profile] = await Promise.all([
+    q<{ id: string; title: string; type: string; status: string; price_xof: number; slug: string }>`
+      select id, title, type, status, price_xof, slug from products where creator_id = ${user.id} order by created_at desc`,
+    q<{ product_id: string; amount_xof: number; commission_xof: number | null }>`
+      select product_id, amount_xof, commission_xof from orders
+      where creator_id = ${user.id} and status = 'paid' and created_at >= ${since}`,
+    q<{ id: string; message: string }>`
+      select id, message from proposals where creator_id = ${user.id} and status = 'pending' order by created_at desc`,
+    one<{ payout_status: string }>`select payout_status from profiles where id = ${user.id}`,
   ]);
-  const paid = orders ?? [];
+  const paid = orders;
   const revenue = paid.reduce((s, o) => s + o.amount_xof, 0);
   const commission = paid.reduce((s, o) => s + (o.commission_xof ?? 0), 0);
 
@@ -31,10 +35,10 @@ export default async function Dashboard() {
         <div className="stat"><span className="muted small">Commission Maketia</span><b>{formatXof(commission)}</b></div>
       </div>
 
-      {(proposals ?? []).length > 0 && (
+      {proposals.length > 0 && (
         <div className="card">
           <h2>Décisions à prendre</h2>
-          {(proposals ?? []).map((p) => (
+          {proposals.map((p) => (
             <div key={p.id} style={{ borderBottom: "1px solid var(--border)", padding: "10px 0" }}>
               <p>{p.message}</p>
               <div className="row">
@@ -55,7 +59,7 @@ export default async function Dashboard() {
       )}
 
       <div className="card">
-        {(products ?? []).length === 0 ? (
+        {products.length === 0 ? (
           <p>
             Aucun produit pour l'instant. <Link href="/tableau-de-bord/produits/nouveau">Crée ton premier produit</Link>.
           </p>
@@ -65,7 +69,7 @@ export default async function Dashboard() {
               <tr><th>Produit</th><th>Prix</th><th>Ventes 30 j</th><th>Statut</th></tr>
             </thead>
             <tbody>
-              {(products ?? []).map((p) => {
+              {products.map((p) => {
                 const n = paid.filter((o) => o.product_id === p.id).length;
                 return (
                   <tr key={p.id}>

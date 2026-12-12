@@ -1,0 +1,257 @@
+-- Maketia : schéma de la base Neon (Postgres).
+-- Ce fichier est rejoué à chaque déploiement : chaque instruction doit pouvoir s'exécuter plusieurs fois.
+-- Les instructions sont séparées par une ligne qui ne contient que « ; ».
+-- Il n'y a pas de sécurité par ligne : l'application filtre elle-même chaque requête sur la personne connectée.
+
+create extension if not exists pgcrypto
+;
+-- Comptes (créateurs et acheteurs qui se connectent) ----------------------------------------------
+create table if not exists profiles (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique,
+  display_name text,
+  whatsapp text,
+  payout_name text,
+  payout_phone text,
+  payout_operator text check (payout_operator in ('wave','orange','mtn','moov')),
+  -- missing : pas encore de numéro ; pending : numéro enregistré, versement automatique pas encore ouvert ;
+  -- active : prêt à encaisser ; error : la création du versement automatique a échoué.
+  payout_status text not null default 'missing' check (payout_status in ('missing','pending','active','error')),
+  payout_error text,
+  telegram_chat_id text,
+  telegram_link_code text unique default upper(substr(md5(gen_random_uuid()::text), 1, 8)),
+  -- Comment l'argent des ventes est encaissé (voir README, section conformité).
+  --   platform    : compte Paystack de la plateforme (propriétaire, ou cadre légal validé)
+  --   own_account : compte Paystack du créateur, clé secrète chiffrée ci-dessous
+  --   subaccount  : Paystack verse lui-même la part du créateur sur son numéro
+  payment_mode text not null default 'subaccount' check (payment_mode in ('platform','own_account','subaccount')),
+  paystack_secret_enc text,
+  paystack_subaccount_code text,
+  is_platform_owner boolean not null default false,
+  commission_bps integer not null default 700 check (commission_bps between 0 and 10000),
+  created_at timestamptz not null default now()
+)
+;
+-- Liens de connexion envoyés par e-mail (on ne garde que l'empreinte du jeton) ---------------------
+create table if not exists login_tokens (
+  token_hash text primary key,
+  email text not null,
+  next_path text not null default '/tableau-de-bord',
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists login_tokens_email_idx on login_tokens (email, created_at desc)
+;
+-- Produits ------------------------------------------------------------------------------------------
+create table if not exists products (
+  id uuid primary key default gen_random_uuid(),
+  creator_id uuid not null references profiles(id) on delete cascade,
+  type text not null check (type in ('file','course')),
+  title text not null,
+  slug text not null unique,
+  price_xof integer not null check (price_xof >= 100),
+  status text not null default 'draft' check (status in ('draft','published','archived')),
+  brief jsonb not null default '{}'::jsonb,
+  bump_title text,
+  bump_description text,
+  bump_price_xof integer check (bump_price_xof is null or bump_price_xof >= 100),
+  coaching_offer_url text,
+  autopilot boolean not null default false,
+  download_ttl_hours integer not null default 24 check (download_ttl_hours between 1 and 720),
+  download_max integer not null default 5 check (download_max between 1 and 100),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+)
+;
+create index if not exists products_creator_idx on products (creator_id)
+;
+create table if not exists product_files (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references products(id) on delete cascade,
+  is_bump boolean not null default false,
+  -- Chemin du fichier dans le stockage privé Vercel Blob.
+  storage_path text not null,
+  filename text not null,
+  size_bytes bigint,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists product_files_product_idx on product_files (product_id)
+;
+create table if not exists course_modules (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references products(id) on delete cascade,
+  title text not null,
+  position integer not null default 0
+)
+;
+create index if not exists course_modules_product_idx on course_modules (product_id)
+;
+create table if not exists lessons (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references products(id) on delete cascade,
+  module_id uuid not null references course_modules(id) on delete cascade,
+  title text not null,
+  position integer not null default 0,
+  summary text,
+  mux_upload_id text,
+  mux_asset_id text,
+  mux_playback_id text,
+  duration_seconds integer,
+  video_status text not null default 'waiting' check (video_status in ('waiting','processing','ready','errored')),
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists lessons_product_idx on lessons (product_id)
+;
+create index if not exists lessons_upload_idx on lessons (mux_upload_id)
+;
+create index if not exists lessons_asset_idx on lessons (mux_asset_id)
+;
+-- Variantes de page de vente (A/B/C) ------------------------------------------------------------------
+create table if not exists page_variants (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references products(id) on delete cascade,
+  label text not null,
+  angle text not null check (angle in ('pain','gain','demo')),
+  content jsonb not null,
+  status text not null default 'active' check (status in ('active','paused','winner')),
+  weight integer not null default 50 check (weight between 0 and 100),
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists page_variants_product_idx on page_variants (product_id)
+;
+create table if not exists discounts (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references products(id) on delete cascade,
+  code text not null,
+  percent integer not null check (percent between 1 and 90),
+  buyer_email text,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (product_id, code)
+)
+;
+-- Versements aux créateurs ------------------------------------------------------------------------------
+create table if not exists payouts (
+  id uuid primary key default gen_random_uuid(),
+  creator_id uuid not null references profiles(id) on delete restrict,
+  amount_xof integer not null check (amount_xof > 0),
+  mobile text not null,
+  operator text not null,
+  status text not null default 'queued' check (status in ('queued','processing','succeeded','failed','manual')),
+  provider_ref text,
+  fee_xof integer,
+  error text,
+  created_at timestamptz not null default now(),
+  sent_at timestamptz
+)
+;
+create index if not exists payouts_creator_idx on payouts (creator_id, created_at desc)
+;
+-- Commandes ----------------------------------------------------------------------------------------------
+create table if not exists orders (
+  id uuid primary key default gen_random_uuid(),
+  reference text not null unique,
+  product_id uuid not null references products(id) on delete restrict,
+  creator_id uuid not null references profiles(id) on delete restrict,
+  variant_id uuid references page_variants(id) on delete set null,
+  visitor_id text,
+  buyer_email text not null,
+  buyer_name text,
+  buyer_phone text,
+  amount_xof integer not null check (amount_xof >= 0),
+  bump_included boolean not null default false,
+  discount_id uuid references discounts(id) on delete set null,
+  status text not null default 'pending' check (status in ('pending','paid','failed','abandoned','refunded')),
+  payment_mode text not null,
+  channel text,
+  source text,
+  commission_xof integer,
+  payout_id uuid references payouts(id) on delete set null,
+  created_at timestamptz not null default now(),
+  paid_at timestamptz,
+  recovery_sent_at timestamptz
+)
+;
+create index if not exists orders_product_status_idx on orders (product_id, status)
+;
+create index if not exists orders_creator_idx on orders (creator_id, created_at desc)
+;
+create index if not exists orders_buyer_idx on orders (lower(buyer_email))
+;
+create index if not exists orders_payout_idx on orders (payout_id)
+;
+-- Accès des acheteurs ---------------------------------------------------------------------------------------
+create table if not exists access_grants (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null unique references orders(id) on delete cascade,
+  product_id uuid not null references products(id) on delete cascade,
+  buyer_email text not null,
+  includes_bump boolean not null default false,
+  revoked boolean not null default false,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists access_grants_buyer_idx on access_grants (lower(buyer_email))
+;
+create table if not exists download_events (
+  id bigint generated always as identity primary key,
+  grant_id uuid not null references access_grants(id) on delete cascade,
+  file_id uuid not null references product_files(id) on delete cascade,
+  ip text,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists download_events_idx on download_events (grant_id, file_id)
+;
+create table if not exists lesson_progress (
+  grant_id uuid not null references access_grants(id) on delete cascade,
+  lesson_id uuid not null references lessons(id) on delete cascade,
+  seconds_watched integer not null default 0,
+  completed_at timestamptz,
+  updated_at timestamptz not null default now(),
+  primary key (grant_id, lesson_id)
+)
+;
+-- Télémétrie du tunnel ------------------------------------------------------------------------------------------
+create table if not exists events (
+  id bigint generated always as identity primary key,
+  product_id uuid not null references products(id) on delete cascade,
+  variant_id uuid references page_variants(id) on delete set null,
+  visitor_id text not null,
+  type text not null check (type in ('view','scroll','cta_click','checkout_start')),
+  value integer,
+  source text,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists events_product_idx on events (product_id, created_at desc)
+;
+-- Propositions d'optimisation et alertes -------------------------------------------------------------------------
+create table if not exists proposals (
+  id uuid primary key default gen_random_uuid(),
+  creator_id uuid not null references profiles(id) on delete cascade,
+  product_id uuid not null references products(id) on delete cascade,
+  kind text not null,
+  message text not null,
+  payload jsonb not null default '{}'::jsonb,
+  dedupe_key text not null,
+  status text not null default 'pending' check (status in ('pending','accepted','rejected','applied','failed')),
+  created_at timestamptz not null default now(),
+  decided_at timestamptz
+)
+;
+create unique index if not exists proposals_pending_unique on proposals (product_id, dedupe_key) where status = 'pending'
+;
+create table if not exists alerts_log (
+  id bigint generated always as identity primary key,
+  creator_id uuid not null references profiles(id) on delete cascade,
+  kind text not null,
+  message text not null,
+  created_at timestamptz not null default now()
+)
+;

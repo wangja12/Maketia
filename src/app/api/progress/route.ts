@@ -1,36 +1,32 @@
-import { serverClient } from "@/lib/supabase/server.ts";
-import { adminClient } from "@/lib/supabase/admin.ts";
+import { currentUser } from "@/lib/auth/index.ts";
+import { one, q } from "@/lib/db/index.ts";
 import { fail, json } from "@/lib/http.ts";
 
 /** Enregistre la progression d'un élève sur une leçon. */
 export async function POST(req: Request) {
-  const supabase = await serverClient();
-  const { data: auth } = await supabase.auth.getUser();
-  const email = auth.user?.email?.toLowerCase();
-  if (!email) return fail("Connexion requise.", 401);
+  const user = await currentUser();
+  if (!user) return fail("Connexion requise.", 401);
   const b = (await req.json().catch(() => ({}))) as { lessonId?: string; seconds?: number; completed?: boolean };
   if (!b.lessonId) return fail("Leçon manquante.");
 
-  const db = adminClient();
-  const { data: lesson } = await db.from("lessons").select("id, product_id").eq("id", b.lessonId).single();
-  if (!lesson) return fail("Leçon introuvable.", 404);
-  const { data: grant } = await db
-    .from("access_grants")
-    .select("id")
-    .eq("product_id", lesson.product_id)
-    .eq("revoked", false)
-    .eq("buyer_email", email)
-    .limit(1)
-    .maybeSingle();
-  if (!grant) return fail("Accès introuvable.", 403);
+  // L'élève doit avoir un accès valide au produit de cette leçon, avec l'adresse de sa session.
+  const access = await one<{ grant_id: string; lesson_id: string }>`
+    select g.id as grant_id, l.id as lesson_id
+    from lessons l
+    join access_grants g on g.product_id = l.product_id
+    where l.id::text = ${b.lessonId} and not g.revoked and lower(g.buyer_email) = ${user.email.toLowerCase()}
+    order by g.created_at
+    limit 1`;
+  if (!access) return fail("Accès introuvable.", 403);
 
-  const { data: existing } = await db.from("lesson_progress").select("seconds_watched, completed_at").eq("grant_id", grant.id).eq("lesson_id", lesson.id).maybeSingle();
-  await db.from("lesson_progress").upsert({
-    grant_id: grant.id,
-    lesson_id: lesson.id,
-    seconds_watched: Math.max(existing?.seconds_watched ?? 0, Math.round(b.seconds ?? 0)),
-    completed_at: existing?.completed_at ?? (b.completed ? new Date().toISOString() : null),
-    updated_at: new Date().toISOString(),
-  });
+  const seconds = Math.max(0, Math.round(Number(b.seconds) || 0));
+  const completedAt = b.completed ? new Date().toISOString() : null;
+  await q`
+    insert into lesson_progress (grant_id, lesson_id, seconds_watched, completed_at, updated_at)
+    values (${access.grant_id}, ${access.lesson_id}, ${seconds}, ${completedAt}, now())
+    on conflict (grant_id, lesson_id) do update set
+      seconds_watched = greatest(lesson_progress.seconds_watched, excluded.seconds_watched),
+      completed_at = coalesce(lesson_progress.completed_at, excluded.completed_at),
+      updated_at = now()`;
   return json({ ok: true });
 }

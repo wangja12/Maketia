@@ -1,5 +1,5 @@
 import "server-only";
-import { adminClient } from "../supabase/admin.ts";
+import { one, q } from "../db/index.ts";
 import { env, envFlag } from "../env.ts";
 
 /**
@@ -45,18 +45,15 @@ export function localNumber(e164: string): string {
 }
 
 export async function connectPayout(creatorId: string, p: { name: string; operator: Operator; phone: string }): Promise<{ ok: boolean; message: string }> {
-  const db = adminClient();
-  const { data: profile } = await db.from("profiles").select("commission_bps, is_platform_owner, paystack_subaccount_code").eq("id", creatorId).single();
+  const profile = await one<{ commission_bps: number; is_platform_owner: boolean; paystack_subaccount_code: string | null }>`
+    select commission_bps, is_platform_owner, paystack_subaccount_code from profiles where id = ${creatorId}`;
   if (!profile) return { ok: false, message: "Profil introuvable." };
 
-  await db
-    .from("profiles")
-    .update({ payout_name: p.name, payout_operator: p.operator, payout_phone: p.phone })
-    .eq("id", creatorId);
+  await q`update profiles set payout_name = ${p.name}, payout_operator = ${p.operator}, payout_phone = ${p.phone} where id = ${creatorId}`;
 
   // Le propriétaire encaisse sur le compte de la plateforme : pas de compte secondaire à créer.
   if (profile.is_platform_owner) {
-    await db.from("profiles").update({ payment_mode: "platform", payout_status: "active", payout_error: null }).eq("id", creatorId);
+    await q`update profiles set payment_mode = 'platform', payout_status = 'active', payout_error = null where id = ${creatorId}`;
     return { ok: true, message: "Ton numéro est enregistré. Tes ventes arrivent sur le compte Paystack de la plateforme." };
   }
 
@@ -78,23 +75,23 @@ export async function connectPayout(creatorId: string, p: { name: string; operat
           description: `Créateur Maketia ${creatorId}`,
         }),
       });
-      await db
-        .from("profiles")
-        .update({ payment_mode: "subaccount", paystack_subaccount_code: sub.subaccount_code, payout_status: "active", payout_error: null })
-        .eq("id", creatorId);
+      await q`
+        update profiles set payment_mode = 'subaccount', paystack_subaccount_code = ${sub.subaccount_code},
+          payout_status = 'active', payout_error = null
+        where id = ${creatorId}`;
       return { ok: true, message: "C'est relié. À chaque vente, Paystack te verse ta part directement sur ce numéro." };
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Erreur inconnue.";
-      await db.from("profiles").update({ payout_status: "error", payout_error: msg }).eq("id", creatorId);
+      await q`update profiles set payout_status = 'error', payout_error = ${msg} where id = ${creatorId}`;
       return { ok: false, message: `Le versement automatique n'a pas pu être activé : ${msg}` };
     }
   }
 
   if (envFlag("ALLOW_THIRD_PARTY_COLLECTION")) {
-    await db.from("profiles").update({ payment_mode: "platform", payout_status: "active", payout_error: null }).eq("id", creatorId);
+    await q`update profiles set payment_mode = 'platform', payout_status = 'active', payout_error = null where id = ${creatorId}`;
     return { ok: true, message: "C'est enregistré. Tes gains te sont reversés chaque semaine sur ce numéro." };
   }
 
-  await db.from("profiles").update({ payout_status: "pending" }).eq("id", creatorId);
+  await q`update profiles set payout_status = 'pending' where id = ${creatorId}`;
   return { ok: true, message: "Ton numéro est enregistré. Les ventes s'ouvriront dès que le versement automatique sera activé sur Maketia." };
 }

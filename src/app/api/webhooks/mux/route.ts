@@ -1,4 +1,4 @@
-import { adminClient } from "@/lib/supabase/admin.ts";
+import { q } from "@/lib/db/index.ts";
 import { verifyMuxSignature } from "@/lib/core/mux-webhook.ts";
 import { env } from "@/lib/env.ts";
 import { fail, json } from "@/lib/http.ts";
@@ -19,24 +19,18 @@ export async function POST(req: Request) {
   const ok = await verifyMuxSignature(raw, req.headers.get("mux-signature"), env("MUX_WEBHOOK_SECRET"));
   if (!ok) return fail("Signature invalide.", 401);
   const evt = JSON.parse(raw) as MuxEvent;
-  const db = adminClient();
   const lessonId = evt.data.passthrough;
 
   if (evt.type === "video.asset.ready" && lessonId) {
     const playback = evt.data.playback_ids?.find((p) => p.policy === "signed") ?? evt.data.playback_ids?.[0];
-    await db
-      .from("lessons")
-      .update({
-        mux_asset_id: evt.data.id,
-        mux_playback_id: playback?.id ?? null,
-        duration_seconds: evt.data.duration ? Math.round(evt.data.duration) : null,
-        video_status: "ready",
-      })
-      .eq("id", lessonId);
+    await q`
+      update lessons set mux_asset_id = ${evt.data.id}, mux_playback_id = ${playback?.id ?? null},
+        duration_seconds = ${evt.data.duration ? Math.round(evt.data.duration) : null}, video_status = 'ready'
+      where id::text = ${lessonId}`;
   } else if (evt.type === "video.asset.errored" && lessonId) {
-    await db.from("lessons").update({ video_status: "errored" }).eq("id", lessonId);
+    await q`update lessons set video_status = 'errored' where id::text = ${lessonId}`;
   } else if (evt.type === "video.asset.created" && lessonId) {
-    await db.from("lessons").update({ mux_asset_id: evt.data.id, video_status: "processing" }).eq("id", lessonId);
+    await q`update lessons set mux_asset_id = ${evt.data.id}, video_status = 'processing' where id::text = ${lessonId} and video_status <> 'ready'`;
   }
   return json({ ok: true });
 }

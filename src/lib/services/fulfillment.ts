@@ -1,5 +1,5 @@
 import "server-only";
-import { adminClient } from "../supabase/admin.ts";
+import { one, q } from "../db/index.ts";
 import { computeSplit, formatXof } from "../core/money.ts";
 import { saleAlert } from "../core/alerts.ts";
 import { siteUrl } from "../env.ts";
@@ -12,12 +12,26 @@ import { channelLabel } from "./paystack.ts";
  * À n'appeler qu'après avoir vérifié le paiement auprès de Paystack (montant et devise compris).
  */
 export async function fulfillOrder(reference: string, paid: { amountXof: number; channel: string | null }): Promise<"done" | "already" | "mismatch" | "unknown"> {
-  const db = adminClient();
-  const { data: order } = await db
-    .from("orders")
-    .select("id, status, amount_xof, product_id, creator_id, buyer_email, buyer_name, bump_included, discount_id, products(title, type)")
-    .eq("reference", reference)
-    .single();
+  const order = await one<{
+    id: string;
+    status: string;
+    amount_xof: number;
+    product_id: string;
+    creator_id: string;
+    buyer_email: string;
+    buyer_name: string | null;
+    bump_included: boolean;
+    discount_id: string | null;
+    title: string;
+    type: string;
+    commission_bps: number;
+  }>`
+    select o.id, o.status, o.amount_xof, o.product_id, o.creator_id, o.buyer_email, o.buyer_name, o.bump_included, o.discount_id,
+           p.title, p.type, c.commission_bps
+    from orders o
+    join products p on p.id = o.product_id
+    join profiles c on c.id = o.creator_id
+    where o.reference = ${reference}`;
   if (!order) return "unknown";
   if (order.status === "paid") return "already";
   if (paid.amountXof < order.amount_xof) {
@@ -25,25 +39,22 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     return "mismatch";
   }
 
-  const { data: creator } = await db.from("profiles").select("commission_bps").eq("id", order.creator_id).single();
-  const split = computeSplit(order.amount_xof, creator?.commission_bps ?? 700);
+  const split = computeSplit(order.amount_xof, order.commission_bps ?? 700);
 
   // Le filtre sur le statut rend la mise à jour atomique : un seul appel gagne.
-  const { data: updated } = await db
-    .from("orders")
-    .update({ status: "paid", paid_at: new Date().toISOString(), channel: paid.channel, commission_xof: split.platform })
-    .eq("id", order.id)
-    .neq("status", "paid")
-    .select("id");
-  if (!updated?.length) return "already";
+  const updated = await q`
+    update orders set status = 'paid', paid_at = now(), channel = ${paid.channel}, commission_xof = ${split.platform}
+    where id = ${order.id} and status <> 'paid'
+    returning id`;
+  if (!updated.length) return "already";
 
-  await db.from("access_grants").upsert(
-    { order_id: order.id, product_id: order.product_id, buyer_email: order.buyer_email, includes_bump: order.bump_included },
-    { onConflict: "order_id" },
-  );
-  if (order.discount_id) await db.from("discounts").update({ used_at: new Date().toISOString() }).eq("id", order.discount_id);
+  await q`
+    insert into access_grants (order_id, product_id, buyer_email, includes_bump)
+    values (${order.id}, ${order.product_id}, ${order.buyer_email}, ${order.bump_included})
+    on conflict (order_id) do nothing`;
+  if (order.discount_id) await q`update discounts set used_at = now() where id = ${order.discount_id}`;
 
-  const product = (Array.isArray(order.products) ? order.products[0] : order.products) as { title: string; type: string } | null;
+  const product = { title: order.title, type: order.type };
   const title = product?.title ?? "ton achat";
   const accessUrl = `${siteUrl()}/merci/${reference}`;
   const courseLine =

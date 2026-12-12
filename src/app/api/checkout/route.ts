@@ -1,4 +1,4 @@
-import { adminClient } from "@/lib/supabase/admin.ts";
+import { one, q } from "@/lib/db/index.ts";
 import { fail, json, randomReference } from "@/lib/http.ts";
 import { isEmail, normalizeEmail, normalizePhone } from "@/lib/core/validation.ts";
 import { orderTotal, percentOf } from "@/lib/core/money.ts";
@@ -20,12 +20,8 @@ export async function POST(req: Request) {
   if (!isEmail(email)) return fail("Adresse e-mail invalide.");
   if (body.phone && !phone) return fail("Numéro de téléphone invalide.");
 
-  const db = adminClient();
-  const { data: product } = await db
-    .from("products")
-    .select("id, creator_id, title, price_xof, bump_price_xof, status")
-    .eq("id", productId)
-    .single();
+  const product = await one<{ id: string; creator_id: string; title: string; price_xof: number; bump_price_xof: number | null; status: string }>`
+    select id, creator_id, title, price_xof, bump_price_xof, status from products where id::text = ${productId}`;
   if (!product || product.status !== "published") return fail("Produit indisponible.", 404);
 
   const bump = body.bump === true && product.bump_price_xof != null;
@@ -34,12 +30,8 @@ export async function POST(req: Request) {
   let discountId: string | null = null;
   const code = String(body.code ?? "").trim().toUpperCase();
   if (code) {
-    const { data: d } = await db
-      .from("discounts")
-      .select("id, percent, buyer_email, expires_at, used_at")
-      .eq("product_id", product.id)
-      .eq("code", code)
-      .single();
+    const d = await one<{ id: string; percent: number; buyer_email: string | null; expires_at: string | Date; used_at: string | Date | null }>`
+      select id, percent, buyer_email, expires_at, used_at from discounts where product_id = ${product.id} and code = ${code}`;
     const valid = d && !d.used_at && new Date(d.expires_at) > new Date() && (!d.buyer_email || d.buyer_email.toLowerCase() === email);
     if (valid) {
       amount -= percentOf(amount, d.percent * 100);
@@ -63,27 +55,22 @@ export async function POST(req: Request) {
   const visitorId = typeof body.visitorId === "string" ? body.visitorId.slice(0, 64) : null;
   const source = typeof body.source === "string" ? body.source.slice(0, 64) : null;
 
-  const { error } = await db.from("orders").insert({
-    reference,
-    product_id: product.id,
-    creator_id: product.creator_id,
-    variant_id: variantId,
-    visitor_id: visitorId,
-    buyer_email: email,
-    buyer_name: name,
-    buyer_phone: phone,
-    amount_xof: amount,
-    bump_included: bump,
-    discount_id: discountId,
-    payment_mode: creator.payment_mode,
-    source,
-  });
-  if (error) {
+  try {
+    await q`
+      insert into orders (reference, product_id, creator_id, variant_id, visitor_id, buyer_email, buyer_name, buyer_phone,
+                          amount_xof, bump_included, discount_id, payment_mode, source)
+      values (${reference}, ${product.id}, ${product.creator_id},
+              (select id from page_variants where id::text = ${variantId} and product_id = ${product.id}),
+              ${visitorId}, ${email}, ${name}, ${phone}, ${amount}, ${bump}, ${discountId}, ${creator.payment_mode}, ${source})`;
+  } catch (error) {
     console.error("[checkout]", error);
     return fail("Impossible de créer la commande.", 500);
   }
   if (visitorId) {
-    await db.from("events").insert({ product_id: product.id, variant_id: variantId, visitor_id: visitorId, type: "checkout_start", source });
+    await q`
+      insert into events (product_id, variant_id, visitor_id, type, source)
+      values (${product.id}, (select id from page_variants where id::text = ${variantId} and product_id = ${product.id}),
+              ${visitorId}, 'checkout_start', ${source})`;
   }
 
   try {
@@ -97,7 +84,7 @@ export async function POST(req: Request) {
     return json({ url: tx.authorization_url, reference });
   } catch (e) {
     console.error("[checkout] paystack", e);
-    await db.from("orders").update({ status: "failed" }).eq("reference", reference);
+    await q`update orders set status = 'failed' where reference = ${reference}`;
     return fail("Le service de paiement ne répond pas. Réessaie dans un instant.", 502);
   }
 }

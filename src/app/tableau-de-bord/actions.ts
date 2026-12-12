@@ -1,8 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { serverClient } from "@/lib/supabase/server.ts";
-import { adminClient } from "@/lib/supabase/admin.ts";
+import { del } from "@vercel/blob";
+import { currentUser } from "@/lib/auth/index.ts";
+import { one, q } from "@/lib/db/index.ts";
 import { parsePriceXof, requireText, normalizePhone } from "@/lib/core/validation.ts";
 import { uniqueSlug } from "@/lib/core/slug.ts";
 import { evenWeights } from "@/lib/core/abtest.ts";
@@ -13,11 +14,19 @@ import { decideProposal } from "@/lib/services/proposals.ts";
 import { connectPayout } from "@/lib/services/payout-setup.ts";
 import { env } from "@/lib/env.ts";
 
+// Sans sécurité par ligne dans la base, chaque action vérifie elle-même que le produit appartient à la personne connectée.
+
 async function requireUser() {
-  const supabase = await serverClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/connexion");
-  return { supabase, user: data.user };
+  const user = await currentUser();
+  if (!user) return redirect("/connexion");
+  return user;
+}
+
+async function requireOwnProduct(productId: string) {
+  const user = await requireUser();
+  const product = await one<{ id: string }>`select id from products where id = ${productId} and creator_id = ${user.id}`;
+  if (!product) throw new Error("Produit introuvable.");
+  return user;
 }
 
 function str(fd: FormData, k: string): string {
@@ -31,7 +40,7 @@ function productPath(id: string) {
 // Produits -----------------------------------------------------------------------------------
 
 export async function createProduct(fd: FormData) {
-  const { supabase, user } = await requireUser();
+  const user = await requireUser();
   const type = str(fd, "type") === "course" ? "course" : "file";
   const title = requireText(fd.get("title"), "Titre", 120);
   const price = parsePriceXof(fd.get("price"));
@@ -42,129 +51,137 @@ export async function createProduct(fd: FormData) {
     bonus: str(fd, "bonus") || null,
   };
   const slug = uniqueSlug(title, crypto.randomUUID().slice(0, 4));
-  const { data, error } = await supabase
-    .from("products")
-    .insert({ creator_id: user.id, type, title, price_xof: price, slug, brief })
-    .select("id")
-    .single();
-  if (error || !data) throw new Error("Impossible de créer le produit.");
+  const row = await one<{ id: string }>`
+    insert into products (creator_id, type, title, price_xof, slug, brief)
+    values (${user.id}, ${type}, ${title}, ${price}, ${slug}, ${JSON.stringify(brief)}::jsonb)
+    returning id`;
+  if (!row) throw new Error("Impossible de créer le produit.");
   if (type === "course") {
-    await supabase.from("course_modules").insert({ product_id: data.id, title: "Module 1", position: 0 });
+    await q`insert into course_modules (product_id, title, position) values (${row.id}, 'Module 1', 0)`;
   }
-  redirect(productPath(data.id));
+  redirect(productPath(row.id));
 }
 
 export async function updateProduct(fd: FormData) {
-  const { supabase } = await requireUser();
   const id = str(fd, "id");
+  await requireOwnProduct(id);
   const bumpPrice = str(fd, "bump_price");
-  const update = {
-    title: requireText(fd.get("title"), "Titre", 120),
-    price_xof: parsePriceXof(fd.get("price")),
-    brief: {
-      audience: requireText(fd.get("audience"), "Pour qui", 500),
-      problem: requireText(fd.get("problem"), "Problème", 800),
-      result: requireText(fd.get("result"), "Résultat", 800),
-      bonus: str(fd, "bonus") || null,
-    },
-    bump_title: str(fd, "bump_title") || null,
-    bump_description: str(fd, "bump_description") || null,
-    bump_price_xof: bumpPrice ? parsePriceXof(bumpPrice) : null,
-    coaching_offer_url: str(fd, "coaching_offer_url") || null,
-    autopilot: fd.get("autopilot") === "on",
-    download_ttl_hours: Math.min(720, Math.max(1, Number(str(fd, "download_ttl_hours")) || 24)),
-    download_max: Math.min(100, Math.max(1, Number(str(fd, "download_max")) || 5)),
-    updated_at: new Date().toISOString(),
+  const title = requireText(fd.get("title"), "Titre", 120);
+  const price = parsePriceXof(fd.get("price"));
+  const brief = {
+    audience: requireText(fd.get("audience"), "Pour qui", 500),
+    problem: requireText(fd.get("problem"), "Problème", 800),
+    result: requireText(fd.get("result"), "Résultat", 800),
+    bonus: str(fd, "bonus") || null,
   };
-  if (update.coaching_offer_url && !/^https:\/\//.test(update.coaching_offer_url)) {
-    throw new Error("Le lien de coaching doit commencer par https://");
-  }
-  await supabase.from("products").update(update).eq("id", id);
+  const coaching = str(fd, "coaching_offer_url") || null;
+  if (coaching && !/^https:\/\//.test(coaching)) throw new Error("Le lien de coaching doit commencer par https://");
+  const ttl = Math.min(720, Math.max(1, Number(str(fd, "download_ttl_hours")) || 24));
+  const max = Math.min(100, Math.max(1, Number(str(fd, "download_max")) || 5));
+  await q`
+    update products set
+      title = ${title},
+      price_xof = ${price},
+      brief = ${JSON.stringify(brief)}::jsonb,
+      bump_title = ${str(fd, "bump_title") || null},
+      bump_description = ${str(fd, "bump_description") || null},
+      bump_price_xof = ${bumpPrice ? parsePriceXof(bumpPrice) : null},
+      coaching_offer_url = ${coaching},
+      autopilot = ${fd.get("autopilot") === "on"},
+      download_ttl_hours = ${ttl},
+      download_max = ${max},
+      updated_at = now()
+    where id = ${id}`;
   revalidatePath(productPath(id));
 }
 
 export async function setProductStatus(fd: FormData) {
-  const { supabase } = await requireUser();
   const id = str(fd, "id");
+  await requireOwnProduct(id);
   const status = str(fd, "status");
   if (!["draft", "published", "archived"].includes(status)) throw new Error("Statut inconnu.");
   if (status === "published") {
-    const { count } = await supabase.from("page_variants").select("id", { count: "exact", head: true }).eq("product_id", id).in("status", ["active", "winner"]);
-    if (!count) throw new Error("Génère au moins une page de vente avant de publier.");
+    const live = await one<{ n: number }>`
+      select count(*)::int as n from page_variants where product_id = ${id} and status in ('active', 'winner')`;
+    if (!live?.n) throw new Error("Génère au moins une page de vente avant de publier.");
   }
-  await supabase.from("products").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+  await q`update products set status = ${status}, updated_at = now() where id = ${id}`;
   revalidatePath(productPath(id));
 }
 
 // Fichiers et formation -------------------------------------------------------------------------
 
-/** Enregistre un fichier déjà envoyé dans le stockage par le navigateur du créateur. */
+/** Enregistre un fichier déjà envoyé dans le stockage privé par le navigateur du créateur. */
 export async function registerFile(input: { productId: string; storagePath: string; filename: string; size: number; isBump: boolean }) {
-  const { supabase, user } = await requireUser();
-  if (!input.storagePath.startsWith(`${user.id}/${input.productId}/`)) throw new Error("Chemin de fichier invalide.");
-  await supabase.from("product_files").insert({
-    product_id: input.productId,
-    storage_path: input.storagePath,
-    filename: input.filename.slice(0, 200),
-    size_bytes: input.size,
-    is_bump: input.isBump,
-  });
+  const user = await requireOwnProduct(input.productId);
+  if (!input.storagePath.startsWith(`produits/${user.id}/${input.productId}/`)) throw new Error("Chemin de fichier invalide.");
+  await q`
+    insert into product_files (product_id, storage_path, filename, size_bytes, is_bump)
+    values (${input.productId}, ${input.storagePath}, ${input.filename.slice(0, 200)}, ${input.size}, ${input.isBump})`;
   revalidatePath(productPath(input.productId));
 }
 
 export async function deleteFile(fd: FormData) {
-  const { supabase } = await requireUser();
-  const id = str(fd, "id");
-  const { data: file } = await supabase.from("product_files").select("id, product_id, storage_path").eq("id", id).single();
+  const user = await requireUser();
+  const file = await one<{ id: string; product_id: string; storage_path: string }>`
+    select f.id, f.product_id, f.storage_path from product_files f
+    join products p on p.id = f.product_id
+    where f.id = ${str(fd, "id")} and p.creator_id = ${user.id}`;
   if (!file) return;
-  await supabase.storage.from("product-files").remove([file.storage_path]);
-  await supabase.from("product_files").delete().eq("id", id);
+  try {
+    await del(file.storage_path);
+  } catch (e) {
+    console.error("[fichier] suppression du stockage", e);
+  }
+  await q`delete from product_files where id = ${file.id}`;
   revalidatePath(productPath(file.product_id));
 }
 
 export async function addModule(fd: FormData) {
-  const { supabase } = await requireUser();
   const productId = str(fd, "product_id");
-  const { count } = await supabase.from("course_modules").select("id", { count: "exact", head: true }).eq("product_id", productId);
-  await supabase.from("course_modules").insert({ product_id: productId, title: requireText(fd.get("title"), "Titre du module", 120), position: count ?? 0 });
+  await requireOwnProduct(productId);
+  const title = requireText(fd.get("title"), "Titre du module", 120);
+  await q`
+    insert into course_modules (product_id, title, position)
+    values (${productId}, ${title}, (select count(*)::int from course_modules where product_id = ${productId}))`;
   revalidatePath(productPath(productId));
 }
 
 export async function addLesson(fd: FormData) {
-  const { supabase } = await requireUser();
   const productId = str(fd, "product_id");
+  await requireOwnProduct(productId);
   const moduleId = str(fd, "module_id");
-  const { count } = await supabase.from("lessons").select("id", { count: "exact", head: true }).eq("module_id", moduleId);
-  await supabase.from("lessons").insert({
-    product_id: productId,
-    module_id: moduleId,
-    title: requireText(fd.get("title"), "Titre de la leçon", 160),
-    summary: str(fd, "summary") || null,
-    position: count ?? 0,
-  });
+  const mod = await one`select id from course_modules where id = ${moduleId} and product_id = ${productId}`;
+  if (!mod) throw new Error("Module introuvable.");
+  const title = requireText(fd.get("title"), "Titre de la leçon", 160);
+  await q`
+    insert into lessons (product_id, module_id, title, summary, position)
+    values (${productId}, ${moduleId}, ${title}, ${str(fd, "summary") || null},
+            (select count(*)::int from lessons where module_id = ${moduleId}))`;
   revalidatePath(productPath(productId));
 }
 
 // Pages de vente ----------------------------------------------------------------------------------
 
 export async function generateVariants(fd: FormData): Promise<void> {
-  const { supabase } = await requireUser();
   const productId = str(fd, "product_id");
+  await requireOwnProduct(productId);
   const angles = (["pain", "gain", "demo"] as Angle[]).filter((a) => fd.get(`angle_${a}`) === "on");
   if (angles.length === 0) throw new Error("Choisis au moins un angle.");
 
-  const { data: product } = await supabase.from("products").select("id, title, type, price_xof, brief").eq("id", productId).single();
+  const product = await one<{ title: string; type: "file" | "course"; price_xof: number; brief: Record<string, unknown> }>`
+    select title, type, price_xof, brief from products where id = ${productId}`;
   if (!product) throw new Error("Produit introuvable.");
-  const [{ data: files }, { data: lessons }] = await Promise.all([
-    supabase.from("product_files").select("filename").eq("product_id", productId).eq("is_bump", false),
-    supabase.from("lessons").select("title").eq("product_id", productId).order("position"),
+  const [files, lessons] = await Promise.all([
+    q<{ filename: string }>`select filename from product_files where product_id = ${productId} and not is_bump`,
+    q<{ title: string }>`select title from lessons where product_id = ${productId} order by position`,
   ]);
   const brief: ProductBrief = {
     ...(product.brief as { audience: string; problem: string; result: string; bonus: string | null }),
     title: product.title,
     type: product.type,
     priceXof: product.price_xof,
-    outline: [...(lessons ?? []).map((l) => l.title), ...(files ?? []).map((f) => f.filename)].slice(0, 30),
+    outline: [...lessons.map((l) => l.title), ...files.map((f) => f.filename)].slice(0, 30),
   };
 
   let pages: SalesPageContent[];
@@ -176,28 +193,30 @@ export async function generateVariants(fd: FormData): Promise<void> {
   }
 
   // Les nouvelles variantes remplacent les anciennes en test ; les anciennes sont mises en pause, pas supprimées.
-  await supabase.from("page_variants").update({ status: "paused", weight: 0 }).eq("product_id", productId).in("status", ["active", "winner"]);
-  const { data: existing } = await supabase.from("page_variants").select("label").eq("product_id", productId);
-  const used = new Set((existing ?? []).map((v) => v.label));
+  await q`update page_variants set status = 'paused', weight = 0 where product_id = ${productId} and status in ('active', 'winner')`;
+  const existing = await q<{ label: string }>`select label from page_variants where product_id = ${productId}`;
+  const used = new Set(existing.map((v) => v.label));
   const weights = evenWeights(angles.length);
-  const rows = angles.map((angle, i) => {
+  for (const [i, angle] of angles.entries()) {
     let label = String.fromCharCode(65 + i);
     for (let c = 65; used.has(label) && c < 91; c++) label = String.fromCharCode(c);
     used.add(label);
-    return { product_id: productId, label, angle, content: pages[i], status: angles.length === 1 ? "winner" : "active", weight: weights[i] };
-  });
-  await supabase.from("page_variants").insert(rows);
+    const status = angles.length === 1 ? "winner" : "active";
+    await q`
+      insert into page_variants (product_id, label, angle, content, status, weight)
+      values (${productId}, ${label}, ${angle}, ${JSON.stringify(pages[i])}::jsonb, ${status}, ${weights[i]})`;
+  }
   revalidatePath(productPath(productId));
 }
 
 export async function updateVariant(fd: FormData) {
-  const { supabase } = await requireUser();
   const id = str(fd, "id");
   const productId = str(fd, "product_id");
+  await requireOwnProduct(productId);
   const lines = (k: string) => str(fd, k).split("\n").map((s) => s.trim()).filter(Boolean);
   const faq = lines("faq").map((line) => {
-    const [q, ...a] = line.split("::");
-    return { q: q.trim(), a: a.join("::").trim() };
+    const [question, ...a] = line.split("::");
+    return { q: question.trim(), a: a.join("::").trim() };
   }).filter((f) => f.q && f.a);
   const content: SalesPageContent = {
     headline: requireText(fd.get("headline"), "Titre", 140),
@@ -213,20 +232,20 @@ export async function updateVariant(fd: FormData) {
   };
   const issues = auditContent(content);
   if (issues.length) throw new Error(`À corriger avant d'enregistrer : ${issues.join(", ")}. N'affiche que des faits vérifiables.`);
-  await supabase.from("page_variants").update({ content }).eq("id", id);
+  await q`update page_variants set content = ${JSON.stringify(content)}::jsonb where id = ${id} and product_id = ${productId}`;
   revalidatePath(productPath(productId));
 }
 
 export async function setVariantStatus(fd: FormData) {
-  const { supabase } = await requireUser();
   const id = str(fd, "id");
   const productId = str(fd, "product_id");
+  await requireOwnProduct(productId);
   const status = str(fd, "status");
   if (status === "winner") {
-    await supabase.from("page_variants").update({ status: "paused", weight: 0 }).eq("product_id", productId).neq("id", id);
-    await supabase.from("page_variants").update({ status: "winner", weight: 100 }).eq("id", id);
+    await q`update page_variants set status = 'paused', weight = 0 where product_id = ${productId} and id <> ${id}`;
+    await q`update page_variants set status = 'winner', weight = 100 where id = ${id} and product_id = ${productId}`;
   } else if (status === "active" || status === "paused") {
-    await supabase.from("page_variants").update({ status, weight: status === "active" ? 50 : 0 }).eq("id", id);
+    await q`update page_variants set status = ${status}, weight = ${status === "active" ? 50 : 0} where id = ${id} and product_id = ${productId}`;
   }
   revalidatePath(productPath(productId));
 }
@@ -234,7 +253,7 @@ export async function setVariantStatus(fd: FormData) {
 // Propositions --------------------------------------------------------------------------------------
 
 export async function answerProposal(fd: FormData) {
-  const { user } = await requireUser();
+  const user = await requireUser();
   const decision = str(fd, "decision") === "yes" ? "yes" : "no";
   await decideProposal(str(fd, "id"), user.id, decision);
   revalidatePath("/tableau-de-bord");
@@ -243,17 +262,14 @@ export async function answerProposal(fd: FormData) {
 // Réglages -----------------------------------------------------------------------------------------
 
 export async function saveSettings(fd: FormData) {
-  const { supabase, user } = await requireUser();
-  await supabase
-    .from("profiles")
-    .update({ display_name: str(fd, "display_name") || null, whatsapp: str(fd, "whatsapp") || null })
-    .eq("id", user.id);
+  const user = await requireUser();
+  await q`update profiles set display_name = ${str(fd, "display_name") || null}, whatsapp = ${str(fd, "whatsapp") || null} where id = ${user.id}`;
   revalidatePath("/tableau-de-bord/reglages");
 }
 
 /** Le créateur donne son nom, son opérateur et son numéro : Maketia s'occupe du reste. */
 export async function connectPayoutAction(fd: FormData) {
-  const { user } = await requireUser();
+  const user = await requireUser();
   const name = requireText(fd.get("payout_name"), "Nom du titulaire", 120);
   const operator = str(fd, "payout_operator");
   if (!["wave", "orange", "mtn", "moov"].includes(operator)) throw new Error("Choisis ton opérateur.");
@@ -267,12 +283,12 @@ export async function connectPayoutAction(fd: FormData) {
 
 /** La clé secrète Paystack du créateur est chiffrée avant d'être stockée ; elle n'est jamais renvoyée au navigateur. */
 export async function savePaystackKey(fd: FormData) {
-  const { user } = await requireUser();
+  const user = await requireUser();
   const key = str(fd, "paystack_secret");
   if (!/^sk_(test|live)_[A-Za-z0-9]{20,}$/.test(key)) throw new Error("Clé Paystack invalide : elle commence par sk_test_ ou sk_live_.");
   const res = await fetch("https://api.paystack.co/transaction?perPage=1", { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" });
   if (!res.ok) throw new Error("Paystack refuse cette clé. Vérifie-la dans ton tableau de bord Paystack.");
   const boxed = await encryptSecret(key, env("ENCRYPTION_KEY"));
-  await adminClient().from("profiles").update({ paystack_secret_enc: boxed, payment_mode: "own_account" }).eq("id", user.id);
+  await q`update profiles set paystack_secret_enc = ${boxed}, payment_mode = 'own_account' where id = ${user.id}`;
   revalidatePath("/tableau-de-bord/reglages");
 }

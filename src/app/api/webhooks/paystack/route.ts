@@ -1,4 +1,4 @@
-import { adminClient } from "@/lib/supabase/admin.ts";
+import { one } from "@/lib/db/index.ts";
 import { verifyPaystackSignature } from "@/lib/core/paystack-signature.ts";
 import { confirmWithPaystack, secretForOrder } from "@/lib/services/orders.ts";
 import { fail, json } from "@/lib/http.ts";
@@ -18,11 +18,8 @@ export async function POST(req: Request) {
   const reference = event.data?.reference;
   if (!reference) return json({ ok: true });
 
-  const { data: order } = await adminClient()
-    .from("orders")
-    .select("creator_id, payment_mode, amount_xof")
-    .eq("reference", reference)
-    .single();
+  const order = await one<{ creator_id: string; payment_mode: string; amount_xof: number }>`
+    select creator_id, payment_mode, amount_xof from orders where reference = ${reference}`;
   if (!order) return json({ ok: true, ignored: "commande inconnue" });
 
   const secret = await secretForOrder(order);

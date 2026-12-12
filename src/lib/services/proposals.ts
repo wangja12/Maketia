@@ -1,63 +1,64 @@
 import "server-only";
-import { adminClient } from "../supabase/admin.ts";
+import { one, q } from "../db/index.ts";
 import { generateSalesPage } from "./ai.ts";
 import { applyPause } from "./optimize-run.ts";
-import type { ProductBrief, SalesPageContent } from "../core/salespage.ts";
+import type { Angle, ProductBrief, SalesPageContent } from "../core/salespage.ts";
 
 /**
  * Exécute une proposition après le OUI du créateur.
  * Vérifie toujours que la proposition appartient bien au créateur qui répond.
  */
 export async function decideProposal(proposalId: string, creatorId: string, decision: "yes" | "no"): Promise<string> {
-  const db = adminClient();
-  const { data: prop } = await db
-    .from("proposals")
-    .select("id, kind, payload, status, product_id, creator_id")
-    .eq("id", proposalId)
-    .eq("creator_id", creatorId)
-    .single();
+  const prop = await one<{ id: string; kind: string; payload: unknown; status: string; product_id: string; creator_id: string }>`
+    select id, kind, payload, status, product_id, creator_id from proposals
+    where id::text = ${proposalId} and creator_id = ${creatorId}`;
   if (!prop) return "Proposition introuvable.";
   if (prop.status !== "pending") return "Cette proposition a déjà reçu une réponse.";
   if (decision === "no") {
-    await db.from("proposals").update({ status: "rejected", decided_at: new Date().toISOString() }).eq("id", prop.id);
+    await q`update proposals set status = 'rejected', decided_at = now() where id = ${prop.id}`;
     return "C'est noté, je ne change rien.";
   }
-  await db.from("proposals").update({ status: "accepted", decided_at: new Date().toISOString() }).eq("id", prop.id);
+  // Le filtre sur le statut évite d'appliquer deux fois si le OUI arrive par deux canaux en même temps.
+  const claimed = await q`update proposals set status = 'accepted', decided_at = now() where id = ${prop.id} and status = 'pending' returning id`;
+  if (!claimed.length) return "Cette proposition a déjà reçu une réponse.";
   try {
     const msg = await apply(prop.kind, prop.product_id, prop.payload as Record<string, unknown>);
-    await db.from("proposals").update({ status: "applied" }).eq("id", prop.id);
+    await q`update proposals set status = 'applied' where id = ${prop.id}`;
     return msg;
   } catch (e) {
     console.error("[proposal]", e);
-    await db.from("proposals").update({ status: "failed" }).eq("id", prop.id);
+    await q`update proposals set status = 'failed' where id = ${prop.id}`;
     return "Je n'ai pas pu appliquer ce changement. Réessaie depuis le tableau de bord.";
   }
 }
 
 async function apply(kind: string, productId: string, payload: Record<string, unknown>): Promise<string> {
-  const db = adminClient();
   switch (kind) {
     case "pause_variants":
       await applyPause(productId, payload.pause as string[], payload.leader as string);
       return "C'est fait : le trafic va vers la meilleure variante.";
     case "bump_price":
-      await db.from("products").update({ bump_price_xof: payload.to as number, updated_at: new Date().toISOString() }).eq("id", productId);
+      await q`update products set bump_price_xof = ${Number(payload.to)}, updated_at = now() where id = ${productId}`;
       return "C'est fait : le nouveau prix de l'offre complémentaire est en ligne.";
     case "recovery_discount":
       // La relance lit les propositions acceptées de ce type pour joindre une réduction.
       return "C'est fait : les prochaines relances proposeront 10 % de réduction pendant 24 h.";
     case "new_hook": {
-      const { data: product } = await db.from("products").select("title, type, price_xof, brief").eq("id", productId).single();
-      const { data: variants } = await db.from("page_variants").select("id, label, angle, content, status").eq("product_id", productId);
-      const base = (variants ?? []).find((v) => v.status === "winner") ?? (variants ?? []).find((v) => v.status === "active");
+      const product = await one<{ title: string; type: string; price_xof: number; brief: unknown }>`
+        select title, type, price_xof, brief from products where id = ${productId}`;
+      const variants = await q<{ id: string; label: string; angle: Angle; content: unknown; status: string }>`
+        select id, label, angle, content, status from page_variants where product_id = ${productId}`;
+      const base = variants.find((v) => v.status === "winner") ?? variants.find((v) => v.status === "active");
       if (!product || !base) throw new Error("Produit ou variante introuvable.");
       const brief = { ...(product.brief as object), title: product.title, type: product.type, priceXof: product.price_xof } as ProductBrief;
       const page = await generateSalesPage(brief, base.angle, { hookOnly: true, current: base.content as SalesPageContent });
       const content = { ...(base.content as SalesPageContent), headline: page.headline, subheadline: page.subheadline };
-      const label = nextLabel((variants ?? []).map((v) => v.label));
+      const label = nextLabel(variants.map((v) => v.label));
       // On repasse en test : l'ancienne gagnante et la nouvelle accroche à 50/50.
-      await db.from("page_variants").update({ status: "active", weight: 50 }).eq("id", base.id);
-      await db.from("page_variants").insert({ product_id: productId, label, angle: base.angle, content, status: "active", weight: 50 });
+      await q`update page_variants set status = 'active', weight = 50 where id = ${base.id}`;
+      await q`
+        insert into page_variants (product_id, label, angle, content, status, weight)
+        values (${productId}, ${label}, ${base.angle}, ${JSON.stringify(content)}::jsonb, 'active', 50)`;
       return `C'est fait : la nouvelle accroche (variante ${label}) est testée contre l'actuelle.`;
     }
     case "coaching_upsell":

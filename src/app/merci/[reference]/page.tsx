@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { adminClient } from "@/lib/supabase/admin.ts";
+import { one, q } from "@/lib/db/index.ts";
 import { confirmWithPaystack } from "@/lib/services/orders.ts";
 import { downloadLink } from "@/lib/services/downloads.ts";
 import { formatXof } from "@/lib/core/money.ts";
@@ -13,14 +13,22 @@ export const dynamic = "force-dynamic";
  */
 export default async function ThankYou({ params }: { params: Promise<{ reference: string }> }) {
   const { reference } = await params;
-  if (!/^MK-[A-Z0-9]{20}$/.test(reference)) notFound();
-  const db = adminClient();
-  const { data: order } = await db
-    .from("orders")
-    .select("id, status, amount_xof, buyer_email, product_id, products(title, type, slug, download_ttl_hours)")
-    .eq("reference", reference)
-    .single();
-  if (!order) notFound();
+  if (!/^MK-[A-Z0-9]{20}$/.test(reference)) return notFound();
+  const order = await one<{
+    id: string;
+    status: string;
+    amount_xof: number;
+    buyer_email: string;
+    product_id: string;
+    title: string;
+    type: "file" | "course";
+    slug: string;
+    download_ttl_hours: number;
+  }>`
+    select o.id, o.status, o.amount_xof, o.buyer_email, o.product_id, p.title, p.type, p.slug, p.download_ttl_hours
+    from orders o join products p on p.id = o.product_id
+    where o.reference = ${reference}`;
+  if (!order) return notFound();
 
   let status = order.status;
   if (status === "pending" || status === "abandoned") {
@@ -30,12 +38,7 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       console.error("[merci]", e);
     }
   }
-  const product = (Array.isArray(order.products) ? order.products[0] : order.products) as {
-    title: string;
-    type: "file" | "course";
-    slug: string;
-    download_ttl_hours: number;
-  };
+  const product = order;
 
   if (status !== "paid") {
     return (
@@ -53,11 +56,13 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
     );
   }
 
-  const { data: grant } = await db.from("access_grants").select("id, includes_bump").eq("order_id", order.id).single();
-  const { data: files } = grant
-    ? await db.from("product_files").select("id, filename, is_bump").eq("product_id", order.product_id).order("created_at")
-    : { data: [] };
-  const deliverable = (files ?? []).filter((f) => !f.is_bump || grant?.includes_bump);
+  const grant = await one<{ id: string; includes_bump: boolean }>`
+    select id, includes_bump from access_grants where order_id = ${order.id} and not revoked`;
+  const files = grant
+    ? await q<{ id: string; filename: string; is_bump: boolean }>`
+        select id, filename, is_bump from product_files where product_id = ${order.product_id} order by created_at`
+    : [];
+  const deliverable = files.filter((f) => !f.is_bump || grant?.includes_bump);
   const links = grant
     ? await Promise.all(deliverable.map(async (f) => ({ ...f, url: await downloadLink(grant.id, f.id, product.download_ttl_hours) })))
     : [];

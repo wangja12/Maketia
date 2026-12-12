@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { browserClient } from "@/lib/supabase/browser.ts";
+import { requestLinkAction } from "./actions.ts";
 
 export function LoginForm({ next }: { next: string }) {
   const [email, setEmail] = useState("");
@@ -10,12 +10,9 @@ export function LoginForm({ next }: { next: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setState("sending");
-    const { error } = await browserClient().auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
-    });
-    if (error) {
-      setError(error.message);
+    const res = await requestLinkAction(email, next);
+    if (!res.ok) {
+      setError(res.message);
       setState("error");
     } else {
       setState("sent");
@@ -23,7 +20,7 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   if (state === "sent") {
-    return <p className="notice">C'est envoyé. Ouvre l'e-mail reçu à {email} et clique sur le lien pour te connecter.</p>;
+    return <p className="notice">C'est envoyé. Ouvre l'e-mail reçu à {email} et clique sur le lien pour te connecter. Il est valable 15 minutes.</p>;
   }
   return (
     <form onSubmit={submit}>
