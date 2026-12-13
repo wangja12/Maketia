@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { requestLinkAction } from "./actions.ts";
 
-export function LoginForm({ next }: { next: string }) {
-  const [email, setEmail] = useState("");
+export function LoginForm({ next, initialEmail = "" }: { next: string; initialEmail?: string }) {
+  const [email, setEmail] = useState(initialEmail);
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
 
@@ -27,7 +27,7 @@ export function LoginForm({ next }: { next: string }) {
       <label htmlFor="email">Ton adresse e-mail</label>
       <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="toi@exemple.com" />
       <p className="small muted">Tu recevras un lien de connexion. Pas de mot de passe à retenir.</p>
-      <button type="submit" disabled={state === "sending"}>{state === "sending" ? "Envoi…" : "Recevoir mon lien"}</button>
+      <button type="submit" style={{ width: "100%" }} disabled={state === "sending"}>{state === "sending" ? "Envoi…" : "Recevoir mon lien"}</button>
       {state === "error" && <p className="error">{error}</p>}
     </form>
   );
