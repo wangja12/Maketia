@@ -15,7 +15,7 @@ export function SiteFooter() {
           </ul>
         </div>
         <div>
-          <h4>&nbsp;</h4>
+          <h4 aria-hidden="true">&nbsp;</h4>
           <ul>
             <li><Link href="/#fonctionnalites">Tests de pages</Link></li>
             <li><Link href="/#fonctionnalites">Relances</Link></li>
