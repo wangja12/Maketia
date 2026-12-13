@@ -136,7 +136,7 @@ const RECIPE_LIST: { key: string; name: string; sections: SectionSpec[] }[] = [
   // C : la transformation, avant et après, gains chiffrés, offre sur bande de couleur.
   { key: "c", name: "Transformation", sections: R(["hero", "center"], ["beforeAfter", "columns"], ["benefits", "numbers"], ["contents", "cards"], ["faq", "accordion"], ["price", "band"]) },
   // D : montrer le produit, image d'abord, étapes, puis un dernier appel avant l'offre.
-  { key: "d", name: "Démonstration", sections: R(["hero", "mirror"], ["contents", "timeline"], ["benefits", "grid"], ["faq", "columns"], ["ctaband", "photo"], ["price", "box"]) },
+  { key: "d", name: "Démonstration", sections: R(["hero", "mirror"], ["contents", "timeline"], ["benefits", "grid"], ["ctaband", "photo"], ["faq", "columns"], ["price", "box"]) },
   // E : courte, pour un petit prix : promesse, gains, offre, questions.
   { key: "e", name: "Courte", sections: R(["hero", "center"], ["benefits", "list"], ["price", "box"], ["faq", "accordion"]) },
   // F : complète, pour un prix plus élevé : tout ce qui rassure avant de payer.
@@ -222,7 +222,7 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   facts: "Engagements",
   how: "Comment ça marche",
   pay: "Moyens de paiement",
-  ctaband: "Dernier appel",
+  ctaband: "Appel au milieu",
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
