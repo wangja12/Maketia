@@ -238,3 +238,17 @@ test("signature des webhooks Mux", async () => {
   assert.ok(!(await verifyMuxSignature(body, `t=${t},v1=${v1}`, secret, t + 1000)), "trop vieux");
   assert.ok(!(await verifyMuxSignature(body + "x", `t=${t},v1=${v1}`, secret, t)));
 });
+
+import { geniusPaySignature, verifyGeniusPayWebhook } from "../src/lib/core/geniuspay-signature.ts";
+
+test("webhook GeniusPay : signature valide, falsifiée, ou trop ancienne", async () => {
+  const secret = "whsec_sandbox_fixture_0123456789";
+  const raw = JSON.stringify({ event: "payment.success", data: { reference: "MTX-TEST" } });
+  const now = 1_800_000_000;
+  const ts = String(now - 10);
+  const sig = await geniusPaySignature(raw, ts, secret);
+  assert.equal(await verifyGeniusPayWebhook(raw, sig, ts, secret, now), true);
+  assert.equal(await verifyGeniusPayWebhook(raw + " ", sig, ts, secret, now), false);
+  assert.equal(await verifyGeniusPayWebhook(raw, sig, String(now - 600), secret, now), false);
+  assert.equal(await verifyGeniusPayWebhook(raw, null, ts, secret, now), false);
+});

@@ -3,7 +3,7 @@ import { SiteFooter } from "@/components/SiteFooter.tsx";
 
 const FEATURES = [
   { title: "Ta page de vente écrite pour toi", text: "Réponds à cinq questions sur ton produit. L'IA écrit une page claire, pensée pour le téléphone, que tu relis et corriges avant de publier." },
-  { title: "Payé en Wave, Orange Money, MTN ou carte", text: "Tes clients paient comme ils en ont l'habitude, en francs CFA. Paiement sécurisé par Paystack, une filiale de Stripe." },
+  { title: "Payé en Wave, Orange Money, MTN ou carte", text: "Tes clients paient comme ils en ont l'habitude, en francs CFA. Paiement sécurisé par un prestataire de paiement spécialisé." },
   { title: "Accès livré tout seul", text: "Dès que le paiement est confirmé, ton client reçoit son fichier ou l'accès à sa formation par e-mail. Tu n'as rien à envoyer." },
   { title: "Formations vidéo protégées", text: "Espace membre sur téléphone et ordinateur, vidéos en lecture protégée, adresse de l'élève affichée sur la vidéo pour décourager le partage." },
   { title: "Plusieurs pages testées à ta place", text: "Publie jusqu'à trois versions de ta page. Maketia mesure laquelle vend le mieux et te propose de garder la gagnante." },
@@ -19,7 +19,7 @@ const STEPS = [
 ];
 
 const FAQ = [
-  { q: "Faut-il savoir coder ou avoir un compte Paystack ?", a: "Non. Tu donnes ton numéro Mobile Money, Maketia s'occupe du reste." },
+  { q: "Faut-il savoir coder ou ouvrir un compte chez un prestataire de paiement ?", a: "Non. Tu donnes ton numéro Mobile Money, Maketia s'occupe du reste." },
   { q: "Combien ça coûte ?", a: "Rien par mois. Maketia prend 7 % sur chaque vente, en plus des frais du moyen de paiement (1,95 % hors taxes en Mobile Money)." },
   { q: "Quand est-ce que je reçois mon argent ?", a: "Ta part est versée sur ton numéro Mobile Money par le prestataire de paiement, sans que tu aies à la réclamer." },
   { q: "Quels produits puis-je vendre ?", a: "Des fichiers (e-books, guides, modèles, presets, code) et des formations vidéo. Pas de produit physique." },

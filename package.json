@@ -15,7 +15,6 @@
     "node": ">=22.18"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "latest",
     "@mux/mux-player-react": "^3.0.0",
     "@neondatabase/serverless": "^1.0.0",
     "@vercel/blob": "latest",

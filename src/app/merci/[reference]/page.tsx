@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { one, q } from "@/lib/db/index.ts";
-import { confirmWithPaystack } from "@/lib/services/orders.ts";
+import { confirmPayment } from "@/lib/services/orders.ts";
 import { downloadLink } from "@/lib/services/downloads.ts";
 import { formatXof } from "@/lib/core/money.ts";
 
@@ -33,7 +33,7 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
   let status = order.status;
   if (status === "pending" || status === "abandoned") {
     try {
-      status = await confirmWithPaystack(reference);
+      status = await confirmPayment(reference);
     } catch (e) {
       console.error("[merci]", e);
     }

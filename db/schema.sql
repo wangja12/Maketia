@@ -255,3 +255,10 @@ create table if not exists alerts_log (
   created_at timestamptz not null default now()
 )
 ;
+-- Prestataire de paiement de chaque commande (paystack ou geniuspay) et sa référence chez lui --------------
+alter table orders add column if not exists payment_provider text not null default 'paystack'
+;
+alter table orders add column if not exists provider_ref text
+;
+create index if not exists orders_provider_ref_idx on orders (provider_ref)
+;

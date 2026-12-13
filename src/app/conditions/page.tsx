@@ -14,7 +14,7 @@ export default function Conditions() {
         <p>Maketia permet à des créateurs de vendre des produits numériques et des formations en ligne, et à des acheteurs d'y accéder après paiement.</p>
         <h2>2. Paiements</h2>
         <p>
-          Les paiements sont traités par un prestataire de paiement agréé (Paystack). Maketia ne conserve aucune donnée de carte bancaire.
+          Les paiements sont traités par un prestataire de paiement spécialisé (GeniusPay, ou Paystack selon le cas). Maketia ne conserve aucune donnée de carte bancaire.
           La part du créateur lui est versée par le prestataire de paiement sur le compte Mobile Money qu'il a indiqué. Maketia perçoit une
           commission de 7 % sur chaque vente, sauf conditions particulières.
         </p>

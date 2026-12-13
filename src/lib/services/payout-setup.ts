@@ -1,6 +1,7 @@
 import "server-only";
 import { one, q } from "../db/index.ts";
 import { env, envFlag } from "../env.ts";
+import { activeProvider } from "./payments.ts";
 
 /**
  * Relie le numéro Mobile Money d'un créateur à l'encaissement.
@@ -57,7 +58,7 @@ export async function connectPayout(creatorId: string, p: { name: string; operat
     return { ok: true, message: "Ton numéro est enregistré. Tes ventes arrivent sur le compte Paystack de la plateforme." };
   }
 
-  if (envFlag("ALLOW_PAYSTACK_SUBACCOUNTS")) {
+  if (activeProvider() === "paystack" && envFlag("ALLOW_PAYSTACK_SUBACCOUNTS")) {
     try {
       const providers = await mobileMoneyProviders();
       const provider = providers.find((b) => OPERATOR_HINTS[p.operator].test(b.name));

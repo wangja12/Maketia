@@ -2,7 +2,9 @@ import { one, q } from "@/lib/db/index.ts";
 import { fail, json, randomReference } from "@/lib/http.ts";
 import { isEmail, normalizeEmail, normalizePhone } from "@/lib/core/validation.ts";
 import { orderTotal, percentOf } from "@/lib/core/money.ts";
-import { initializeTransaction, PaymentNotAllowed, routeFor } from "@/lib/services/paystack.ts";
+import { initializeTransaction, PaymentNotAllowed, routeFor, type PaymentRoute } from "@/lib/services/paystack.ts";
+import { createGeniusPayPayment } from "@/lib/services/geniuspay.ts";
+import { activeProvider, geniusPayAllowedFor } from "@/lib/services/payments.ts";
 import { creatorPaymentProfile } from "@/lib/services/orders.ts";
 import { siteUrl } from "@/lib/env.ts";
 
@@ -42,12 +44,19 @@ export async function POST(req: Request) {
   const creator = await creatorPaymentProfile(product.creator_id);
   if (!creator) return fail("Vendeur introuvable.", 404);
 
-  let route;
-  try {
-    route = await routeFor(creator, amount);
-  } catch (e) {
-    if (e instanceof PaymentNotAllowed) return fail("Le paiement n'est pas encore ouvert pour ce produit.", 503);
-    throw e;
+  const provider = activeProvider();
+  let route: PaymentRoute | null = null;
+  let paymentMode = creator.payment_mode;
+  if (provider === "geniuspay") {
+    if (!geniusPayAllowedFor(creator)) return fail("Le paiement n'est pas encore ouvert pour ce produit.", 503);
+    paymentMode = "platform";
+  } else {
+    try {
+      route = await routeFor(creator, amount);
+    } catch (e) {
+      if (e instanceof PaymentNotAllowed) return fail("Le paiement n'est pas encore ouvert pour ce produit.", 503);
+      throw e;
+    }
   }
 
   const reference = randomReference();
@@ -58,10 +67,10 @@ export async function POST(req: Request) {
   try {
     await q`
       insert into orders (reference, product_id, creator_id, variant_id, visitor_id, buyer_email, buyer_name, buyer_phone,
-                          amount_xof, bump_included, discount_id, payment_mode, source)
+                          amount_xof, bump_included, discount_id, payment_mode, payment_provider, source)
       values (${reference}, ${product.id}, ${product.creator_id},
               (select id from page_variants where id::text = ${variantId} and product_id = ${product.id}),
-              ${visitorId}, ${email}, ${name}, ${phone}, ${amount}, ${bump}, ${discountId}, ${creator.payment_mode}, ${source})`;
+              ${visitorId}, ${email}, ${name}, ${phone}, ${amount}, ${bump}, ${discountId}, ${paymentMode}, ${provider}, ${source})`;
   } catch (error) {
     console.error("[checkout]", error);
     return fail("Impossible de créer la commande.", 500);
@@ -74,7 +83,22 @@ export async function POST(req: Request) {
   }
 
   try {
-    const tx = await initializeTransaction(route, {
+    if (provider === "geniuspay") {
+      const pay = await createGeniusPayPayment({
+        amountXof: amount,
+        orderReference: reference,
+        email,
+        name,
+        phone,
+        description: product.title,
+        successUrl: `${siteUrl()}/merci/${reference}`,
+        errorUrl: `${siteUrl()}/merci/${reference}`,
+        metadata: { product_id: product.id, bump },
+      });
+      await q`update orders set provider_ref = ${pay.providerRef} where reference = ${reference}`;
+      return json({ url: pay.url, reference });
+    }
+    const tx = await initializeTransaction(route!, {
       email,
       amountXof: amount,
       reference,
@@ -83,7 +107,7 @@ export async function POST(req: Request) {
     });
     return json({ url: tx.authorization_url, reference });
   } catch (e) {
-    console.error("[checkout] paystack", e);
+    console.error(`[checkout] ${provider}`, e);
     await q`update orders set status = 'failed' where reference = ${reference}`;
     return fail("Le service de paiement ne répond pas. Réessaie dans un instant.", 502);
   }

@@ -3,6 +3,7 @@ import { one, q } from "../db/index.ts";
 import { computeSplit, formatXof } from "../core/money.ts";
 import { envFlag, envOptional } from "../env.ts";
 import { notifyCreator } from "./notify.ts";
+import { geniusPayPayout } from "./geniuspay.ts";
 
 /**
  * Reversement hebdomadaire, uniquement pour le mode « platform » des créateurs tiers.
@@ -32,7 +33,26 @@ export async function runPayouts(now = new Date()): Promise<{ payouts: number; s
     await q`update orders set payout_id = ${payout.id} where id = any(${orders.map((o) => o.id)}::uuid[]) and payout_id is null`;
 
     const waveKey = envOptional("WAVE_PAYOUT_API_KEY");
-    if (c.payout_operator === "wave" && waveKey) {
+    if (envOptional("GENIUSPAY_PAYOUT_WALLET_ID")) {
+      // GeniusPay verse sur Wave, Orange Money, MTN et Moov depuis le portefeuille de la plateforme.
+      try {
+        const res = await geniusPayPayout({
+          amountXof: total,
+          name: c.payout_name,
+          phone: c.payout_phone,
+          operator: c.payout_operator as "wave" | "orange" | "mtn" | "moov",
+          idempotencyKey: payout.id,
+        });
+        await q`
+          update payouts set status = ${res.status === "completed" ? "succeeded" : "processing"}, provider_ref = ${res.reference},
+            fee_xof = ${res.fees}, sent_at = now()
+          where id = ${payout.id}`;
+        await notifyCreator(c.id, "payout", "Versement envoyé", `💸 ${formatXof(total)} viennent d'être envoyés sur ton numéro Mobile Money.`);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "erreur inconnue";
+        await q`update payouts set status = 'failed', error = ${msg}, sent_at = now() where id = ${payout.id}`;
+      }
+    } else if (c.payout_operator === "wave" && waveKey) {
       const res = await fetch("https://api.wave.com/v1/payout", {
         method: "POST",
         headers: { Authorization: `Bearer ${waveKey}`, "Content-Type": "application/json", "Idempotency-Key": payout.id },

@@ -107,5 +107,9 @@ export function channelLabel(channel: string | null | undefined): string | null 
   if (!channel) return null;
   if (channel === "mobile_money") return "Mobile Money";
   if (channel === "card") return "carte";
+  if (channel === "wave") return "Wave";
+  if (channel === "orange_money") return "Orange Money";
+  if (channel === "mtn_money") return "MTN MoMo";
+  if (channel === "moov_money") return "Moov Money";
   return channel;
 }

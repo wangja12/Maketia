@@ -3,6 +3,7 @@ import { one, q } from "../db/index.ts";
 import { routeFor, verifyTransaction, type CreatorPaymentProfile } from "./paystack.ts";
 import { fromPaystackAmount } from "../core/money.ts";
 import { fulfillOrder } from "./fulfillment.ts";
+import { getGeniusPayPayment } from "./geniuspay.ts";
 
 export async function creatorPaymentProfile(creatorId: string): Promise<CreatorPaymentProfile | null> {
   return one<CreatorPaymentProfile>`
@@ -20,14 +21,30 @@ export async function secretForOrder(order: { creator_id: string; payment_mode: 
 }
 
 /**
- * Vérifie une commande directement auprès de Paystack et livre l'accès si le paiement est réussi.
- * Sert au webhook et à la page de remerciement (si le webhook arrive après le retour de l'acheteur).
+ * Vérifie une commande directement auprès du prestataire de paiement et livre l'accès si le paiement est réussi.
+ * Sert aux webhooks et à la page de remerciement (si le webhook arrive après le retour de l'acheteur).
  */
-export async function confirmWithPaystack(reference: string): Promise<"paid" | "pending" | "failed" | "unknown"> {
-  const order = await one<{ status: string; creator_id: string; payment_mode: string; amount_xof: number }>`
-    select status, creator_id, payment_mode, amount_xof from orders where reference = ${reference}`;
+export async function confirmPayment(reference: string): Promise<"paid" | "pending" | "failed" | "unknown"> {
+  const order = await one<{ status: string; creator_id: string; payment_mode: string; amount_xof: number; payment_provider: string; provider_ref: string | null }>`
+    select status, creator_id, payment_mode, amount_xof, payment_provider, provider_ref from orders where reference = ${reference}`;
   if (!order) return "unknown";
   if (order.status === "paid") return "paid";
+
+  if (order.payment_provider === "geniuspay") {
+    if (!order.provider_ref) return "pending";
+    const pay = await getGeniusPayPayment(order.provider_ref);
+    const ownOrder = (pay.metadata as { order_reference?: string } | null)?.order_reference === reference;
+    if (ownOrder && pay.status === "completed" && pay.currency === "XOF") {
+      const r = await fulfillOrder(reference, { amountXof: Math.round(Number(pay.amount)), channel: pay.payment_provider ?? pay.payment_method ?? null });
+      return r === "done" || r === "already" ? "paid" : "failed";
+    }
+    if (["failed", "expired", "cancelled"].includes(pay.status)) {
+      await q`update orders set status = 'failed' where reference = ${reference} and status = 'pending'`;
+      return "failed";
+    }
+    return "pending";
+  }
+
   const secret = await secretForOrder(order);
   const tx = await verifyTransaction(secret, reference);
   if (tx.status === "success" && tx.currency === "XOF") {
@@ -40,3 +57,6 @@ export async function confirmWithPaystack(reference: string): Promise<"paid" | "
   }
   return "pending";
 }
+
+/** Ancien nom, gardé pour le webhook Paystack. */
+export const confirmWithPaystack = confirmPayment;
