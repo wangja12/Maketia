@@ -15,7 +15,8 @@ export type SectionType =
   | "bonus"
   | "guarantee"
   | "price"
-  | "faq";
+  | "faq"
+  | "facts";
 
 export interface SectionSpec {
   type: SectionType;
@@ -42,7 +43,11 @@ export interface Theme {
   headUpper: boolean;
   radius: number;
   /** Motif de fond du héros. */
-  pattern: "none" | "glow" | "stripes" | "dots" | "wax" | "grid";
+  pattern: "none" | "glow" | "stripes" | "dots" | "wax" | "grid" | "spot" | "sky" | "sunset";
+  /** Fin du grand titre mise en valeur : italique à empattement, surligneur, ou rien. */
+  accentWords?: "serif" | "marker" | "none";
+  /** Boutons en forme de pilule. */
+  pill?: boolean;
 }
 
 export interface Template {
@@ -79,16 +84,23 @@ export const EMOTIONS: Record<Angle, { emotion: string; promise: string }> = {
 export const THEMES: Theme[] = [
   { id: "nuit", name: "Nuit d'urgence", mood: "tension", dark: true, bg: "#0e0f13", surface: "#181a21", text: "#f4f4f6", muted: "#a3a6b3", border: "#2a2d37", accent: "#e02a1e", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 6, pattern: "glow" },
   { id: "braise", name: "Braise", mood: "colère froide", dark: true, bg: "#1a0f0a", surface: "#26170f", text: "#fff6ee", muted: "#c9a991", border: "#3b2618", accent: "#ff7a1a", accentText: "#1a0f0a", headFont: "sans", headUpper: false, radius: 10, pattern: "stripes" },
-  { id: "aube", name: "Aube dorée", mood: "ambition", dark: false, bg: "#fffaf0", surface: "#ffffff", text: "#2b1d0e", muted: "#7a6750", border: "#f1e4cc", accent: "#e8a317", accentText: "#2b1d0e", headFont: "serif", headUpper: false, radius: 18, pattern: "glow" },
-  { id: "ciel", name: "Grand ciel", mood: "élan", dark: false, bg: "#f2f7ff", surface: "#ffffff", text: "#0d1b3d", muted: "#5a6785", border: "#dbe6fa", accent: "#2a62f0", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 22, pattern: "dots" },
-  { id: "studio", name: "Studio blanc", mood: "clarté", dark: false, bg: "#ffffff", surface: "#f5f5f4", text: "#111111", muted: "#62625f", border: "#e7e5e4", accent: "#111111", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 12, pattern: "grid" },
-  { id: "atelier", name: "Atelier indigo", mood: "curiosité", dark: false, bg: "#f6f5ff", surface: "#ffffff", text: "#1e1b4b", muted: "#6366a0", border: "#e0ddfb", accent: "#5b4bff", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 16, pattern: "grid" },
+  { id: "aube", name: "Aube dorée", mood: "ambition", dark: false, bg: "#fffaf0", surface: "#ffffff", text: "#2b1d0e", muted: "#7a6750", border: "#f1e4cc", accent: "#e8a317", accentText: "#2b1d0e", headFont: "serif", headUpper: false, radius: 18, pattern: "glow", accentWords: "serif" },
+  { id: "ciel", name: "Grand ciel", mood: "élan", dark: false, bg: "#f2f7ff", surface: "#ffffff", text: "#0d1b3d", muted: "#5a6785", border: "#dbe6fa", accent: "#2a62f0", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 22, pattern: "dots", accentWords: "serif", pill: true },
+  { id: "studio", name: "Studio blanc", mood: "clarté", dark: false, bg: "#ffffff", surface: "#f5f5f4", text: "#111111", muted: "#62625f", border: "#e7e5e4", accent: "#111111", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 12, pattern: "grid", accentWords: "serif", pill: true },
+  { id: "atelier", name: "Atelier indigo", mood: "curiosité", dark: false, bg: "#f6f5ff", surface: "#ffffff", text: "#1e1b4b", muted: "#6366a0", border: "#e0ddfb", accent: "#5b4bff", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 16, pattern: "grid", accentWords: "marker" },
   { id: "papier", name: "Papier crème", mood: "sérieux", dark: false, bg: "#fbf8f1", surface: "#ffffff", text: "#24211c", muted: "#6f685c", border: "#ebe4d6", accent: "#7a1f1f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 4, pattern: "none" },
   { id: "marine", name: "Marine et or", mood: "confiance", dark: true, bg: "#0b1a2e", surface: "#12263f", text: "#f2f5fa", muted: "#9fb0c8", border: "#1f3a5c", accent: "#d4af37", accentText: "#0b1a2e", headFont: "serif", headUpper: false, radius: 8, pattern: "none" },
-  { id: "menthe", name: "Menthe", mood: "apaisement", dark: false, bg: "#f1fbf6", surface: "#ffffff", text: "#0f2e22", muted: "#4f6f62", border: "#d4efe2", accent: "#0a7d53", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 20, pattern: "dots" },
-  { id: "coton", name: "Coton", mood: "douceur", dark: false, bg: "#fff6f8", surface: "#ffffff", text: "#3a1d2a", muted: "#80606d", border: "#f6dde5", accent: "#c8326f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 24, pattern: "glow" },
-  { id: "wax", name: "Wax", mood: "fierté d'ici", dark: false, bg: "#fff8ec", surface: "#ffffff", text: "#2a1606", muted: "#7a5a3a", border: "#f0dcbc", accent: "#d0441c", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 10, pattern: "wax" },
+  { id: "menthe", name: "Menthe", mood: "apaisement", dark: false, bg: "#f1fbf6", surface: "#ffffff", text: "#0f2e22", muted: "#4f6f62", border: "#d4efe2", accent: "#0a7d53", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 20, pattern: "dots", accentWords: "serif", pill: true },
+  { id: "coton", name: "Coton", mood: "douceur", dark: false, bg: "#fff6f8", surface: "#ffffff", text: "#3a1d2a", muted: "#80606d", border: "#f6dde5", accent: "#c8326f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 24, pattern: "glow", accentWords: "serif", pill: true },
+  { id: "wax", name: "Wax", mood: "fierté d'ici", dark: false, bg: "#fff8ec", surface: "#ffffff", text: "#2a1606", muted: "#7a5a3a", border: "#f0dcbc", accent: "#d0441c", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 10, pattern: "wax", accentWords: "marker" },
   { id: "savane", name: "Savane", mood: "chaleur", dark: true, bg: "#2b1a0e", surface: "#3a2414", text: "#fff3e3", muted: "#d4b48c", border: "#4d321d", accent: "#f2b134", accentText: "#2b1a0e", headFont: "sans", headUpper: false, radius: 14, pattern: "stripes" },
+  // Thèmes « élégants » : grands titres qui finissent en italique à empattement, boutons pilule, fonds travaillés.
+  { id: "minuit", name: "Minuit", mood: "tension maîtrisée", dark: true, bg: "#0b0b12", surface: "#15151f", text: "#f6f5fa", muted: "#a9a8b8", border: "#262636", accent: "#ff5a36", accentText: "#14070a", headFont: "sans", headUpper: false, radius: 18, pattern: "spot", accentWords: "serif", pill: true },
+  { id: "aurore", name: "Aurore", mood: "élan léger", dark: false, bg: "#f4f8ff", surface: "#ffffff", text: "#0c1a33", muted: "#4f5d78", border: "#dce6f7", accent: "#1f5bd8", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 22, pattern: "sky", accentWords: "serif", pill: true },
+  { id: "sable", name: "Sable", mood: "calme éditorial", dark: false, bg: "#f5efe6", surface: "#fffcf7", text: "#2a2119", muted: "#6c5d4d", border: "#e6dccd", accent: "#7c4a2d", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif", pill: true },
+  { id: "ardoise", name: "Ardoise", mood: "autorité tranquille", dark: false, bg: "#f6f6f3", surface: "#ffffff", text: "#141414", muted: "#5c5c57", border: "#e4e4de", accent: "#2f6b4f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 10, pattern: "none", accentWords: "serif", pill: false },
+  { id: "lilas", name: "Lilas", mood: "rassurant et vivant", dark: false, bg: "#f8f5ff", surface: "#ffffff", text: "#1f1640", muted: "#5d5480", border: "#e7e0fb", accent: "#6d3df5", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 24, pattern: "glow", accentWords: "marker", pill: true },
+  { id: "solaire", name: "Solaire", mood: "chaleur d'ici", dark: false, bg: "#fff6ec", surface: "#ffffff", text: "#2b1608", muted: "#6e5240", border: "#f3dfc9", accent: "#e2620b", accentText: "#1f0d02", headFont: "sans", headUpper: false, radius: 20, pattern: "sunset", accentWords: "serif", pill: true },
 ];
 
 /** Recettes de sections par angle : deux mises en page différentes pour chacun. */
@@ -96,45 +108,55 @@ const RECIPES: Record<Angle, SectionSpec[][]> = {
   pain: [
     [{ type: "hero", variant: "bold" }, { type: "problem", variant: "cards" }, { type: "promise", variant: "banner" }, { type: "benefits", variant: "checks" }, { type: "contents", variant: "list" }, { type: "bonus", variant: "card" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "question" }, { type: "problem", variant: "list" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "spotlight" }, { type: "facts", variant: "strip" }, { type: "problem", variant: "cards" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
   ],
   gain: [
     [{ type: "hero", variant: "split" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "editorial" }, { type: "promise", variant: "quote" }, { type: "benefits", variant: "checks" }, { type: "contents", variant: "list" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "sky" }, { type: "facts", variant: "bento" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
   ],
   demo: [
     [{ type: "hero", variant: "mockup" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "grid" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "split" }, { type: "contents", variant: "list" }, { type: "benefits", variant: "checks" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "word" }, { type: "facts", variant: "bento" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "checks" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
   ],
   proof: [
     [{ type: "hero", variant: "editorial" }, { type: "promise", variant: "quote" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "checks" }, { type: "guarantee", variant: "big" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "mockup" }, { type: "benefits", variant: "grid" }, { type: "guarantee", variant: "big" }, { type: "contents", variant: "list" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "word" }, { type: "promise", variant: "quote" }, { type: "facts", variant: "strip" }, { type: "contents", variant: "list" }, { type: "guarantee", variant: "big" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
   ],
   objection: [
     [{ type: "hero", variant: "question" }, { type: "objections", variant: "cards" }, { type: "guarantee", variant: "big" }, { type: "benefits", variant: "checks" }, { type: "price", variant: "box" }],
     [{ type: "hero", variant: "split" }, { type: "objections", variant: "cards" }, { type: "benefits", variant: "grid" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "spotlight" }, { type: "objections", variant: "cards" }, { type: "facts", variant: "strip" }, { type: "guarantee", variant: "big" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
   ],
   local: [
     [{ type: "hero", variant: "banner" }, { type: "problem", variant: "list" }, { type: "benefits", variant: "checks" }, { type: "contents", variant: "list" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "bold" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "sky" }, { type: "problem", variant: "list" }, { type: "facts", variant: "bento" }, { type: "benefits", variant: "checks" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
   ],
 };
 
 /** Thèmes conseillés par angle (l'ordre compte : le premier est le choix par défaut). */
 const ANGLE_THEMES: Record<Angle, string[]> = {
-  pain: ["nuit", "braise"],
-  gain: ["aube", "ciel"],
-  demo: ["studio", "atelier"],
-  proof: ["marine", "papier"],
-  objection: ["menthe", "coton"],
-  local: ["wax", "savane"],
+  pain: ["minuit", "nuit", "braise"],
+  gain: ["aurore", "aube", "ciel"],
+  demo: ["sable", "studio", "atelier"],
+  proof: ["ardoise", "marine", "papier"],
+  objection: ["lilas", "menthe", "coton"],
+  local: ["solaire", "wax", "savane"],
 };
 
-const RECIPE_NAMES = ["A", "B"];
+const RECIPE_NAMES = ["A", "B", "C"];
 
 /** Catalogue des modèles fournis par Maketia : chaque angle × ses thèmes × ses recettes. */
 export const TEMPLATES: Template[] = (Object.keys(RECIPES) as Angle[]).flatMap((angle) =>
-  ANGLE_THEMES[angle].flatMap((themeId) =>
-    RECIPES[angle].map((sections, i) => ({
+  ANGLE_THEMES[angle].flatMap((themeId, ti) =>
+    // Le premier thème de chaque angle (le plus soigné) met sa recette C en premier : c'est le choix par défaut.
+    (ti === 0 ? [2, 0, 1] : [0, 1, 2]).map((i) => ({
+      sections: RECIPES[angle][i],
+      i,
+    })).map(({ sections, i }) => ({
       id: `${angle}-${themeId}-${RECIPE_NAMES[i].toLowerCase()}`,
       name: `${themeById(themeId).name} · ${RECIPE_NAMES[i]}`,
       angle,
@@ -168,7 +190,7 @@ export function defaultDesign(angle: Angle): PageDesign {
 }
 
 const SECTION_VARIANTS: Record<SectionType, string[]> = {
-  hero: ["bold", "split", "mockup", "editorial", "question", "banner"],
+  hero: ["bold", "split", "mockup", "editorial", "question", "banner", "spotlight", "sky", "word"],
   problem: ["cards", "list"],
   promise: ["banner", "quote"],
   beforeAfter: ["columns"],
@@ -179,6 +201,7 @@ const SECTION_VARIANTS: Record<SectionType, string[]> = {
   guarantee: ["seal", "big"],
   price: ["box"],
   faq: ["accordion"],
+  facts: ["bento", "strip"],
 };
 
 export const SECTION_LABELS: Record<SectionType, string> = {
@@ -193,6 +216,7 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   guarantee: "Garantie",
   price: "Prix et paiement",
   faq: "Questions",
+  facts: "Chiffres clés",
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;

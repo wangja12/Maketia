@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter.tsx";
 import { PageRenderer } from "@/components/page/PageRenderer.tsx";
 import { PageEditor } from "@/components/page/PageEditor.tsx";
 import { ANGLES } from "@/lib/core/salespage.ts";
-import { designFromTemplate, pickTemplate, themeById, EMOTIONS, TEMPLATES } from "@/lib/core/design.ts";
+import { designFromTemplate, pickTemplate, themeById, EMOTIONS, TEMPLATES, THEMES } from "@/lib/core/design.ts";
 import { EXEMPLES, EXEMPLE_OFFRES, EXEMPLE_PRODUIT } from "./exemples.ts";
 import { OffersDemo, WhichPage } from "./MaquetteClient.tsx";
 
@@ -129,7 +129,7 @@ export default function MaquettePage() {
           <div className="mq-cards">
             <div className="mq-card">
               <h3>Modèles : {TEMPLATES.length} aujourd'hui</h3>
-              <p>12 thèmes et 2 mises en page par angle. On ajoute des modèles au même format jusqu'à 100, puis 500.</p>
+              <p>{THEMES.length} thèmes et 3 mises en page par angle. On ajoute des modèles au même format jusqu'à 100, puis 500.</p>
             </div>
             <div className="mq-card">
               <h3>Connexion à ton assistant IA (MCP)</h3>

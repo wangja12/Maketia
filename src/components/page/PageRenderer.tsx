@@ -5,6 +5,7 @@
 import { createContext, createElement, useContext, type CSSProperties, type ReactNode } from "react";
 import { formatXof } from "@/lib/core/money.ts";
 import type { SalesPageContent } from "@/lib/core/salespage.ts";
+import { keyFacts, splitAccent } from "@/lib/core/pagetext.ts";
 import { themeById, themeVars, type PageDesign, type SectionSpec, type SectionType } from "@/lib/core/design.ts";
 
 export interface RenderProduct {
@@ -71,7 +72,10 @@ export function PageRenderer({
   const cta = () => onCta?.();
 
   const page = (
-    <div className={`pg pg-${theme.id} pg-pattern-${theme.pattern}${theme.dark ? " pg-dark" : ""}`} style={style}>
+    <div
+      className={`pg pg-${theme.id} pg-pattern-${theme.pattern} pg-accent-${theme.accentWords ?? "none"}${theme.pill ? " pg-pill" : ""}${theme.dark ? " pg-dark" : ""}`}
+      style={style}
+    >
       {notice}
       {visible.map((s) => (
         <Section key={s.type} spec={s} edit={edit}>
@@ -113,6 +117,20 @@ function renderSection(
   switch (s.type) {
     case "hero":
       return <Hero variant={s.variant} c={c} product={product} image={design.heroImage ?? null} cta={cta} />;
+    case "facts": {
+      const items = keyFacts(c, product);
+      if (items.length < 2) return null;
+      return (
+        <section className={`pg-sec pg-facts pg-facts-${s.variant}`} aria-label="L'essentiel en bref">
+          {items.map((f, i) => (
+            <div key={i} className="pg-fact">
+              <span className="pg-fact-big">{f.big}</span>
+              <span className="pg-fact-label">{f.label}</span>
+            </div>
+          ))}
+        </section>
+      );
+    }
     case "problem":
       if (!c.problem.length) return null;
       return (
@@ -259,19 +277,71 @@ function Hero({ variant, c, product, image, cta }: { variant: string; c: SalesPa
     </button>
   );
   const visual = image ? <img className="pg-hero-img" src={image} alt={product.title} decoding="async" /> : <Cover product={product} />;
+  const withVisual = variant === "split" || variant === "mockup" || variant === "spotlight" || variant === "sky" || variant === "word";
   return (
     <header className={`pg-hero pg-hero-${variant}`}>
       {variant === "question" && <span className="pg-qmark" aria-hidden>?</span>}
+      {variant === "word" && <span className="pg-bigword" aria-hidden>{bigWord(product.title)}</span>}
       <div className="pg-hero-text">
         <p className="pg-chip">{kind} · {formatXof(product.priceXof)}</p>
-        <T as="h1" className="pg-h1" path="headline" value={c.headline} />
+        <Headline value={c.headline} />
         <T as="p" className="pg-sub" path="subheadline" value={c.subheadline} />
         {button}
         <p className="pg-trust">Paiement Mobile Money ou carte · accès immédiat</p>
       </div>
-      {(variant === "split" || variant === "mockup") && <div className="pg-hero-visual">{visual}</div>}
+      {withVisual && (
+        <div className="pg-hero-visual">
+          {visual}
+          {variant === "spotlight" && (
+            <>
+              <span className="pg-float pg-float-a" aria-hidden>Accès immédiat</span>
+              <span className="pg-float pg-float-b" aria-hidden>Wave · Orange · MTN · Moov</span>
+            </>
+          )}
+          {variant === "sky" && c.contents.length > 1 && (
+            <div className="pg-sky-cards" aria-hidden>
+              {c.contents.slice(0, 2).map((t, i) => (
+                <span key={i} className="pg-sky-card">
+                  <b>{String(i + 1).padStart(2, "0")}</b>
+                  {shortLine(t)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </header>
   );
+}
+
+/** Grand titre : la fin est mise en valeur (italique à empattement ou surligneur) selon le thème. */
+function Headline({ value }: { value: string }) {
+  const ed = useContext(EditCtx);
+  if (ed) return <T as="h1" className="pg-h1" path="headline" value={value} />;
+  const [lead, accent] = splitAccent(value);
+  return (
+    <h1 className="pg-h1">
+      {lead}
+      {accent && (
+        <>
+          {" "}
+          <em className="pg-accent-words">{accent}</em>
+        </>
+      )}
+    </h1>
+  );
+}
+
+/** Mot du titre affiché en très grand derrière la couverture (modèle « word »). */
+function bigWord(title: string): string {
+  const skip = new Set(["le", "la", "les", "un", "une", "des", "du", "de", "mon", "ma", "mes", "ton", "ta", "tes", "l", "d"]);
+  const w = title.split(/[\s'’]+/).find((x) => x.length > 2 && !skip.has(x.toLowerCase())) ?? title;
+  return w.toLowerCase().slice(0, 12);
+}
+
+function shortLine(t: string): string {
+  const after = t.includes(" : ") ? t.split(" : ").slice(1).join(" : ") : t;
+  return after.length > 42 ? after.slice(0, 40).trimEnd() + "…" : after;
 }
 
 /** Couverture dessinée en CSS : livre pour un fichier, écran vidéo pour une formation. */

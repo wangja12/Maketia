@@ -70,3 +70,21 @@ test("antispam : champ piège et temps de remplissage", async () => {
   assert.ok(spamReason({ honeypot: "", elapsedMs: 300 }));
   assert.ok(spamReason({}));
 });
+
+test("titre : la fin mise en valeur reste courte et le texte n'est pas modifié", async () => {
+  const { splitAccent } = await import("../src/lib/core/pagetext.ts");
+  for (const t of ["Marre de perdre des heures sur un tableau Excel ?", "Deviens la personne qui maîtrise Excel au bureau", "Excel pour ta boutique, ton bureau et ta tontine", "Court titre"]) {
+    const [a, b] = splitAccent(t);
+    assert.equal((b ? `${a} ${b}` : a).replace(/\s+/g, " "), t);
+    if (b) assert.ok(b.split(" ").length <= 6);
+  }
+});
+
+test("chiffres clés : seulement des faits du produit", async () => {
+  const { keyFacts } = await import("../src/lib/core/pagetext.ts");
+  const c = EXEMPLES[0].content;
+  const f = keyFacts(c, { type: "file", priceXof: 5000 });
+  assert.ok(f.length >= 2 && f.length <= 4);
+  assert.equal(f[0].big, String(c.contents.length));
+  assert.ok(f.some((x) => x.big === "7 jours"));
+});
