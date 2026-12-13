@@ -20,8 +20,8 @@ const STEPS = [
 
 const FAQ = [
   { q: "Faut-il savoir coder ou ouvrir un compte chez un prestataire de paiement ?", a: "Non. Tu donnes ton numéro Mobile Money, Maketia s'occupe du reste." },
-  { q: "Combien ça coûte ?", a: "Rien par mois. Maketia prend 7 % sur chaque vente, en plus des frais du moyen de paiement (1,95 % hors taxes en Mobile Money)." },
-  { q: "Quand est-ce que je reçois mon argent ?", a: "Ta part est versée sur ton numéro Mobile Money par le prestataire de paiement, sans que tu aies à la réclamer." },
+  { q: "Combien ça coûte ?", a: "Rien par mois. Maketia prend 7 % sur chaque vente, en plus des frais du moyen de paiement (environ 1 % + 100 FCFA par paiement)." },
+  { q: "Quand est-ce que je reçois mon argent ?", a: "Ta part t'est versée sur ton numéro Mobile Money, sans que tu aies à la réclamer." },
   { q: "Quels produits puis-je vendre ?", a: "Des fichiers (e-books, guides, modèles, presets, code) et des formations vidéo. Pas de produit physique." },
   { q: "L'IA peut-elle inventer des témoignages ?", a: "Non. Maketia bloque les témoignages, les chiffres de résultats et les promesses de gains inventés. Tu restes maître de ce que tu publies." },
 ];
