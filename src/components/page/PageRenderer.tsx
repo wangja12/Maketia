@@ -201,7 +201,7 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
 
     case "contents":
       return (
-        <section className="pg-sec pg-tint pg-about" id="pg-contenu">
+        <section className="pg-sec pg-about" id="pg-contenu">
           <div className="pg-wrap">
             <Head over={product.title} title={`C'est quoi, ${product.title} ?`} />
             <div className="pg-two">
@@ -230,7 +230,7 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
     case "faq":
       if (!c.faq.length) return null;
       return (
-        <section className="pg-sec pg-faq" id="pg-questions">
+        <section className="pg-sec pg-tint pg-faq" id="pg-questions">
           <div className="pg-wrap">
             <Head over={product.title} title="Tes questions" />
             <div className="pg-two">
@@ -258,7 +258,7 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
       if (!items.length) return null;
       const icons = [TrendUp, Clock, CheckCircle];
       return (
-        <section className="pg-sec pg-tint pg-gains">
+        <section className="pg-sec pg-gains">
           <div className="pg-wrap">
             <Head over={product.title} title="Ce que tu y gagnes" />
             <ul className="pg-cols">
@@ -293,7 +293,7 @@ function Offer({ x }: { x: Ctx }) {
     ...(c.bonus ? [`En bonus : ${lowerFirst(c.bonus)}`] : []),
   ];
   return (
-    <section className="pg-sec pg-offer-sec" id="pg-commande">
+    <section className="pg-sec pg-tint pg-offer-sec" id="pg-commande">
       <div className="pg-wrap">
         <Head over={product.title} title={`Obtiens ${product.title}`} />
         <div className="pg-offer">
