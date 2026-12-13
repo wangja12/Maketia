@@ -57,7 +57,13 @@ export function SlideSalesPage() {
 }
 
 export function SlidePayment() {
-  const rows: [string, string][] = [["Wave", "#1dc3f0"], ["Orange Money", "#ff7a00"], ["MTN MoMo", "#ffcc00"], ["Moov Money", "#0057b8"], ["Carte bancaire", "#181c39"]];
+  const rows: { n: string; src?: string; w: number; bg?: string }[] = [
+    { n: "Wave", w: 0 },
+    { n: "Orange Money", src: "/logos/paiement/orange-money.svg", w: 90 },
+    { n: "MTN MoMo", src: "/logos/paiement/mtn.svg", w: 44, bg: "#ffcb05" },
+    { n: "Moov Money", w: 0 },
+    { n: "Carte bancaire", src: "/logos/paiement/visa.svg", w: 46 },
+  ];
   return (
     <Frame title="Paiement de ton client">
       <rect x="60" y="74" width="300" height="330" rx="10" fill={S} />
@@ -70,11 +76,13 @@ export function SlidePayment() {
       <rect x="84" y="270" width="252" height="44" rx="6" fill={B} />
       <text x="210" y="297" fontSize="15" fontWeight="600" fill="#fff" textAnchor="middle">Payer 9 900 FCFA</text>
       <text x="210" y="344" fontSize="12" fill={M} textAnchor="middle">Paiement sécurisé</text>
-      {rows.map(([n, c], i) => (
-        <g key={n}>
+      {rows.map((r, i) => (
+        <g key={r.n}>
           <rect x="400" y={84 + i * 62} width="340" height="50" rx="8" fill="#fff" stroke={i === 0 ? B : L} strokeWidth={i === 0 ? 2 : 1} />
-          <circle cx="430" cy={109 + i * 62} r="12" fill={c} />
-          <text x="456" y={114 + i * 62} fontSize="15" fill={T}>{n}</text>
+          {r.src && r.bg && <rect x="414" y={93 + i * 62} width={r.w + 16} height="32" rx="5" fill={r.bg} />}
+          {r.src && <image href={r.src} x={r.bg ? 422 : 418} y={98 + i * 62} width={r.w} height="22" preserveAspectRatio="xMinYMid meet" />}
+          {r.n === "Carte bancaire" && <image href="/logos/paiement/mastercard.svg" x="470" y={98 + i * 62} width="36" height="22" preserveAspectRatio="xMinYMid meet" />}
+          <text x={r.src ? (r.n === "Carte bancaire" ? 520 : r.bg ? 476 : 522) : 418} y={114 + i * 62} fontSize="15" fill={T} fontWeight={r.src ? 400 : 600}>{r.src && r.n !== "Carte bancaire" && r.n !== "MTN MoMo" ? "" : r.n}</text>
           {i === 0 && <circle cx="712" cy={109 + i * 62} r="8" fill={B} />}
         </g>
       ))}

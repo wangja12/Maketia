@@ -1,4 +1,5 @@
 "use client";
+import { PaymentLogos } from "./PaymentLogos.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pickVariant } from "@/lib/core/abtest.ts";
 import { formatXof } from "@/lib/core/money.ts";
@@ -203,7 +204,8 @@ function Checkout(props: {
         </label>
       )}
       <button className="cta" type="submit" disabled={busy || props.disabled}>{busy ? "Redirection vers le paiement…" : props.cta}</button>
-      <p className="small muted">Paiement sécurisé : Wave, Orange Money, MTN ou carte bancaire.</p>
+      <p className="small muted">Paiement sécurisé : Wave, Orange Money, MTN, Moov ou carte bancaire.</p>
+      <PaymentLogos />
       {error && <p className="error">{error}</p>}
     </form>
   );

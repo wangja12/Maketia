@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter.tsx";
 import { SiteHeader } from "@/components/landing/SiteHeader.tsx";
+import { PaymentLogos } from "@/components/PaymentLogos.tsx";
 
 export const metadata: Metadata = { title: "Tarifs · Maketia" };
 
@@ -62,6 +63,9 @@ export default function TarifsPage() {
             <span className="button off" aria-disabled="true">Bientôt disponible</span>
           </div>
         </div>
+
+        <p className="center muted" style={{ marginTop: 40 }}>Tes clients paient avec</p>
+        <PaymentLogos center />
 
         <section className="compare">
           <h2>Comparer les plans et fonctionnalités</h2>
