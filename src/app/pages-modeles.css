@@ -53,7 +53,7 @@
 
 /* Logos de paiement */
 .pg-pay-logos { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; justify-content: center; }
-.pg-pay-logo { flex: 0 1 44px; min-width: 0; height: 28px; display: grid; place-items: center; background: #fff; border: 1px solid #e5e5e2; border-radius: 4px; padding: 4px 5px; }
+.pg-pay-logo { flex: 0 1 44px; min-width: 0; height: 28px; overflow: hidden; display: grid; place-items: center; background: #fff; border: 1px solid #e5e5e2; border-radius: 4px; padding: 4px 5px; }
 .pg-pay-logo img { height: 100%; width: 100%; max-width: 100%; object-fit: contain; }
 
 /* Héros */
