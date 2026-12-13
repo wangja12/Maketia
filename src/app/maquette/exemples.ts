@@ -25,6 +25,21 @@ const faq = [
 const garantie = "Satisfait ou remboursé pendant 7 jours. Un message suffit.";
 const bonus = "Le modèle de tableau de caisse prêt à remplir, offert avec le guide.";
 
+// Photos libres de droits (licence Unsplash), à la place de la photo que le créateur ajoutera lui-même.
+const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=900&q=80&auto=format&fit=crop`;
+const PHOTOS: Record<Angle, string> = {
+  pain: photo("1573496358007-6fe62e3d9010"),
+  gain: photo("1604933762021-54a5858c9832"),
+  demo: photo("1522529599102-193c0d76b5b6"),
+  proof: photo("1573496800440-5c9c48a8d0f0"),
+  objection: photo("1739300293504-234817eead52"),
+  local: photo("1659422440915-d516c6dc932e"),
+};
+
+export function photoExemple(angle: Angle): string {
+  return PHOTOS[angle];
+}
+
 export const EXEMPLES: { angle: Angle; content: SalesPageContent }[] = [
   {
     angle: "pain",

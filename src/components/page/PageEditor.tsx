@@ -72,6 +72,9 @@ function fieldsFor(type: SectionType, c: SalesPageContent): { path: string; labe
     case "faq": return qa("faq", "Question");
     // Les chiffres clés viennent du produit (programme, garantie, prix) : rien à écrire ici.
     case "facts": return [];
+    case "how": return [];
+    case "pay": return [];
+    case "ctaband": return [{ path: "promise", label: "Phrase" }, { path: "cta", label: "Bouton" }];
   }
 }
 
@@ -228,7 +231,7 @@ export function PageEditor({
             {design.accent && <button type="button" className="link-btn" onClick={() => changeDesign({ ...design, accent: null })}>Couleur du modèle</button>}
           </div>
           <div style={{ flex: 1 }}>
-            <p className="editor-label">Image du haut (lien https)</p>
+            <p className="editor-label">Ta photo ou une image (lien https)</p>
             <input
               type="url"
               placeholder="https://…"
@@ -269,7 +272,11 @@ export function PageEditor({
               <p className="small muted">
                 {selected === "facts"
                   ? "Ces chiffres viennent du produit lui-même : nombre d'éléments du programme, garantie, prix et accès."
-                  : "Ce bloc n'a pas de texte pour ce produit."}
+                  : selected === "how"
+                    ? "Les quatre étapes décrivent le vrai parcours d'achat sur Maketia : bouton, paiement, e-mail, accès."
+                    : selected === "pay"
+                      ? "Les logos des moyens de paiement acceptés : Wave, Orange Money, MTN, Moov, Visa et Mastercard."
+                      : "Ce bloc n'a pas de texte pour ce produit."}
               </p>
             )}
             {fields.map((f) => (

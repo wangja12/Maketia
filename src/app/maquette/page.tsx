@@ -5,7 +5,7 @@ import { PageRenderer } from "@/components/page/PageRenderer.tsx";
 import { PageEditor } from "@/components/page/PageEditor.tsx";
 import { ANGLES } from "@/lib/core/salespage.ts";
 import { designFromTemplate, pickTemplate, themeById, EMOTIONS, TEMPLATES, THEMES } from "@/lib/core/design.ts";
-import { EXEMPLES, EXEMPLE_OFFRES, EXEMPLE_PRODUIT } from "./exemples.ts";
+import { EXEMPLES, EXEMPLE_OFFRES, EXEMPLE_PRODUIT, photoExemple } from "./exemples.ts";
 import { OffersDemo, WhichPage } from "./MaquetteClient.tsx";
 
 export const metadata: Metadata = {
@@ -19,7 +19,7 @@ const LABELS = ["A", "B", "C", "D", "E", "F"];
 export default function MaquettePage() {
   const pages = EXEMPLES.map((e, i) => {
     const t = pickTemplate(e.angle, 0);
-    return { ...e, label: LABELS[i], template: t, design: designFromTemplate(t) };
+    return { ...e, label: LABELS[i], template: t, design: { ...designFromTemplate(t), heroImage: photoExemple(e.angle) } };
   });
   const first = pages[0];
 
@@ -31,7 +31,8 @@ export default function MaquettePage() {
           <h1>Une offre, six pages totalement différentes</h1>
           <p>
             Maquette de travail. Le produit « {EXEMPLE_PRODUIT.title} » est un exemple : ses six pages sont écrites à la main
-            pour montrer le rendu, chacune avec son angle, son émotion et son propre modèle visuel.
+            pour montrer le rendu, chacune avec son angle, son émotion et son propre modèle visuel. Les photos sont des images
+            libres de droits : dans Maketia, tu mets ta propre photo.
           </p>
           <nav className="mq-steps" aria-label="Étapes de la maquette">
             <a href="#pages">1. Les pages</a>
@@ -129,7 +130,7 @@ export default function MaquettePage() {
           <div className="mq-cards">
             <div className="mq-card">
               <h3>Modèles : {TEMPLATES.length} aujourd'hui</h3>
-              <p>{THEMES.length} thèmes et 3 mises en page par angle. On ajoute des modèles au même format jusqu'à 100, puis 500.</p>
+              <p>{THEMES.length} thèmes et 4 mises en page par angle. On ajoute des modèles au même format jusqu'à 100, puis 500.</p>
             </div>
             <div className="mq-card">
               <h3>Connexion à ton assistant IA (MCP)</h3>

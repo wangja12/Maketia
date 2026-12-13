@@ -16,7 +16,10 @@ export type SectionType =
   | "guarantee"
   | "price"
   | "faq"
-  | "facts";
+  | "facts"
+  | "how"
+  | "pay"
+  | "ctaband";
 
 export interface SectionSpec {
   type: SectionType;
@@ -43,11 +46,13 @@ export interface Theme {
   headUpper: boolean;
   radius: number;
   /** Motif de fond du héros. */
-  pattern: "none" | "glow" | "stripes" | "dots" | "wax" | "grid" | "spot" | "sky" | "sunset";
-  /** Fin du grand titre mise en valeur : italique à empattement, surligneur, ou rien. */
-  accentWords?: "serif" | "marker" | "none";
+  pattern: "none" | "glow" | "stripes" | "dots" | "wax" | "grid" | "spot" | "sky" | "sunset" | "blob" | "paper";
+  /** Fin du grand titre mise en valeur : italique à empattement, surligneur, couleur, ou rien. */
+  accentWords?: "serif" | "marker" | "color" | "none";
   /** Boutons en forme de pilule. */
   pill?: boolean;
+  /** Sections posées comme des cartes blanches sur un fond doux. */
+  cards?: boolean;
 }
 
 export interface Template {
@@ -100,60 +105,74 @@ export const THEMES: Theme[] = [
   { id: "sable", name: "Sable", mood: "calme éditorial", dark: false, bg: "#f5efe6", surface: "#fffcf7", text: "#2a2119", muted: "#6c5d4d", border: "#e6dccd", accent: "#7c4a2d", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif", pill: true },
   { id: "ardoise", name: "Ardoise", mood: "autorité tranquille", dark: false, bg: "#f6f6f3", surface: "#ffffff", text: "#141414", muted: "#5c5c57", border: "#e4e4de", accent: "#2f6b4f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 10, pattern: "none", accentWords: "serif", pill: false },
   { id: "lilas", name: "Lilas", mood: "rassurant et vivant", dark: false, bg: "#f8f5ff", surface: "#ffffff", text: "#1f1640", muted: "#5d5480", border: "#e7e0fb", accent: "#6d3df5", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 24, pattern: "glow", accentWords: "marker", pill: true },
+  // Thèmes « studio photo » (déc. 2026) : photo du créateur, badges de faits réels, prix sur panneau sombre.
+  // Inspirés de pages de vente vues sur Pinterest (liste dans docs/sources-design.md), refaits à la main.
+  { id: "citron", name: "Citron", mood: "énergie franche", dark: false, bg: "#f6f7ec", surface: "#ffffff", text: "#121410", muted: "#585c4c", border: "#e2e5cf", accent: "#c4f03c", accentText: "#121410", headFont: "impact", headUpper: true, radius: 20, pattern: "paper", accentWords: "none", pill: true },
+  { id: "lavande", name: "Lavande", mood: "envie d'avancer", dark: false, bg: "#f7f2ff", surface: "#ffffff", text: "#1d1640", muted: "#5f5784", border: "#ebe3fb", accent: "#7b4dff", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 22, pattern: "blob", accentWords: "color", pill: true, cards: true },
+  { id: "encre", name: "Encre et soleil", mood: "curiosité vive", dark: true, bg: "#14113a", surface: "#1e1a50", text: "#f6f4ff", muted: "#b9b4e0", border: "#2e2970", accent: "#ffd60a", accentText: "#14113a", headFont: "sans", headUpper: false, radius: 20, pattern: "blob", accentWords: "color", pill: true },
+  { id: "foret", name: "Forêt", mood: "confiance calme", dark: false, bg: "#eff6f1", surface: "#ffffff", text: "#0f2a1c", muted: "#4b6858", border: "#d5e7da", accent: "#0f7a45", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 18, pattern: "blob", accentWords: "color", pill: true, cards: true },
+  { id: "corail", name: "Corail", mood: "franchise rassurante", dark: false, bg: "#fff5f0", surface: "#ffffff", text: "#2a120c", muted: "#744f44", border: "#f5ddd2", accent: "#ff5b3a", accentText: "#1b0805", headFont: "impact", headUpper: true, radius: 20, pattern: "paper", accentWords: "none", pill: true },
+  { id: "orangine", name: "Orangine", mood: "chaleur d'ici", dark: false, bg: "#fff8f0", surface: "#ffffff", text: "#23140a", muted: "#6c5444", border: "#f3e1cd", accent: "#ff7a1a", accentText: "#1f0d02", headFont: "sans", headUpper: false, radius: 22, pattern: "blob", accentWords: "color", pill: true, cards: true },
   { id: "solaire", name: "Solaire", mood: "chaleur d'ici", dark: false, bg: "#fff6ec", surface: "#ffffff", text: "#2b1608", muted: "#6e5240", border: "#f3dfc9", accent: "#e2620b", accentText: "#1f0d02", headFont: "sans", headUpper: false, radius: 20, pattern: "sunset", accentWords: "serif", pill: true },
 ];
 
-/** Recettes de sections par angle : deux mises en page différentes pour chacun. */
+/** Recettes de sections par angle : quatre mises en page différentes pour chacun. */
 const RECIPES: Record<Angle, SectionSpec[][]> = {
   pain: [
     [{ type: "hero", variant: "bold" }, { type: "problem", variant: "cards" }, { type: "promise", variant: "banner" }, { type: "benefits", variant: "checks" }, { type: "contents", variant: "list" }, { type: "bonus", variant: "card" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "question" }, { type: "problem", variant: "list" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "spotlight" }, { type: "facts", variant: "strip" }, { type: "problem", variant: "cards" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "stage" }, { type: "pay", variant: "strip" }, { type: "problem", variant: "cards" }, { type: "benefits", variant: "grid" }, { type: "how", variant: "line" }, { type: "contents", variant: "steps" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "dark" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }]
   ],
   gain: [
     [{ type: "hero", variant: "split" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "editorial" }, { type: "promise", variant: "quote" }, { type: "benefits", variant: "checks" }, { type: "contents", variant: "list" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "sky" }, { type: "facts", variant: "bento" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "portrait" }, { type: "pay", variant: "strip" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "how", variant: "line" }, { type: "contents", variant: "steps" }, { type: "bonus", variant: "card" }, { type: "price", variant: "dark" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }]
   ],
   demo: [
     [{ type: "hero", variant: "mockup" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "grid" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "split" }, { type: "contents", variant: "list" }, { type: "benefits", variant: "checks" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "word" }, { type: "facts", variant: "bento" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "checks" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "portrait" }, { type: "pay", variant: "strip" }, { type: "contents", variant: "steps" }, { type: "how", variant: "line" }, { type: "benefits", variant: "checks" }, { type: "bonus", variant: "card" }, { type: "price", variant: "dark" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }]
   ],
   proof: [
     [{ type: "hero", variant: "editorial" }, { type: "promise", variant: "quote" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "checks" }, { type: "guarantee", variant: "big" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "mockup" }, { type: "benefits", variant: "grid" }, { type: "guarantee", variant: "big" }, { type: "contents", variant: "list" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "word" }, { type: "promise", variant: "quote" }, { type: "facts", variant: "strip" }, { type: "contents", variant: "list" }, { type: "guarantee", variant: "big" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "portrait" }, { type: "promise", variant: "quote" }, { type: "pay", variant: "strip" }, { type: "contents", variant: "list" }, { type: "guarantee", variant: "big" }, { type: "how", variant: "line" }, { type: "price", variant: "dark" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }]
   ],
   objection: [
     [{ type: "hero", variant: "question" }, { type: "objections", variant: "cards" }, { type: "guarantee", variant: "big" }, { type: "benefits", variant: "checks" }, { type: "price", variant: "box" }],
     [{ type: "hero", variant: "split" }, { type: "objections", variant: "cards" }, { type: "benefits", variant: "grid" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "spotlight" }, { type: "objections", variant: "cards" }, { type: "facts", variant: "strip" }, { type: "guarantee", variant: "big" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "stage" }, { type: "objections", variant: "cards" }, { type: "pay", variant: "strip" }, { type: "guarantee", variant: "big" }, { type: "how", variant: "line" }, { type: "price", variant: "dark" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }]
   ],
   local: [
     [{ type: "hero", variant: "banner" }, { type: "problem", variant: "list" }, { type: "benefits", variant: "checks" }, { type: "contents", variant: "list" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "bold" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
     [{ type: "hero", variant: "sky" }, { type: "problem", variant: "list" }, { type: "facts", variant: "bento" }, { type: "benefits", variant: "checks" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "portrait" }, { type: "pay", variant: "strip" }, { type: "problem", variant: "list" }, { type: "benefits", variant: "checks" }, { type: "how", variant: "line" }, { type: "bonus", variant: "card" }, { type: "price", variant: "dark" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }]
   ],
 };
 
 /** Thèmes conseillés par angle (l'ordre compte : le premier est le choix par défaut). */
 const ANGLE_THEMES: Record<Angle, string[]> = {
-  pain: ["minuit", "nuit", "braise"],
-  gain: ["aurore", "aube", "ciel"],
-  demo: ["sable", "studio", "atelier"],
-  proof: ["ardoise", "marine", "papier"],
-  objection: ["lilas", "menthe", "coton"],
-  local: ["solaire", "wax", "savane"],
+  pain: ["citron", "minuit", "nuit", "braise"],
+  gain: ["lavande", "aurore", "aube", "ciel"],
+  demo: ["encre", "sable", "studio", "atelier"],
+  proof: ["foret", "ardoise", "marine", "papier"],
+  objection: ["corail", "lilas", "menthe", "coton"],
+  local: ["orangine", "solaire", "wax", "savane"],
 };
 
-const RECIPE_NAMES = ["A", "B", "C"];
+const RECIPE_NAMES = ["A", "B", "C", "D"];
 
 /** Catalogue des modèles fournis par Maketia : chaque angle × ses thèmes × ses recettes. */
 export const TEMPLATES: Template[] = (Object.keys(RECIPES) as Angle[]).flatMap((angle) =>
   ANGLE_THEMES[angle].flatMap((themeId, ti) =>
-    // Le premier thème de chaque angle (le plus soigné) met sa recette C en premier : c'est le choix par défaut.
-    (ti === 0 ? [2, 0, 1] : [0, 1, 2]).map((i) => ({
+    // Le premier thème de chaque angle (« studio photo ») met sa recette D en premier : c'est le choix par défaut.
+    (ti === 0 ? [3, 2, 0, 1] : ti === 1 ? [2, 3, 0, 1] : [0, 1, 2, 3]).map((i) => ({
       sections: RECIPES[angle][i],
       i,
     })).map(({ sections, i }) => ({
@@ -190,7 +209,7 @@ export function defaultDesign(angle: Angle): PageDesign {
 }
 
 const SECTION_VARIANTS: Record<SectionType, string[]> = {
-  hero: ["bold", "split", "mockup", "editorial", "question", "banner", "spotlight", "sky", "word"],
+  hero: ["bold", "split", "mockup", "editorial", "question", "banner", "spotlight", "sky", "word", "portrait", "stage"],
   problem: ["cards", "list"],
   promise: ["banner", "quote"],
   beforeAfter: ["columns"],
@@ -199,9 +218,12 @@ const SECTION_VARIANTS: Record<SectionType, string[]> = {
   objections: ["cards"],
   bonus: ["card"],
   guarantee: ["seal", "big"],
-  price: ["box"],
+  price: ["box", "dark"],
   faq: ["accordion"],
   facts: ["bento", "strip"],
+  how: ["line"],
+  pay: ["strip"],
+  ctaband: ["photo"],
 };
 
 export const SECTION_LABELS: Record<SectionType, string> = {
@@ -217,6 +239,9 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   price: "Prix et paiement",
   faq: "Questions",
   facts: "Chiffres clés",
+  how: "Comment ça marche",
+  pay: "Moyens de paiement",
+  ctaband: "Dernier appel",
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
