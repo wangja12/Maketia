@@ -525,5 +525,4 @@
   .pg-badge-1 { left: 0; top: 6%; }
   .pg-badge-2 { right: 0; top: auto; bottom: 22%; }
   .pg-badge-3 { display: none; }
-  .pg-pd-list li:nth-child(n+4):not(:last-child):not(.pg-pd-bonus) { display: none; }
 }
