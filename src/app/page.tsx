@@ -3,6 +3,9 @@ import { SiteHeader } from "@/components/landing/SiteHeader.tsx";
 import { Showcase } from "@/components/landing/Showcase.tsx";
 import { Typed } from "@/components/landing/Typed.tsx";
 import { Icon } from "@/components/landing/Art.tsx";
+import { MobileCta } from "@/components/MobileCta.tsx";
+
+export const metadata = { alternates: { canonical: "/" } };
 
 const WORDS = ["vendre tes e-books", "vendre tes formations", "encaisser en Mobile Money", "livrer tes clients"];
 
@@ -26,7 +29,7 @@ const WHY = [
 function Capture({ label }: { label: string }) {
   return (
     <form className="capture" action="/connexion" method="get">
-      <input type="email" name="email" required placeholder="Entre ton adresse e-mail" aria-label="Ton adresse e-mail" />
+      <input type="email" name="email" required inputMode="email" autoComplete="email" placeholder="Entre ton adresse e-mail" aria-label="Ton adresse e-mail" />
       <button type="submit">{label}</button>
     </form>
   );
@@ -73,6 +76,7 @@ export default function Home() {
       </section>
 
       <SiteFooter />
+      <MobileCta />
     </>
   );
 }

@@ -2,7 +2,7 @@
 // Éditeur visuel d'une page de vente : modèle, couleur, image, ordre et affichage des blocs,
 // textes modifiables d'un clic dans l'aperçu ou dans le panneau, et réécriture d'un texte par l'IA.
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Angle, SalesPageContent } from "@/lib/core/salespage.ts";
 import { ANGLES } from "@/lib/core/salespage.ts";
 import {
@@ -81,6 +81,7 @@ export function PageEditor({
   onSave,
   onRewrite,
   demo = false,
+  draftKey,
 }: {
   product: RenderProduct;
   angle: Angle;
@@ -89,6 +90,8 @@ export function PageEditor({
   onSave?: (content: SalesPageContent, design: PageDesign) => Promise<Result>;
   onRewrite?: (label: string, current: string, instruction: string) => Promise<RewriteResult>;
   demo?: boolean;
+  /** Clé du brouillon gardé automatiquement sur l'appareil (par exemple l'identifiant de la page). */
+  draftKey?: string;
 }) {
   const [content, setContent] = useState<SalesPageContent>(() => ({
     ...initialContent,
@@ -104,6 +107,39 @@ export function PageEditor({
   const [instruction, setInstruction] = useState("");
   const [pending, start] = useTransition();
   const theme = themeById(design.themeId);
+  const storageKey = draftKey ? `mk_draft_${draftKey}` : null;
+  const restored = useRef(false);
+
+  // Brouillon : restauré au chargement s'il existe, puis gardé automatiquement à chaque modification.
+  useEffect(() => {
+    if (!storageKey || restored.current) return;
+    restored.current = true;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return;
+      const d = JSON.parse(raw) as { content: SalesPageContent; design: PageDesign; at: number };
+      if (d?.content && d?.design) {
+        setContent(d.content);
+        setDesign(d.design);
+        setDirty(true);
+        setMessage({ ok: true, text: `Brouillon non enregistré retrouvé (${new Date(d.at).toLocaleString("fr-FR")}).` });
+      }
+    } catch {
+      /* brouillon illisible : on l'ignore */
+    }
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!storageKey || !dirty) return;
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ content, design, at: Date.now() }));
+      } catch {
+        /* stockage plein ou désactivé */
+      }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [storageKey, dirty, content, design]);
 
   const groups = useMemo(() => {
     const mine = TEMPLATES.filter((t) => t.angle === angle);
@@ -135,7 +171,10 @@ export function PageEditor({
     start(async () => {
       const r = await onSave(content, design);
       setMessage(r.ok ? { ok: true, text: "Page enregistrée." } : { ok: false, text: r.error });
-      if (r.ok) setDirty(false);
+      if (r.ok) {
+        setDirty(false);
+        if (storageKey) localStorage.removeItem(storageKey);
+      }
     });
   }
 
@@ -250,9 +289,10 @@ export function PageEditor({
         )}
 
         <div className="editor-save">
-          {message && <p className={message.ok ? "small ok" : "small error"}>{message.text}</p>}
+          {message && <p className={message.ok ? "small ok" : "small error"} role="status">{message.text}</p>}
+          {dirty && storageKey && <p className="small muted">Brouillon gardé automatiquement sur cet appareil.</p>}
           {demo ? (
-            <p className="small muted">Maquette : les changements ne sont pas enregistrés.</p>
+            <p className="small muted">Maquette : tes changements restent sur cet appareil, rien n'est publié.</p>
           ) : (
             <button type="button" className="button primary" disabled={pending || !dirty} onClick={save}>
               {pending ? "Enregistrement…" : dirty ? "Enregistrer la page" : "Page enregistrée"}

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Sauvegarde de la base et des fichiers vendus. À lancer chaque nuit par le cron du serveur :
-#   30 2 * * * /opt/maketia/deploy/sauvegarde.sh >> /var/log/maketia-sauvegarde.log 2>&1
+# Sauvegarde de la base, des statistiques et des fichiers vendus. Lancée chaque nuit à 2 h 30
+# par /etc/cron.d/maketia-sauvegarde, que installer-serveur.sh met en place.
 # Garde 14 jours sur le serveur, puis copie hors du serveur si RCLONE_DEST est défini
 # (par exemple un stockage S3 ou un autre serveur configuré avec « rclone config »).
 set -eu
@@ -11,6 +11,7 @@ mkdir -p "$DEST"
 chmod 700 "$DEST"
 
 docker compose exec -T db pg_dump -U maketia -d maketia --no-owner | gzip > "$DEST/base-$JOUR.sql.gz"
+docker compose exec -T db pg_dump -U maketia -d umami --no-owner 2>/dev/null | gzip > "$DEST/stats-$JOUR.sql.gz" || true
 docker run --rm -v maketia_fichiers:/f:ro -v "$DEST":/b alpine tar czf "/b/fichiers-$JOUR.tar.gz" -C /f .
 docker run --rm -v maketia_mail:/m:ro -v "$DEST":/b alpine tar czf "/b/mail-$JOUR.tar.gz" -C /m .
 chmod 600 "$DEST"/*-"$JOUR".*

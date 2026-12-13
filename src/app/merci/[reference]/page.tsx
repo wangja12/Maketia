@@ -6,6 +6,7 @@ import { downloadLink } from "@/lib/services/downloads.ts";
 import { formatXof } from "@/lib/core/money.ts";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Merci pour ton achat", robots: { index: false, follow: false } };
 
 /**
  * Page de retour après paiement. La référence est longue et aléatoire : elle sert de clé d'accès,

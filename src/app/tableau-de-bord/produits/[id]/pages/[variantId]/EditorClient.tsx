@@ -13,6 +13,7 @@ export function EditorClient(props: { productId: string; variantId: string; prod
       angle={props.angle}
       initialContent={props.content}
       initialDesign={props.design}
+      draftKey={variantId}
       onSave={(content, design) => saveVariantPage({ productId, variantId, content, design })}
       onRewrite={(label, current, instruction) => rewriteBlock({ productId, variantId, label, current, instruction })}
     />

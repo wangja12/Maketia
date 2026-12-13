@@ -277,3 +277,13 @@ alter table products add column if not exists upsell_price_xof integer
 ;
 alter table products add column if not exists offer_pain text
 ;
+-- Limite d'envois par adresse IP (antispam des formulaires) -------------------------------------
+create table if not exists rate_events (
+  id bigint generated always as identity primary key,
+  bucket text not null,
+  key_hash text not null,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists rate_events_lookup_idx on rate_events (bucket, key_hash, created_at)
+;

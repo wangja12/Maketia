@@ -15,7 +15,7 @@ export function Showcase() {
   const [w, setW] = useState(800);
   useEffect(() => {
     const t = setInterval(() => setI((v) => (v + 1) % SLIDES.length), 4500);
-    const fit = () => setW(window.innerWidth < 1000 ? 440 : 800);
+    const fit = () => setW(window.innerWidth < 640 ? window.innerWidth - 32 : window.innerWidth < 1000 ? 440 : 800);
     fit();
     window.addEventListener("resize", fit);
     return () => { clearInterval(t); window.removeEventListener("resize", fit); };

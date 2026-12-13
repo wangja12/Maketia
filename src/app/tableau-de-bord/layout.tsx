@@ -3,6 +3,8 @@ import { currentUser } from "@/lib/auth/index.ts";
 import { Logo } from "@/components/landing/Art.tsx";
 import { AppNav } from "./AppNav.tsx";
 
+export const metadata = { title: { default: "Tableau de bord", template: "%s · Maketia" }, robots: { index: false, follow: false } };
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   if (!user) return redirect("/connexion?next=/tableau-de-bord");

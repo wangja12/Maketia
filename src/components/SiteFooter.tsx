@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConsentLink } from "./ConsentBanner.tsx";
 
 export function SiteFooter() {
   return (
@@ -38,12 +39,14 @@ export function SiteFooter() {
         <div>
           <h4>Légal</h4>
           <ul>
+            <li><Link href="/mentions-legales">Mentions légales</Link></li>
             <li><Link href="/confidentialite">Politique de confidentialité</Link></li>
-            <li><Link href="/conditions">Conditions d'utilisation</Link></li>
+            <li><Link href="/conditions">Conditions générales</Link></li>
+            <li><ConsentLink /></li>
           </ul>
         </div>
       </div>
-      <p className="copy">© Maketia. Tous droits réservés</p>
+      <p className="copy">© {new Date().getFullYear()} Maketia. Tous droits réservés</p>
     </footer>
   );
 }

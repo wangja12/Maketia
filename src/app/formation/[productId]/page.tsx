@@ -6,6 +6,7 @@ import { playbackTokens } from "@/lib/services/mux.ts";
 import { LessonPlayer } from "./LessonPlayer.tsx";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Ma formation", robots: { index: false, follow: false } };
 
 export default async function CoursePage({
   params,

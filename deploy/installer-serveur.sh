@@ -90,4 +90,11 @@ if [ ! -f /swapfile ]; then
 fi
 
 mkdir -p /opt/maketia && chown "$UTILISATEUR":"$UTILISATEUR" /opt/maketia
+
+# 8. Sauvegarde automatique chaque nuit à 2 h 30 (base, fichiers vendus, e-mails), gardée 14 jours.
+#    Pour une copie hors du serveur, ajoute RCLONE_DEST=<destination> au début de la ligne ci-dessous.
+cat > /etc/cron.d/maketia-sauvegarde <<'CONF'
+30 2 * * * root /opt/maketia/deploy/sauvegarde.sh >> /var/log/maketia-sauvegarde.log 2>&1
+CONF
+chmod 644 /etc/cron.d/maketia-sauvegarde
 echo "Serveur prêt. Reconnecte-toi avec : ssh $UTILISATEUR@<ip du serveur>"

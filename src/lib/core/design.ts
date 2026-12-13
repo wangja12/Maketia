@@ -77,17 +77,17 @@ export const EMOTIONS: Record<Angle, { emotion: string; promise: string }> = {
 };
 
 export const THEMES: Theme[] = [
-  { id: "nuit", name: "Nuit d'urgence", mood: "tension", dark: true, bg: "#0e0f13", surface: "#181a21", text: "#f4f4f6", muted: "#a3a6b3", border: "#2a2d37", accent: "#ff3b30", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 6, pattern: "glow" },
+  { id: "nuit", name: "Nuit d'urgence", mood: "tension", dark: true, bg: "#0e0f13", surface: "#181a21", text: "#f4f4f6", muted: "#a3a6b3", border: "#2a2d37", accent: "#e02a1e", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 6, pattern: "glow" },
   { id: "braise", name: "Braise", mood: "colère froide", dark: true, bg: "#1a0f0a", surface: "#26170f", text: "#fff6ee", muted: "#c9a991", border: "#3b2618", accent: "#ff7a1a", accentText: "#1a0f0a", headFont: "sans", headUpper: false, radius: 10, pattern: "stripes" },
   { id: "aube", name: "Aube dorée", mood: "ambition", dark: false, bg: "#fffaf0", surface: "#ffffff", text: "#2b1d0e", muted: "#7a6750", border: "#f1e4cc", accent: "#e8a317", accentText: "#2b1d0e", headFont: "serif", headUpper: false, radius: 18, pattern: "glow" },
-  { id: "ciel", name: "Grand ciel", mood: "élan", dark: false, bg: "#f2f7ff", surface: "#ffffff", text: "#0d1b3d", muted: "#5a6785", border: "#dbe6fa", accent: "#2f6bff", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 22, pattern: "dots" },
+  { id: "ciel", name: "Grand ciel", mood: "élan", dark: false, bg: "#f2f7ff", surface: "#ffffff", text: "#0d1b3d", muted: "#5a6785", border: "#dbe6fa", accent: "#2a62f0", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 22, pattern: "dots" },
   { id: "studio", name: "Studio blanc", mood: "clarté", dark: false, bg: "#ffffff", surface: "#f5f5f4", text: "#111111", muted: "#62625f", border: "#e7e5e4", accent: "#111111", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 12, pattern: "grid" },
   { id: "atelier", name: "Atelier indigo", mood: "curiosité", dark: false, bg: "#f6f5ff", surface: "#ffffff", text: "#1e1b4b", muted: "#6366a0", border: "#e0ddfb", accent: "#5b4bff", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 16, pattern: "grid" },
   { id: "papier", name: "Papier crème", mood: "sérieux", dark: false, bg: "#fbf8f1", surface: "#ffffff", text: "#24211c", muted: "#6f685c", border: "#ebe4d6", accent: "#7a1f1f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 4, pattern: "none" },
   { id: "marine", name: "Marine et or", mood: "confiance", dark: true, bg: "#0b1a2e", surface: "#12263f", text: "#f2f5fa", muted: "#9fb0c8", border: "#1f3a5c", accent: "#d4af37", accentText: "#0b1a2e", headFont: "serif", headUpper: false, radius: 8, pattern: "none" },
-  { id: "menthe", name: "Menthe", mood: "apaisement", dark: false, bg: "#f1fbf6", surface: "#ffffff", text: "#0f2e22", muted: "#4f6f62", border: "#d4efe2", accent: "#10a36b", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 20, pattern: "dots" },
-  { id: "coton", name: "Coton", mood: "douceur", dark: false, bg: "#fff6f8", surface: "#ffffff", text: "#3a1d2a", muted: "#80606d", border: "#f6dde5", accent: "#d63f7a", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 24, pattern: "glow" },
-  { id: "wax", name: "Wax", mood: "fierté d'ici", dark: false, bg: "#fff8ec", surface: "#ffffff", text: "#2a1606", muted: "#7a5a3a", border: "#f0dcbc", accent: "#e4572e", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 10, pattern: "wax" },
+  { id: "menthe", name: "Menthe", mood: "apaisement", dark: false, bg: "#f1fbf6", surface: "#ffffff", text: "#0f2e22", muted: "#4f6f62", border: "#d4efe2", accent: "#0a7d53", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 20, pattern: "dots" },
+  { id: "coton", name: "Coton", mood: "douceur", dark: false, bg: "#fff6f8", surface: "#ffffff", text: "#3a1d2a", muted: "#80606d", border: "#f6dde5", accent: "#c8326f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 24, pattern: "glow" },
+  { id: "wax", name: "Wax", mood: "fierté d'ici", dark: false, bg: "#fff8ec", surface: "#ffffff", text: "#2a1606", muted: "#7a5a3a", border: "#f0dcbc", accent: "#d0441c", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 10, pattern: "wax" },
   { id: "savane", name: "Savane", mood: "chaleur", dark: true, bg: "#2b1a0e", surface: "#3a2414", text: "#fff3e3", muted: "#d4b48c", border: "#4d321d", accent: "#f2b134", accentText: "#2b1a0e", headFont: "sans", headUpper: false, radius: 14, pattern: "stripes" },
 ];
 
@@ -234,7 +234,9 @@ export function themeVars(design: PageDesign): Record<string, string> {
     "--pg-muted": t.muted,
     "--pg-border": t.border,
     "--pg-accent": accent,
-    "--pg-accent-text": design.accent ? contrastText(accent) : t.accentText,
+    "--pg-accent-text": bestText(accent, design.accent ? contrastText(accent) : t.accentText),
+    // Couleur principale assez foncée (ou claire) pour du texte lisible sur le fond.
+    "--pg-ink": inkOn(accent, t.bg, t.text),
     "--pg-radius": `${t.radius}px`,
     "--pg-head": fonts[t.headFont],
     "--pg-head-transform": t.headUpper ? "uppercase" : "none",
@@ -248,4 +250,44 @@ export function contrastText(hex: string): string {
   const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
   const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   return lum > 0.6 ? "#111111" : "#ffffff";
+}
+
+function channels(hex: string): [number, number, number] {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function luminance(hex: string): number {
+  return channels(hex)
+    .map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    })
+    .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+}
+
+/** Rapport de contraste WCAG entre deux couleurs (1 à 21). */
+export function contrastRatio(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+function mix(a: string, b: string, t: number): string {
+  const [ca, cb] = [channels(a), channels(b)];
+  return "#" + ca.map((v, i) => Math.round(v + (cb[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+
+/** Garde le texte proposé s'il est lisible sur la couleur, sinon prend blanc ou noir, le plus lisible. */
+export function bestText(bg: string, preferred: string): string {
+  if (contrastRatio(preferred, bg) >= 4.5) return preferred;
+  return contrastRatio("#ffffff", bg) >= contrastRatio("#111111", bg) ? "#ffffff" : "#111111";
+}
+
+/** Rapproche la couleur principale de la couleur du texte jusqu'à un contraste de 4,5 sur le fond. */
+export function inkOn(accent: string, bg: string, text: string): string {
+  for (let t = 0; t <= 1; t += 0.1) {
+    const c = mix(accent, text, t);
+    if (contrastRatio(c, bg) >= 4.5) return c;
+  }
+  return text;
 }

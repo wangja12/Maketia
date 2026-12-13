@@ -8,7 +8,11 @@ import { designFromTemplate, pickTemplate, themeById, EMOTIONS, TEMPLATES } from
 import { EXEMPLES, EXEMPLE_OFFRES, EXEMPLE_PRODUIT } from "./exemples.ts";
 import { OffersDemo, WhichPage } from "./MaquetteClient.tsx";
 
-export const metadata: Metadata = { title: "Maquette des pages de vente · Maketia" };
+export const metadata: Metadata = {
+  title: "Maquette des pages de vente",
+  description: "Une offre, six pages de vente différentes : aperçu des modèles, de l'éditeur visuel et des offres proposées par l'IA.",
+  robots: { index: false, follow: true },
+};
 
 const LABELS = ["A", "B", "C", "D", "E", "F"];
 
@@ -69,7 +73,7 @@ export default function MaquettePage() {
             Clique sur un texte dans le téléphone pour l'écrire directement. À gauche : changer de modèle, de couleur, ajouter une
             image, monter, descendre ou masquer un bloc, et demander à l'IA de réécrire un texte.
           </p>
-          <PageEditor product={EXEMPLE_PRODUIT} angle={first.angle} initialContent={first.content} initialDesign={first.design} demo />
+          <PageEditor product={EXEMPLE_PRODUIT} angle={first.angle} initialContent={first.content} initialDesign={first.design} demo draftKey="maquette" />
         </section>
 
         <section className="mq-sec" id="lien">

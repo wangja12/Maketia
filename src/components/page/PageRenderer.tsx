@@ -258,7 +258,7 @@ function Hero({ variant, c, product, image, cta }: { variant: string; c: SalesPa
       <T path="cta" value={c.cta} />
     </button>
   );
-  const visual = image ? <img className="pg-hero-img" src={image} alt="" /> : <Cover product={product} />;
+  const visual = image ? <img className="pg-hero-img" src={image} alt={product.title} decoding="async" /> : <Cover product={product} />;
   return (
     <header className={`pg-hero pg-hero-${variant}`}>
       {variant === "question" && <span className="pg-qmark" aria-hidden>?</span>}
@@ -278,7 +278,7 @@ function Hero({ variant, c, product, image, cta }: { variant: string; c: SalesPa
 export function Cover({ product }: { product: RenderProduct }) {
   if (product.type === "course") {
     return (
-      <div className="pg-video">
+      <div className="pg-video" role="img" aria-label={`Aperçu de la formation « ${product.title} »`}>
         <div className="pg-video-screen">
           <span className="pg-play" aria-hidden>▶</span>
           <span className="pg-video-title">{product.title}</span>
@@ -288,7 +288,7 @@ export function Cover({ product }: { product: RenderProduct }) {
     );
   }
   return (
-    <div className="pg-book">
+    <div className="pg-book" role="img" aria-label={`Couverture du guide « ${product.title} »`}>
       <div className="pg-book-spine" />
       <div className="pg-book-face">
         <span className="pg-book-kicker">Guide</span>

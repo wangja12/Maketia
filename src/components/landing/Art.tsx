@@ -2,7 +2,7 @@
 import Link from "next/link";
 
 export function LogoMark({ size = 34 }: { size?: number }) {
-  return <span className="logo-mark" style={{ width: size, height: size, fontSize: size * 0.5 }}>M</span>;
+  return <span className="logo-mark" aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.5 }}>M</span>;
 }
 
 export function Logo({ href = "/", size = 34 }: { href?: string; size?: number }) {
@@ -13,7 +13,7 @@ const T = "#181c39", M = "#8a8fa3", L = "#e8eaf0", B = "#00a0ff", S = "#f4f5f7";
 
 function Frame({ title, children, actions }: { title: string; children?: React.ReactNode; actions?: string[] }) {
   return (
-    <svg viewBox="0 0 800 430" aria-hidden="true">
+    <svg viewBox="0 0 800 430" role="img" aria-label={`Illustration : ${title}`}>
       <rect width="800" height="430" fill="#fff" />
       <text x="30" y="44" fontSize="17" fontWeight="600" fill={T}>{title}</text>
       {(actions ?? []).map((a, i) => (

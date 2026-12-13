@@ -2,6 +2,12 @@ import { LoginForm } from "./LoginForm.tsx";
 import { googleEnabled } from "@/lib/auth/google.ts";
 import { Logo, LogoMark } from "@/components/landing/Art.tsx";
 
+export const metadata = {
+  title: "Connexion",
+  description: "Crée ton espace Maketia gratuitement ou connecte-toi avec ton e-mail ou ton compte Google.",
+  alternates: { canonical: "/connexion" },
+};
+
 function GoogleG() {
   return (
     <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">

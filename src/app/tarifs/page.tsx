@@ -1,10 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { MobileCta } from "@/components/MobileCta.tsx";
 import { SiteFooter } from "@/components/SiteFooter.tsx";
 import { SiteHeader } from "@/components/landing/SiteHeader.tsx";
 import { PaymentLogos } from "@/components/PaymentLogos.tsx";
 
-export const metadata: Metadata = { title: "Tarifs · Maketia" };
+export const metadata: Metadata = {
+  title: "Tarifs",
+  description: "Démarre gratuitement : 0 FCFA par mois et 7 % par vente. Paiement Mobile Money et carte, livraison automatique incluse.",
+  alternates: { canonical: "/tarifs" },
+};
 
 const FAQ = [
   { q: "Faut-il savoir coder ou ouvrir un compte chez un prestataire de paiement ?", a: "Non. Tu donnes ton numéro Mobile Money, Maketia s'occupe du reste." },
@@ -69,6 +74,7 @@ export default function TarifsPage() {
 
         <section className="compare">
           <h2>Comparer les plans et fonctionnalités</h2>
+          <div className="table-scroll">
           <table>
             <thead><tr><th></th><th>Démarrage</th><th>Pro</th></tr></thead>
             <tbody>
@@ -80,6 +86,7 @@ export default function TarifsPage() {
               ])}
             </tbody>
           </table>
+          </div>
         </section>
 
         <section className="faq-page" id="questions">
@@ -93,6 +100,7 @@ export default function TarifsPage() {
         </section>
       </main>
       <SiteFooter />
+      <MobileCta />
     </>
   );
 }

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth/index.ts";
 import { q } from "@/lib/db/index.ts";
 
+export const metadata = { title: "Mes achats", robots: { index: false, follow: false } };
+
 export default async function MyPurchases() {
   const user = await currentUser();
   if (!user) return redirect("/connexion?next=/mes-achats");

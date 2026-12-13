@@ -23,9 +23,9 @@
 .pg-h1 { font-size: clamp(2.1rem, 8cqi, 4.2rem); }
 .pg-h2 { font-size: clamp(1.5rem, 5cqi, 2.4rem); }
 .pg-sub { font-size: clamp(1.05rem, 2.6cqi, 1.3rem); color: var(--pg-muted); margin: 0 0 24px; max-width: 42em; }
-.pg-eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.75rem; font-weight: 700; color: var(--pg-accent); margin: 0 0 10px; }
-.pg-chip { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--pg-accent) 14%, transparent); color: var(--pg-accent); margin: 0 0 18px; }
-.pg-dark .pg-chip { color: color-mix(in srgb, var(--pg-accent) 70%, #fff); }
+.pg-eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.75rem; font-weight: 700; color: var(--pg-ink); margin: 0 0 10px; }
+.pg-chip { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--pg-accent) 14%, transparent); color: var(--pg-ink); margin: 0 0 18px; }
+.pg-dark .pg-chip { color: var(--pg-ink); }
 .pg-trust { font-size: 0.82rem; color: var(--pg-muted); margin: 12px 0 0; }
 
 .pg-btn {
@@ -94,7 +94,7 @@
 .pg-problem-item { display: flex; gap: 12px; align-items: flex-start; }
 .pg-problem-cards .pg-problem-item { background: var(--pg-surface); border: 1px solid var(--pg-border); border-radius: var(--pg-radius); padding: 18px; }
 .pg-problem-list .pg-problem-item { padding: 12px 0; border-bottom: 1px dashed var(--pg-border); font-size: 1.08rem; }
-.pg-x { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 800; color: #fff; background: #e5484d; }
+.pg-x { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 800; color: #fff; background: #d22d33; }
 
 /* Promesse */
 .pg-promise-banner { background: var(--pg-accent); color: var(--pg-accent-text); text-align: center; }
@@ -120,12 +120,12 @@
 .pg-benefit { display: flex; gap: 12px; align-items: flex-start; font-size: 1.05rem; }
 .pg-benefits-grid .pg-benefit { flex-direction: column; background: var(--pg-surface); border: 1px solid var(--pg-border); border-radius: var(--pg-radius); padding: 22px; }
 .pg-tick { flex: none; min-width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .85rem; background: var(--pg-accent); color: var(--pg-accent-text); }
-.pg-benefits-grid .pg-tick { background: none; color: var(--pg-accent); font-family: var(--pg-head); font-size: 1.8rem; border-radius: 0; height: auto; }
+.pg-benefits-grid .pg-tick { background: none; color: var(--pg-ink); font-family: var(--pg-head); font-size: 1.8rem; border-radius: 0; height: auto; }
 
 /* Contenu */
 .pg-content-items { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .pg-content-items li { display: flex; gap: 14px; align-items: flex-start; background: var(--pg-surface); border: 1px solid var(--pg-border); border-radius: var(--pg-radius); padding: 14px 16px; }
-.pg-step { flex: none; color: var(--pg-accent); font-weight: 800; }
+.pg-step { flex: none; color: var(--pg-ink); font-weight: 800; }
 .pg-contents-steps .pg-content-items { gap: 0; }
 .pg-contents-steps .pg-content-items li { background: none; border: 0; border-left: 2px solid var(--pg-border); border-radius: 0; padding: 0 0 22px 22px; position: relative; }
 .pg-contents-steps .pg-step { position: absolute; left: -16px; top: -2px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--pg-accent); color: var(--pg-accent-text); font-size: .85rem; }
@@ -134,8 +134,8 @@
 .pg-obj-items { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .pg-obj { background: var(--pg-surface); border: 1px solid var(--pg-border); border-radius: var(--pg-radius); padding: 20px; }
 .pg-obj-q { font-weight: 700; margin: 0 0 8px; }
-.pg-obj-q::before { content: "« "; color: var(--pg-accent); }
-.pg-obj-q::after { content: " »"; color: var(--pg-accent); }
+.pg-obj-q::before { content: "« "; color: var(--pg-ink); }
+.pg-obj-q::after { content: " »"; color: var(--pg-ink); }
 .pg-obj-a { margin: 0; color: var(--pg-muted); }
 
 /* Bonus et garantie */
@@ -144,15 +144,15 @@
 .pg-bonus-tag { display: inline-block; background: var(--pg-accent); color: var(--pg-accent-text); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; font-size: .75rem; padding: 6px 12px; border-radius: 4px; }
 .pg-guarantee { display: flex; gap: 20px; align-items: center; }
 .pg-guarantee p { margin: 0; }
-.pg-seal { flex: none; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; text-align: center; border: 3px double var(--pg-accent); color: var(--pg-accent); font-weight: 800; text-transform: uppercase; font-size: .72rem; letter-spacing: .08em; }
+.pg-seal { flex: none; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; text-align: center; border: 3px double var(--pg-accent); color: var(--pg-ink); font-weight: 800; text-transform: uppercase; font-size: .72rem; letter-spacing: .08em; }
 .pg-guarantee-big { flex-direction: column; text-align: center; background: var(--pg-surface); }
 .pg-guarantee-big .pg-seal { width: 120px; height: 120px; font-size: .85rem; }
 .pg-guarantee-big p { font-size: 1.2rem; max-width: 30em; }
 
 /* Prix et paiement */
 .pg-price-box { max-width: 560px; margin: 0 auto; text-align: center; background: var(--pg-surface); border: 2px solid var(--pg-accent); border-radius: calc(var(--pg-radius) + 6px); padding: 32px 24px; box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--pg-accent) 80%, transparent); }
-.pg-price-amount { font-family: var(--pg-head); font-size: clamp(2.2rem, 7cqi, 3.2rem); font-weight: var(--pg-head-weight); color: var(--pg-accent); margin: 0 0 18px; }
-.pg-dark .pg-price-amount { color: color-mix(in srgb, var(--pg-accent) 75%, #fff); }
+.pg-price-amount { font-family: var(--pg-head); font-size: clamp(2.2rem, 7cqi, 3.2rem); font-weight: var(--pg-head-weight); color: var(--pg-ink); margin: 0 0 18px; }
+.pg-dark .pg-price-amount { color: var(--pg-ink); }
 .pg-price-box form { text-align: left; }
 .pg-price-box label { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 4px; }
 .pg-price-box input[type="text"], .pg-price-box input[type="email"], .pg-price-box input[type="tel"], .pg-price-box input:not([type]) {

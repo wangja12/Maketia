@@ -27,8 +27,15 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const data = await load(slug);
-  if (!data || data.product.status !== "published") return { title: "Maketia" };
-  return { title: data.product.title };
+  if (!data || data.product.status !== "published") return { title: "Page introuvable", robots: { index: false } };
+  const first = data.variants.find((v) => v.status !== "paused")?.content as { headline?: string; subheadline?: string } | undefined;
+  const description = (first?.subheadline || first?.headline || data.product.title).slice(0, 160);
+  return {
+    title: { absolute: data.product.title },
+    description,
+    alternates: { canonical: `/p/${slug}` },
+    openGraph: { type: "website", title: first?.headline || data.product.title, description },
+  };
 }
 
 export default async function PublicProductPage({

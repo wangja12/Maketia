@@ -98,3 +98,14 @@ cd /opt/maketia && git pull && cd deploy && docker compose up -d --build
 - Mises à jour de sécurité du système automatiques ; images Docker à mettre à jour avec la commande de l'étape 6.
 - Secrets uniquement dans `deploy/.env` (droits 600), jamais dans le dépôt public.
 - Fichiers vendus hors du dossier public, servis seulement par un lien signé de 5 minutes et un nombre de téléchargements limité.
+
+
+## Mesure d'audience et Google Search Console
+
+- Ajoute un enregistrement DNS `A` pour `stats.<ton domaine>` vers l'IP du serveur, puis ouvre `https://stats.<ton domaine>`.
+  Connecte-toi avec `admin` / `umami`, change ce mot de passe tout de suite, ajoute le site et copie son identifiant dans
+  `UMAMI_WEBSITE_ID` du fichier `.env`. Le script ne se charge que chez les visiteurs qui acceptent le bandeau.
+- Google Search Console : ajoute la propriété `https://<ton domaine>`, choisis la méthode « balise HTML », copie le code
+  (la valeur de `content`) dans `GOOGLE_SITE_VERIFICATION`, relance `docker compose up -d`, clique sur « Valider »,
+  puis envoie le plan du site `https://<ton domaine>/sitemap.xml` dans le menu « Sitemaps ».
+- La sauvegarde de chaque nuit est installée automatiquement ; le journal est dans `/var/log/maketia-sauvegarde.log`.

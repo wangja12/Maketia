@@ -31,3 +31,9 @@ mail.{$DOMAINE} {
 		respond "Not found" 404
 	}
 }
+
+# Mesure d'audience (Umami).
+stats.{$DOMAINE} {
+	encode zstd gzip
+	reverse_proxy umami:3000
+}

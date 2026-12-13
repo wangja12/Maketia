@@ -49,3 +49,24 @@ test("les pages d'exemple de la maquette respectent les règles d'écriture", ()
   assert.equal(EXEMPLES.length, 6);
   for (const e of EXEMPLES) assert.deepEqual(auditContent(e.content), [], e.angle);
 });
+
+test("contraste suffisant (WCAG AA) pour tous les thèmes", async () => {
+  const { contrastRatio, themeVars, THEMES: themes } = await import("../src/lib/core/design.ts");
+  for (const t of themes) {
+    const v = themeVars({ v: 1, templateId: "x", themeId: t.id, sections: [] });
+    assert.ok(contrastRatio(t.text, t.bg) >= 4.5, `${t.id} texte`);
+    assert.ok(contrastRatio(t.muted, t.bg) >= 4.5, `${t.id} texte secondaire`);
+    assert.ok(contrastRatio(v["--pg-accent-text"], v["--pg-accent"]) >= 4.5, `${t.id} bouton`);
+    assert.ok(contrastRatio(v["--pg-ink"], t.bg) >= 4.5, `${t.id} couleur sur fond`);
+  }
+  const custom = themeVars({ v: 1, templateId: "x", themeId: "aube", accent: "#ffee00", sections: [] });
+  assert.ok(contrastRatio(custom["--pg-accent-text"], "#ffee00") >= 4.5);
+});
+
+test("antispam : champ piège et temps de remplissage", async () => {
+  const { spamReason } = await import("../src/lib/core/antispam.ts");
+  assert.equal(spamReason({ honeypot: "", elapsedMs: 4000 }), null);
+  assert.ok(spamReason({ honeypot: "http://spam", elapsedMs: 4000 }));
+  assert.ok(spamReason({ honeypot: "", elapsedMs: 300 }));
+  assert.ok(spamReason({}));
+});

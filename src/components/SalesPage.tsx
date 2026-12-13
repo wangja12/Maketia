@@ -6,6 +6,8 @@ import { formatXof } from "@/lib/core/money.ts";
 import type { Angle, SalesPageContent } from "@/lib/core/salespage.ts";
 import { defaultDesign, parseDesign, type PageDesign } from "@/lib/core/design.ts";
 import { PageRenderer } from "./page/PageRenderer.tsx";
+import { measureRefused } from "./ConsentBanner.tsx";
+import { Honeypot } from "./Honeypot.tsx";
 
 export interface PublicVariant {
   id: string;
@@ -36,6 +38,8 @@ function visitorId(): string {
 }
 
 function send(payload: Record<string, unknown>) {
+  // Le visiteur a refusé la mesure d'audience : on n'envoie rien.
+  if (measureRefused()) return;
   const body = JSON.stringify(payload);
   if (navigator.sendBeacon) navigator.sendBeacon("/api/track", body);
   else fetch("/api/track", { method: "POST", body, keepalive: true }).catch(() => {});
@@ -121,7 +125,12 @@ function Checkout(props: {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [bump, setBump] = useState(false);
+  const [hp, setHp] = useState("");
   const [busy, setBusy] = useState(false);
+  const shownAt = useRef(0);
+  useEffect(() => {
+    shownAt.current = Date.now();
+  }, []);
   const [error, setError] = useState("");
   const total = product.priceXof + (bump && product.bump ? product.bump.priceXof : 0);
 
@@ -143,6 +152,8 @@ function Checkout(props: {
         phone,
         bump,
         code: props.initialCode,
+        site_web: hp,
+        elapsedMs: Date.now() - shownAt.current,
       }),
     });
     const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
@@ -161,9 +172,10 @@ function Checkout(props: {
       <label htmlFor="name">Ton nom</label>
       <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
       <label htmlFor="email">Ton e-mail (ton accès y sera envoyé)</label>
-      <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+      <input id="email" type="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
       <label htmlFor="phone">Ton numéro (facultatif)</label>
-      <input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="07 07 00 00 00" />
+      <input id="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="07 07 00 00 00" pattern="[0-9 +().-]{8,20}" title="Numéro de 8 à 20 chiffres, par exemple 07 07 00 00 00" />
+      <Honeypot value={hp} onChange={setHp} />
       {product.bump && (
         <label className="pg-bump">
           <input type="checkbox" checked={bump} onChange={(e) => setBump(e.target.checked)} />{" "}
@@ -174,7 +186,7 @@ function Checkout(props: {
       <button className="pg-btn pg-btn-lg" type="submit" disabled={busy || props.disabled}>{busy ? "Redirection vers le paiement…" : props.cta}</button>
       <p className="small">Paiement sécurisé : Wave, Orange Money, MTN, Moov ou carte bancaire.</p>
       <PaymentLogos />
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
     </form>
   );
 }

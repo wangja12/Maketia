@@ -7,6 +7,8 @@ import { createGeniusPayPayment } from "@/lib/services/geniuspay.ts";
 import { activeProvider, geniusPayAllowedFor } from "@/lib/services/payments.ts";
 import { creatorPaymentProfile } from "@/lib/services/orders.ts";
 import { siteUrl } from "@/lib/env.ts";
+import { spamReason } from "@/lib/core/antispam.ts";
+import { clientIp, overLimit } from "@/lib/services/ratelimit.ts";
 
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
@@ -15,6 +17,8 @@ export async function POST(req: Request) {
   } catch {
     return fail("Requête invalide.");
   }
+  if (spamReason({ honeypot: body.site_web, elapsedMs: body.elapsedMs })) return fail("Envoi refusé. Recharge la page et réessaie.");
+  if (await overLimit("checkout", clientIp(req.headers), 20, 60)) return fail("Trop de tentatives de paiement. Réessaie dans une heure.", 429);
   const productId = String(body.productId ?? "");
   const email = normalizeEmail(String(body.email ?? ""));
   const name = String(body.name ?? "").trim().slice(0, 120) || null;

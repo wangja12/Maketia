@@ -1,3 +1,4 @@
+import "server-only";
 // Lecture des variables d'environnement, avec un message clair quand l'une manque.
 // Ne jamais importer ce fichier dans un composant client : il contient des secrets.
 

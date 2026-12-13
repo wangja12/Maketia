@@ -83,6 +83,29 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Mesure d'audience Umami : sans cookie, auto-hébergée, données gardées sur ce serveur.
+  # Base « umami » créée au premier lancement par umami-init. Console : https://stats.DOMAINE
+  umami-init:
+    image: postgres:17-alpine
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    entrypoint: ["sh", "-c", "psql -h db -U maketia -d maketia -tc \"select 1 from pg_database where datname='umami'\" | grep -q 1 || psql -h db -U maketia -d maketia -c 'create database umami'"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  umami:
+    image: ghcr.io/umami-software/umami:postgresql-latest
+    environment:
+      DATABASE_URL: postgres://maketia:${POSTGRES_PASSWORD}@db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET}
+      DISABLE_TELEMETRY: "1"
+    depends_on:
+      umami-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   taches:
     image: curlimages/curl:latest
     environment:
