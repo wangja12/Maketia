@@ -95,7 +95,7 @@ export default function MaquettePage() {
                     <td>{name}</td>
                     <td>{v}</td>
                     <td>{s}</td>
-                    <td>{((Number(s) / Number(v)) * 100).toFixed(1)} %</td>
+                    <td>{((Number(s) / Number(v)) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %</td>
                     <td>{Number(r).toLocaleString("fr-FR")} FCFA</td>
                     <td>{Math.round(Number(r) / Number(v)).toLocaleString("fr-FR")} FCFA</td>
                   </tr>

@@ -267,3 +267,9 @@
 .angle-pick:has(input:checked) { border-color: var(--accent); background: #f1f9ff; }
 .angle-pick span { display: flex; flex-direction: column; }
 .angle-pick small { color: var(--muted); }
+
+/* Corrections après test : texte des petits boutons, encoche, bouton collant */
+.editor-blocks button, .seg button, .link-btn { color: var(--text); font-weight: 500; }
+.ai-btn { color: #5b3fd6; }
+.phone-notch { margin-bottom: -26px; }
+.pg-sticky .pg-btn { font-size: .95rem; padding: 13px 16px; }
