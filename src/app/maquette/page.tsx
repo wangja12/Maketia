@@ -70,7 +70,7 @@ export default function MaquettePage() {
         <section className="mq-sec" id="editeur">
           <h2>2. L'éditeur visuel</h2>
           <p className="lead">
-            Clique sur un texte dans le téléphone pour l'écrire directement. À gauche : changer de modèle, de couleur, ajouter une
+            Clique sur un texte dans le téléphone pour l'écrire directement. Dans le panneau : changer de modèle, de couleur, ajouter une
             image, monter, descendre ou masquer un bloc, et demander à l'IA de réécrire un texte.
           </p>
           <PageEditor product={EXEMPLE_PRODUIT} angle={first.angle} initialContent={first.content} initialDesign={first.design} demo draftKey="maquette" />

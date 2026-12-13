@@ -236,6 +236,7 @@ img, svg, video { max-width: 100%; }
 .nav-mobile summary { list-style: none; cursor: pointer; width: 44px; height: 44px; display: grid; place-content: center; gap: 5px; border-radius: 8px; border: 1px solid var(--field); background: #fff; }
 .nav-mobile summary::-webkit-details-marker { display: none; }
 .nav-mobile summary span { display: block; width: 20px; height: 2px; background: var(--text); border-radius: 2px; }
+.site-header .nav-mobile nav { margin-left: 0; gap: 0; }
 .nav-mobile nav { position: absolute; right: 0; top: 52px; z-index: 50; min-width: 240px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 20px 40px -20px rgba(24, 28, 57, .35); padding: 8px; display: flex; flex-direction: column; }
 .nav-mobile nav a { color: var(--text); padding: 13px 14px; border-radius: 8px; font-size: 17px; font-weight: 500; }
 .nav-mobile nav a:hover { background: var(--soft); text-decoration: none; }
@@ -291,8 +292,13 @@ mark.todo { background: #fff4c2; color: #6b4e00; padding: 1px 6px; border-radius
   .cta-box h2 { font-size: 30px; line-height: 38px; letter-spacing: -0.5px; }
   .site-footer .cols { grid-template-columns: 1fr 1fr; }
   .site-footer li { font-size: 15px; margin-bottom: 10px; }
+  .site-footer h4 { margin-bottom: 12px; min-height: 0; }
+  .site-footer { padding: 32px 18px 24px; }
   .site-footer .copy { font-size: 15px; }
-  .pricing-page h1 { font-size: 34px; letter-spacing: -0.5px; }
+  .pricing-page h1 { font-size: 34px; letter-spacing: -0.5px; margin: 16px 0 24px; }
+  .plans { grid-template-columns: 1fr; gap: 18px; }
+  .plan { padding: 22px; }
+  .plan p.desc { font-size: 16px; line-height: 26px; }
   .compare h2 { font-size: 30px; }
   .auth-page { padding: 14px 14px 40px; }
   .auth-card { padding: 28px 18px; }

@@ -5,7 +5,7 @@ import { env, envOptional, siteUrl } from "../env.ts";
 import { signToken, verifyToken, type TokenPayload } from "../core/tokens.ts";
 import { toBase64Url, utf8 } from "../core/encoding.ts";
 import { isEmail } from "../core/validation.ts";
-import { sendMail } from "../services/email.ts";
+import { sendMail, mailConfigured } from "../services/email.ts";
 
 /**
  * Connexion sans mot de passe : un lien à usage unique envoyé par e-mail, valable 15 minutes,
@@ -42,6 +42,9 @@ async function sha256(text: string): Promise<string> {
 export async function requestLoginLink(rawEmail: string, next: string): Promise<{ ok: boolean; message: string }> {
   const email = rawEmail.trim().toLowerCase();
   if (!isEmail(email)) return { ok: false, message: "Cette adresse e-mail ne semble pas valide." };
+  if (!mailConfigured()) {
+    return { ok: false, message: "La connexion par e-mail n'est pas encore ouverte. Utilise « Continuer avec Google »." };
+  }
 
   // Limite simple : 5 liens par adresse et par heure.
   const recent = await one<{ n: number }>`

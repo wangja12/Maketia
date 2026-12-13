@@ -24,7 +24,7 @@ const COMPARE: { cat: string; rows: [string, Cell, Cell][] }[] = [
   { cat: "Vente", rows: [
     ["Produits et formations", "Illimités", "Illimités"],
     ["Pages de vente écrites par l'IA", true, true],
-    ["Versions de page testées", "3", "3"],
+    ["Pages de vente par produit (angles différents)", "6", "6"],
     ["Ton propre nom de domaine", false, true],
   ] },
   { cat: "Paiement", rows: [

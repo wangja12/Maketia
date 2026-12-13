@@ -40,6 +40,11 @@ async function smtpTransport(): Promise<Transport> {
   return smtp;
 }
 
+/** Vrai si un moyen d'envoyer des e-mails est configuré (serveur SMTP ou Resend). */
+export function mailConfigured(): boolean {
+  return !!(envOptional("SMTP_HOST") || envOptional("RESEND_API_KEY"));
+}
+
 export async function sendMail(m: Mail): Promise<void> {
   const html = m.html ?? textToHtml(m.text);
   if (envOptional("SMTP_HOST")) {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Art.tsx";
+import { MobileMenu } from "./MobileMenu.tsx";
 
 const LINKS = [
   { href: "/#pourquoi", label: "Pourquoi Maketia ?" },
@@ -18,16 +19,7 @@ export function SiteHeader() {
       <div className="right">
         <Link className="login" href="/connexion">Connexion</Link>
         <Link className="button cta" href="/connexion">Commencer</Link>
-        {/* Menu du téléphone : s'ouvre sans JavaScript. */}
-        <details className="nav-mobile">
-          <summary aria-label="Ouvrir le menu">
-            <span /><span /><span />
-          </summary>
-          <nav aria-label="Menu">
-            {LINKS.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}
-            <Link href="/connexion">Connexion</Link>
-          </nav>
-        </details>
+        <MobileMenu links={LINKS} />
       </div>
     </header>
   );
