@@ -84,7 +84,7 @@ export function PageRenderer({
       ))}
       <div className="pg-sticky">
         <button type="button" className="pg-btn" onClick={cta}>
-          {content.cta} · <span className="pg-nowrap">{formatXof(product.priceXof)}</span>
+          {`${content.cta} · ${formatXof(product.priceXof).replace(/ /g, "\u00a0")}`}
         </button>
       </div>
     </div>
@@ -511,7 +511,7 @@ function CtaBand({ c, product, image, cta }: { c: SalesPageContent; product: Ren
           <h2 className="pg-h2">Prêt à commencer ?</h2>
           <p>{c.promise}</p>
           <button type="button" className="pg-btn pg-btn-lg" onClick={cta}>
-            {c.cta} · <span className="pg-nowrap">{formatXof(product.priceXof)}</span>
+            {`${c.cta} · ${formatXof(product.priceXof).replace(/ /g, "\u00a0")}`}
           </button>
         </div>
         <div className="pg-cb-visual" aria-hidden="true">

@@ -440,14 +440,13 @@
 
 /* Héros scène (titre fort, grand cadre photo) */
 .pg-hero-stage { text-align: center; gap: 24px; padding-top: 52px; padding-bottom: 44px; }
-.pg-hero-stage .pg-h1 { font-size: clamp(2.5rem, 11cqi, 5.4rem); line-height: .98; letter-spacing: 0; }
+.pg-hero-stage .pg-h1 { font-size: clamp(2.5rem, 9cqi, 4.6rem); line-height: .98; letter-spacing: 0; }
 .pg-hero-stage .pg-sub { margin-left: auto; margin-right: auto; max-width: 34em; }
 .pg-hero-stage .pg-hero-text { max-width: 820px; margin: 0 auto; }
 .pg-stage { position: relative; width: min(100%, 720px); margin: 0 auto; }
-.pg-stage-tab { position: absolute; left: -10px; top: 50%; z-index: 2; transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl;
-  background: var(--pg-accent); color: var(--pg-accent-text); font-weight: 800; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; padding: 12px 6px; border-radius: 8px; }
+.pg-stage-tab { position: absolute; left: 14px; top: 14px; z-index: 2; background: var(--pg-accent); color: var(--pg-accent-text); font-weight: 800; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; padding: 7px 11px; border-radius: 999px; box-shadow: 0 8px 18px -8px rgba(0,0,0,.4); }
 .pg-stage-frame { position: relative; border-radius: calc(var(--pg-radius) + 6px); overflow: hidden; aspect-ratio: 16 / 11; background: color-mix(in srgb, var(--pg-accent) 20%, var(--pg-surface)); box-shadow: 0 34px 60px -34px rgba(0,0,0,.55); }
-.pg-stage-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pg-stage-img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; display: block; }
 .pg-stage-cover { height: 100%; display: grid; place-items: center; }
 .pg-stage-cover .pg-book { width: min(200px, 40cqi); }
 .pg-stage-over { position: absolute; inset: auto 0 0 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px;
