@@ -23,6 +23,8 @@ interface EditApi {
 }
 
 const EditCtx = createContext<EditApi | null>(null);
+/** Toutes les images chargées tout de suite (captures de l'aperçu interne). */
+const EagerCtx = createContext(false);
 
 /** Texte modifiable d'un clic en mode édition, texte simple sinon. */
 function T({ path, value, as = "span", className }: { path: string; value: string; as?: string; className?: string }) {
@@ -87,6 +89,7 @@ export function PageRenderer({
   edit,
   notice,
   codeHtml,
+  eagerImages,
 }: {
   content: SalesPageContent;
   design: PageDesign;
@@ -97,6 +100,7 @@ export function PageRenderer({
   notice?: ReactNode;
   /** Page en code libre écrite par l'IA du créateur : affichée dans un cadre isolé, avec l'offre Maketia dessous. */
   codeHtml?: string | null;
+  eagerImages?: boolean;
 }) {
   const theme = themeById(design.themeId);
   const style = themeVars(design) as unknown as CSSProperties;
@@ -163,7 +167,8 @@ export function PageRenderer({
       </div>
     </div>
   );
-  return edit ? <EditCtx.Provider value={edit}>{page}</EditCtx.Provider> : page;
+  const out = eagerImages ? <EagerCtx.Provider value>{page}</EagerCtx.Provider> : page;
+  return edit ? <EditCtx.Provider value={edit}>{out}</EditCtx.Provider> : out;
 }
 
 interface Ctx {
@@ -520,12 +525,16 @@ function Offer({ x, tint, variant }: { x: Ctx; tint: boolean; variant: string })
           <div className="pg-split">
             <div className="pg-split-text">
               <T as="h3" className="pg-h3" path="promise" value={c.promise} />
-              <p className="pg-list-title">{course ? "Au programme" : "Ce que tu reçois"}</p>
-              <ul className="pg-offer-list">
-                {c.contents.slice(0, 8).map((t, i) => (
-                  <li key={i}><FaCheck {...ICO} className="pg-li-ico" /><span>{t}</span></li>
-                ))}
-              </ul>
+              {/* Pas la liste du contenu ici : elle est déjà plus haut sur la page. L'image du créateur, sinon ce qu'il y gagne. */}
+              {x.design.aboutImage || x.design.heroImage ? (
+                <ProductImage src={x.design.aboutImage || x.design.heroImage} alt={product.title} slot="about" className="pg-split-visual" />
+              ) : (
+                <ul className="pg-offer-list">
+                  {c.benefits.slice(0, 4).map((t, i) => (
+                    <li key={i}><FaCheck {...ICO} className="pg-li-ico" /><span>{t}</span></li>
+                  ))}
+                </ul>
+              )}
             </div>
             {box}
           </div>
@@ -576,10 +585,11 @@ function Headline({ value }: { value: string }) {
  *  dans l'éditeur, un emplacement vide neutre montre où elle ira. */
 function ProductImage({ src, alt, slot, className }: { src?: string | null; alt: string; slot: "hero" | "about" | "faq"; className: string }) {
   const ed = useContext(EditCtx);
+  const eager = useContext(EagerCtx);
   if (src) {
     return (
       <div className={`${className} pg-img pg-img-${slot}`}>
-        <img src={src} alt={alt} decoding="async" loading={slot === "hero" ? "eager" : "lazy"} />
+        <img src={src} alt={alt} decoding="async" loading={slot === "hero" || eager ? "eager" : "lazy"} />
       </div>
     );
   }

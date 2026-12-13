@@ -262,7 +262,9 @@
 
 /* Offre en deux colonnes */
 .pg-split { display: grid; gap: 32px; align-items: start; }
-.pg-split-text .pg-list-title { text-align: left; margin-top: 16px; }
+.pg-split-text .pg-offer-list { margin-top: 16px; }
+.pg-split-visual { margin-top: 24px; }
+.apercu-capture .pg-sticky { display: none; }
 
 @container (min-width: 760px) {
   .pg-hero-mirror .pg-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "visual over" "visual title" "visual cta"; }
