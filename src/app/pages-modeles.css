@@ -516,3 +516,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .pg-badge { animation: none; } }
+@container (max-width: 460px) {
+  .pg-portrait { padding: 12px 14px 26px; }
+  .pg-badge { gap: 8px; padding: 7px 10px 7px 7px; border-radius: 13px; max-width: 64%; }
+  .pg-badge-ico { width: 28px; height: 28px; border-radius: 9px; }
+  .pg-badge-txt b { font-size: .85rem; }
+  .pg-badge-txt small { font-size: .66rem; }
+  .pg-badge-1 { left: 0; top: 6%; }
+  .pg-badge-2 { right: 0; top: auto; bottom: 22%; }
+  .pg-badge-3 { display: none; }
+  .pg-pd-list li:nth-child(n+4):not(:last-child):not(.pg-pd-bonus) { display: none; }
+}
