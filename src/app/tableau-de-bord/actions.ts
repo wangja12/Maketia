@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { del } from "@vercel/blob";
+import { removeStored } from "@/lib/storage.ts";
 import { currentUser } from "@/lib/auth/index.ts";
 import { one, q } from "@/lib/db/index.ts";
 import { parsePriceXof, requireText, normalizePhone } from "@/lib/core/validation.ts";
@@ -129,7 +129,7 @@ export async function deleteFile(fd: FormData) {
     where f.id = ${str(fd, "id")} and p.creator_id = ${user.id}`;
   if (!file) return;
   try {
-    await del(file.storage_path);
+    await removeStored(file.storage_path);
   } catch (e) {
     console.error("[fichier] suppression du stockage", e);
   }

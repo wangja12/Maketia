@@ -1,0 +1,97 @@
+import "server-only";
+import { createReadStream } from "node:fs";
+import { mkdir, rename, rm, stat } from "node:fs/promises";
+import { open } from "node:fs/promises";
+import path from "node:path";
+import { Readable } from "node:stream";
+
+/**
+ * Stockage des fichiers vendus, avec deux modes :
+ * - « blob » : Vercel Blob privé (sur Vercel) ;
+ * - « disk » : un dossier du serveur (STORAGE_DIR), pour notre propre hébergement.
+ * STORAGE_DRIVER choisit ; sans elle, « blob » si BLOB_READ_WRITE_TOKEN existe, sinon « disk ».
+ */
+export type StorageDriver = "blob" | "disk";
+
+export const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024;
+
+export function storageDriver(): StorageDriver {
+  const forced = process.env.STORAGE_DRIVER;
+  if (forced === "blob" || forced === "disk") return forced;
+  return process.env.BLOB_READ_WRITE_TOKEN ? "blob" : "disk";
+}
+
+function root(): string {
+  return path.resolve(process.env.STORAGE_DIR || "/data/fichiers");
+}
+
+/** Chemin absolu sur le disque, refusé s'il sort du dossier de stockage. */
+export function diskPath(pathname: string): string {
+  const r = root();
+  const full = path.resolve(r, pathname);
+  if (!full.startsWith(r + path.sep)) throw new Error("Chemin de fichier invalide.");
+  return full;
+}
+
+export function safeFileName(name: string): string {
+  const base = name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.\-]+/g, "_").replace(/^\.+/, "");
+  return (base || "fichier").slice(0, 120);
+}
+
+/** Écrit un flux sur le disque sans dépasser la taille maximale. Renvoie la taille écrite. */
+export async function writeToDisk(pathname: string, body: ReadableStream<Uint8Array>): Promise<number> {
+  const full = diskPath(pathname);
+  await mkdir(path.dirname(full), { recursive: true, mode: 0o750 });
+  const tmp = `${full}.part`;
+  const fh = await open(tmp, "wx", 0o640);
+  let size = 0;
+  try {
+    const reader = body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_FILE_BYTES) throw new Error("Fichier trop lourd (2 Go maximum).");
+      await fh.write(value);
+    }
+  } catch (e) {
+    await fh.close();
+    await rm(tmp, { force: true });
+    throw e;
+  }
+  await fh.close();
+  await rename(tmp, full);
+  return size;
+}
+
+export async function removeStored(pathname: string): Promise<void> {
+  if (storageDriver() === "disk") {
+    await rm(diskPath(pathname), { force: true });
+    return;
+  }
+  const { del } = await import("@vercel/blob");
+  await del(pathname);
+}
+
+/** Réponse de téléchargement : lien signé de 5 minutes (Blob) ou envoi direct du fichier (disque). */
+export async function downloadResponse(pathname: string, filename: string): Promise<Response> {
+  if (storageDriver() === "disk") {
+    const full = diskPath(pathname);
+    const info = await stat(full);
+    const stream = Readable.toWeb(createReadStream(full)) as unknown as ReadableStream;
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "Content-Length": String(info.size),
+        "Content-Disposition": `attachment; filename="${safeFileName(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+  const { issueSignedToken, presignUrl } = await import("@vercel/blob");
+  const validUntil = Date.now() + 5 * 60_000;
+  const signed = await issueSignedToken({ pathname, operations: ["get"], validUntil });
+  const { presignedUrl } = await presignUrl(signed, { operation: "get", pathname, access: "private", validUntil });
+  return Response.redirect(presignedUrl, 302);
+}

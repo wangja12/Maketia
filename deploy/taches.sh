@@ -1,0 +1,21 @@
+#!/bin/sh
+# Tâches planifiées de Maketia, appelées à l'intérieur de Docker (heure UTC, celle d'Abidjan).
+#   relances : toutes les 15 minutes ; optimisation : chaque heure ;
+#   résumé du soir : 20 h ; versements : lundi 9 h.
+appel() {
+  curl -fsS -m 120 -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/$1" >/dev/null \
+    && echo "$(date -u +%FT%TZ) $1 ok" || echo "$(date -u +%FT%TZ) $1 échec"
+}
+sleep 60
+dernier=""
+while true; do
+  m=$(date -u +%M); h=$(date -u +%H); j=$(date -u +%u); cle="$h$m"
+  if [ "$cle" != "$dernier" ]; then
+    dernier="$cle"
+    case "$m" in 00|15|30|45) appel recovery ;; esac
+    [ "$m" = "05" ] && appel optimize
+    [ "$h$m" = "2000" ] && appel digest
+    [ "$j$h$m" = "10900" ] && appel payouts
+  fi
+  sleep 20
+done

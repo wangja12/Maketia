@@ -102,3 +102,9 @@ recevoir l'e-mail d'accès, télécharger le fichier, puis lancer `/api/cron/opt
 
 La base n'a pas de sécurité par ligne : chaque requête qui touche aux données d'un créateur ou d'un acheteur filtre elle-même sur la
 personne connectée (identifiant du créateur, ou adresse e-mail vérifiée de l'acheteur).
+
+## Héberger sur notre propre serveur
+
+Le même code tourne aussi hors de Vercel, sur un VPS : Postgres dans Docker, fichiers sur le disque,
+e-mails par notre serveur de mail. Le guide pas à pas et les réglages de sécurité sont dans
+[deploy/LISEZMOI.md](deploy/LISEZMOI.md).

@@ -1,0 +1,33 @@
+# HTTPS automatique (Let's Encrypt) pour le site et le nom du serveur de mail.
+{
+	email {$EMAIL_ADMIN}
+}
+
+{$DOMAINE}, www.{$DOMAINE} {
+	@www host www.{$DOMAINE}
+	redir @www https://{$DOMAINE}{uri} permanent
+
+	encode zstd gzip
+	request_body {
+		max_size 2GB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	reverse_proxy app:3000
+}
+
+# Le serveur de mail n'expose que la validation de son certificat ; sa console reste privée.
+mail.{$DOMAINE} {
+	handle /.well-known/* {
+		reverse_proxy mail:8080
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

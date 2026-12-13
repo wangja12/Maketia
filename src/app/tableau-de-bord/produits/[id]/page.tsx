@@ -18,6 +18,7 @@ import {
   updateVariant,
 } from "../../actions.ts";
 import { FileUploader } from "./FileUploader.tsx";
+import { storageDriver } from "@/lib/storage.ts";
 import { LessonUploader } from "./LessonUploader.tsx";
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
@@ -160,7 +161,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </li>
             ))}
           </ul>
-          <FileUploader productId={id} userId={user.id} />
+          <FileUploader productId={id} userId={user.id} driver={storageDriver()} />
         </section>
       ) : (
         <section className="card">
@@ -242,7 +243,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <ul>
               {files.filter((f) => f.is_bump).map((f) => <li key={f.id}>{f.filename}</li>)}
             </ul>
-            <FileUploader productId={id} userId={user.id} isBump />
+            <FileUploader productId={id} userId={user.id} isBump driver={storageDriver()} />
           </>
         )}
       </section>

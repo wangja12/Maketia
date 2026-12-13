@@ -1,0 +1,103 @@
+# Maketia sur notre propre serveur : site, base Postgres, HTTPS, serveur de mail et tâches planifiées.
+# Lancer depuis ce dossier : docker compose up -d --build
+# Seuls les ports web (80, 443) et mail (25, 465, 587, 993) sont ouverts sur Internet.
+name: maketia
+
+services:
+  app:
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_SITE_URL: https://${DOMAINE}
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://maketia:${POSTGRES_PASSWORD}@db:5432/maketia
+      NEXT_PUBLIC_SITE_URL: https://${DOMAINE}
+      SMTP_HOST: mail.${DOMAINE}
+      SMTP_PORT: "587"
+    volumes:
+      - fichiers:/data/fichiers
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    security_opt:
+      - no-new-privileges:true
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: maketia
+      POSTGRES_DB: maketia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maketia -d maketia"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # Aucun port publié : la base n'est joignable que par le site, à l'intérieur de Docker.
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAINE: ${DOMAINE}
+      EMAIL_ADMIN: ${EMAIL_ADMIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  mail:
+    image: stalwartlabs/stalwart:latest
+    hostname: mail.${DOMAINE}
+    ports:
+      - "25:25"
+      - "465:465"
+      - "587:587"
+      - "993:993"
+      # Console d'administration : seulement depuis le serveur lui-même (tunnel SSH).
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - mail:/opt/stalwart
+    networks:
+      default:
+        aliases:
+          - mail.${DOMAINE}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  taches:
+    image: curlimages/curl:latest
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+      BASE: http://app:3000
+    volumes:
+      - ./taches.sh:/taches.sh:ro
+    entrypoint: ["sh", "/taches.sh"]
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  base:
+  fichiers:
+  caddy_data:
+  caddy_config:
+  mail:
