@@ -70,3 +70,16 @@ test("MCP : initialisation, liste, appel, erreurs", async () => {
   assert.equal((await handleMessage({ id: 6, method: "ping" }, server))!.error!.code, -32600);
   assert.equal((await handleMessage("x", server))!.error!.code, -32600);
 });
+
+import { decodeBase64, sniffImage } from "../src/lib/core/upload.ts";
+
+test("envois de l'IA : base64 et vrai type d'image", () => {
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
+  const b64 = btoa(String.fromCharCode(...png));
+  assert.deepEqual(decodeBase64(b64), png);
+  assert.deepEqual(decodeBase64(`data:image/png;base64,${b64}`), png);
+  assert.equal(decodeBase64("pas du base64 !"), null);
+  assert.equal(sniffImage(png)?.ext, "png");
+  assert.equal(sniffImage(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0]))?.ext, "jpg");
+  assert.equal(sniffImage(new TextEncoder().encode("<svg onload=alert(1)>")), null);
+});

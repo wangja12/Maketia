@@ -95,3 +95,19 @@ export async function downloadResponse(pathname: string, filename: string): Prom
   const { presignedUrl } = await presignUrl(signed, { operation: "get", pathname, access: "private", validUntil });
   return Response.redirect(presignedUrl, 302);
 }
+
+/** Enregistre un petit fichier déjà en mémoire (envoyé par l'IA du créateur via le serveur MCP). */
+export async function storeBytes(pathname: string, bytes: Uint8Array, contentType: string): Promise<void> {
+  if (storageDriver() === "disk") {
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(bytes);
+        c.close();
+      },
+    });
+    await writeToDisk(pathname, body);
+    return;
+  }
+  const { put } = await import("@vercel/blob");
+  await put(pathname, Buffer.from(bytes), { access: "private", contentType, addRandomSuffix: false });
+}

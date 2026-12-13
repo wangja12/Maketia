@@ -1,20 +1,24 @@
 import "server-only";
 // Outils du serveur MCP de Maketia : ce que l'IA d'un créateur peut lire et faire sur SES produits.
+// Le créateur délègue à son IA tout le réglage de ses produits : créer, fixer le prix, la fiche, les offres,
+// les images, les fichiers, les modules et leçons, les pages et leur mise en test, la mise en vente.
 //
-// Garde-fous :
-// - chaque requête filtre sur le créateur à qui appartient la clé ;
-// - l'IA prépare des pages en pause (brouillons) : seul le créateur les met en ligne, dans son tableau de bord ;
-// - l'IA ne modifie que les pages en pause, jamais une page que voient les acheteurs ;
-// - textes contrôlés comme dans l'éditeur (pas de faux témoignages ni de chiffres inventés) ;
-// - code libre contrôlé puis affiché dans un cadre isolé (voir core/codepage.ts) ;
-// - ni prix, ni paiement, ni fichiers, ni suppression : rien de tout ça n'est exposé.
+// Restent fermés, pour protéger l'argent et les acheteurs :
+// - l'argent : numéro de versement, clé Paystack, versements, remboursements, commandes payées ;
+// - les acheteurs : aucun e-mail, nom ni numéro d'acheteur n'est lu ;
+// - toute suppression (produit, fichier, page) et les clés d'accès elles-mêmes.
+// Autres garde-fous : chaque requête filtre sur le créateur de la clé ; textes contrôlés comme dans l'éditeur
+// (pas de faux témoignages ni de chiffres inventés) ; code libre affiché dans un cadre isolé (core/codepage.ts).
 
 import { z } from "zod";
 import { one, q } from "../db/index.ts";
+import { safeFileName, storeBytes } from "../storage.ts";
+import { uniqueSlug } from "../core/slug.ts";
+import { MCP_FILE_MAX_BYTES, decodeBase64, randomHex, sniffImage } from "../core/upload.ts";
 import { siteUrl } from "../env.ts";
 import { ANGLES, ANGLE_LIST, auditContent, validateShape, type Angle, type SalesPageContent } from "../core/salespage.ts";
 import { ContentSchema } from "../core/salespage-schema.ts";
-import { SECTION_LABELS, TEMPLATES, THEMES, designFromTemplate, parseDesign, pickTemplate, type PageDesign } from "../core/design.ts";
+import { SECTION_LABELS, TEMPLATES, THEMES, designFromTemplate, imageUrl, parseDesign, pickTemplate, type PageDesign } from "../core/design.ts";
 import { CODE_MAX_CHARS, checkCode } from "../core/codepage.ts";
 import { ToolError, textResult, type McpServer, type ToolDef, type ToolResult } from "../core/mcp.ts";
 import { productMetrics } from "./metrics.ts";
@@ -32,6 +36,18 @@ const DesignInput = z
     accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
   })
   .strict();
+
+const Price = z.number().int().min(100).max(5_000_000);
+const Brief = z
+  .object({
+    public: z.string().min(1).max(500),
+    probleme: z.string().min(1).max(800),
+    resultat: z.string().min(1).max(800),
+    bonus: z.string().max(600).nullable().optional(),
+  })
+  .strict();
+const Offer = z.object({ titre: z.string().min(2).max(90), description: z.string().max(300), prix_fcfa: Price }).strict();
+const B64_MAX = Math.ceil(MCP_FILE_MAX_BYTES / 3) * 4 + 200;
 
 const Schemas = {
   lister_produits: z.object({}).strict(),
@@ -56,6 +72,36 @@ const Schemas = {
     })
     .strict(),
   statistiques_pages: z.object({ produit_id: Uuid, jours: z.number().int().min(1).max(365).optional() }).strict(),
+  creer_produit: z.object({ type: z.enum(["fichier", "formation"]), titre: z.string().min(2).max(120), prix_fcfa: Price, fiche: Brief }).strict(),
+  modifier_produit: z
+    .object({
+      produit_id: Uuid,
+      titre: z.string().min(2).max(120).optional(),
+      prix_fcfa: Price.optional(),
+      fiche: Brief.optional(),
+      ajout_panier: Offer.nullable().optional(),
+      offre_apres_achat: Offer.extend({ produit_livre_id: Uuid.nullable().optional() }).nullable().optional(),
+      douleur_restante: z.string().max(400).nullable().optional(),
+      telechargements: z.object({ heures: z.number().int().min(1).max(720), max: z.number().int().min(1).max(100) }).strict().optional(),
+    })
+    .strict(),
+  publier_produit: z.object({ produit_id: Uuid, en_vente: z.boolean() }).strict(),
+  changer_etat_page: z.object({ produit_id: Uuid, page_id: Uuid, etat: z.enum(["test", "pause", "gagnante"]) }).strict(),
+  image_page: z
+    .object({
+      produit_id: Uuid,
+      page_id: Uuid,
+      emplacement: z.enum(["haut", "presentation", "questions"]),
+      url: z.string().url().max(2000).nullable().optional(),
+      base64: z.string().max(B64_MAX).optional(),
+      nom: z.string().max(120).optional(),
+    })
+    .strict(),
+  ajouter_fichier: z
+    .object({ produit_id: Uuid, nom: z.string().min(1).max(160), base64: z.string().min(4).max(B64_MAX), pour_ajout_panier: z.boolean().optional() })
+    .strict(),
+  ajouter_module: z.object({ produit_id: Uuid, titre: z.string().min(1).max(120) }).strict(),
+  ajouter_lecon: z.object({ produit_id: Uuid, module_id: Uuid, titre: z.string().min(1).max(160), resume: z.string().max(1000).optional() }).strict(),
 } as const;
 type ToolName = keyof typeof Schemas;
 
@@ -65,7 +111,53 @@ function jsonSchema(s: z.ZodType): Record<string, unknown> {
   return out;
 }
 
+const W = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+
 const META: Record<ToolName, Omit<ToolDef, "name" | "inputSchema">> = {
+  creer_produit: {
+    title: "Créer un produit",
+    description:
+      "Crée un produit en brouillon : type (fichier à télécharger ou formation en leçons), titre, prix en FCFA et fiche (pour qui, problème, résultat, bonus). La fiche sert à écrire les pages. Le produit n'est pas en vente tant que publier_produit n'est pas appelé.",
+    annotations: { ...W, idempotentHint: false },
+  },
+  modifier_produit: {
+    title: "Modifier un produit",
+    description:
+      "Change le titre, le prix, la fiche, l'ajout au panier (petite offre cochée au paiement), l'offre après achat (avec éventuellement un autre produit du créateur livré automatiquement) et les limites de téléchargement. Ne donne que ce qui change ; null retire une offre.",
+    annotations: { ...W, idempotentHint: true },
+  },
+  publier_produit: {
+    title: "Mettre en vente ou retirer",
+    description: "en_vente true met le produit en vente (il faut au moins une page en test ou gagnante) ; false le repasse en brouillon.",
+    annotations: { ...W, idempotentHint: true },
+  },
+  changer_etat_page: {
+    title: "Mettre une page en test ou en pause",
+    description: `test : la page est montrée à une partie des visiteurs (${MAX_LIVE_PAGES} pages en test au plus). pause : plus personne ne la voit. gagnante : seule cette page est montrée, les autres passent en pause.`,
+    annotations: { ...W, idempotentHint: true },
+  },
+  image_page: {
+    title: "Mettre une image sur une page",
+    description:
+      "Place une image à un emplacement de la page (haut, presentation, questions). Donne soit url (adresse https d'une image), soit base64 (fichier JPEG, PNG, WebP, GIF ou AVIF de 3 Mo au plus) avec son nom. url null retire l'image.",
+    annotations: { ...W, idempotentHint: true },
+  },
+  ajouter_fichier: {
+    title: "Ajouter un fichier vendu",
+    description:
+      "Ajoute un fichier livré à l'acheteur (produit de type fichier), en base64, 3 Mo au plus. pour_ajout_panier true : le fichier est livré seulement avec l'ajout au panier. Les fichiers plus lourds s'envoient depuis le tableau de bord.",
+    annotations: { ...W, idempotentHint: false },
+  },
+  ajouter_module: {
+    title: "Ajouter un module de formation",
+    description: "Ajoute un module à la fin d'une formation.",
+    annotations: { ...W, idempotentHint: false },
+  },
+  ajouter_lecon: {
+    title: "Ajouter une leçon",
+    description: "Ajoute une leçon (titre, résumé) à la fin d'un module. La vidéo de la leçon s'envoie ensuite depuis le tableau de bord.",
+    annotations: { ...W, idempotentHint: false },
+  },
   lister_produits: {
     title: "Lister mes produits",
     description: "Liste les produits du créateur : identifiant, titre, type (fichier ou formation), prix en FCFA, statut, nombre de pages.",
@@ -84,15 +176,15 @@ const META: Record<ToolName, Omit<ToolDef, "name" | "inputSchema">> = {
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   creer_page: {
-    title: "Créer une page (brouillon)",
+    title: "Créer une page (en pause)",
     description:
-      "Crée une nouvelle page de vente pour un produit, en pause : les acheteurs ne la voient pas tant que le créateur ne l'a pas mise en test dans son tableau de bord. Les textes (contenu) sont obligatoires. Le design est facultatif (modèle, thème, couleur). Le champ html est facultatif : s'il est donné, la page s'affiche en code libre dans un cadre isolé, avec le formulaire de paiement Maketia en dessous.",
+      "Crée une nouvelle page de vente pour un produit, en pause : les acheteurs ne la voient pas tant qu'elle n'est pas mise en test (changer_etat_page). Les textes (contenu) sont obligatoires. Le design est facultatif (modèle, thème, couleur). Le champ html est facultatif : s'il est donné, la page s'affiche en code libre dans un cadre isolé, avec le formulaire de paiement Maketia en dessous.",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   modifier_page: {
-    title: "Modifier une page en pause",
+    title: "Modifier une page",
     description:
-      "Modifie une page en pause : textes (contenu complet), design, ou code libre (html ; null pour revenir au modèle). Une page en test ou gagnante ne peut pas être modifiée ici : crée plutôt une nouvelle page.",
+      "Modifie une page : textes (contenu complet), design, ou code libre (html ; null pour revenir au modèle). Si la page est en test ou gagnante, les prochains visiteurs voient tout de suite le changement.",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   statistiques_pages: {
@@ -110,13 +202,16 @@ export const TOOL_DEFS: ToolDef[] = (Object.keys(Schemas) as ToolName[]).map((na
 
 const INSTRUCTIONS = [
   "Serveur MCP de Maketia, la plateforme où le créateur vend ses produits digitaux en Mobile Money.",
-  "Tu agis pour le créateur, sur ses propres produits. Commence par lister_produits, puis lire_produit, puis guide_des_pages.",
-  `Tu peux préparer jusqu'à ${MAX_PAGES} pages par produit ; elles sont créées en pause. Le créateur choisit lui-même lesquelles mettre en test (${MAX_LIVE_PAGES} au maximum).`,
+  "Tu agis pour le créateur, sur ses propres produits. Commence par lister_produits (ou creer_produit), puis lire_produit, puis guide_des_pages.",
+  "Tu peux tout régler pour lui : créer un produit, son prix, sa fiche, ses offres, ses fichiers, ses modules et leçons, ses pages, leurs images, les mettre en test, mettre le produit en vente.",
+  `Jusqu'à ${MAX_PAGES} pages par produit, créées en pause ; ${MAX_LIVE_PAGES} en test au plus. Avant de mettre en vente ou de changer un prix, confirme avec le créateur.`,
+  "Tu n'as accès ni à l'argent (versements, remboursements, commandes), ni aux acheteurs, et tu ne peux rien supprimer.",
   "N'invente ni témoignage, ni nombre de clients, ni résultat chiffré : les pages ne montrent que des faits vrais sur le produit.",
   "Écris en français simple, en tutoyant le lecteur, sauf si le créateur demande autre chose.",
 ].join("\n");
 
 const fmtLabel = (a: Angle) => ANGLES[a]?.label ?? a;
+const etatLabel = (st: string) => (st === "winner" ? "gagnante" : st === "active" ? "en test" : "en pause");
 
 async function ownProduct(creatorId: string, productId: string) {
   const p = await one<{ id: string; title: string; type: "file" | "course"; price_xof: number; status: string; slug: string; brief: unknown }>`
@@ -189,24 +284,47 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
     case "lire_produit": {
       const { produit_id } = parsed.data as z.infer<(typeof Schemas)["lire_produit"]>;
       const p = await ownProduct(creatorId, produit_id);
-      const pages = await q<{ id: string; label: string; angle: Angle; status: string; weight: number; content: unknown; design: unknown; custom_html: string | null; created_by: string }>`
-        select id, label, angle, status, weight, content, design, custom_html, created_by from page_variants where product_id = ${p.id} order by label`;
+      const [pages, extra, files, modules, lessons] = await Promise.all([
+        q<{ id: string; label: string; angle: Angle; status: string; weight: number; content: unknown; design: unknown; custom_html: string | null; created_by: string }>`
+          select id, label, angle, status, weight, content, design, custom_html, created_by from page_variants where product_id = ${p.id} order by label`,
+        one<{ bump_title: string | null; bump_description: string | null; bump_price_xof: number | null; upsell_title: string | null; upsell_description: string | null; upsell_price_xof: number | null; upsell_product_id: string | null; offer_pain: string | null; download_ttl_hours: number; download_max: number }>`
+          select bump_title, bump_description, bump_price_xof, upsell_title, upsell_description, upsell_price_xof, upsell_product_id, offer_pain, download_ttl_hours, download_max
+          from products where id = ${p.id}`,
+        q<{ id: string; filename: string; size_bytes: string | number | null; is_bump: boolean }>`
+          select id, filename, size_bytes, is_bump from product_files where product_id = ${p.id} order by created_at`,
+        q<{ id: string; title: string }>`select id, title from course_modules where product_id = ${p.id} order by position`,
+        q<{ id: string; module_id: string; title: string; video_status: string | null }>`
+          select id, module_id, title, video_status from lessons where product_id = ${p.id} order by position`,
+      ]);
+      const x = extra!;
       return textResult({
         produit: {
           id: p.id,
           titre: p.title,
           type: p.type === "course" ? "formation" : "fichier",
           prix_fcfa: p.price_xof,
-          statut: p.status === "published" ? "en ligne" : "brouillon",
+          statut: p.status === "published" ? "en vente" : "brouillon",
+          lien_public: `${site}/p/${p.slug}`,
           fiche: p.brief,
+          ajout_panier: x.bump_title ? { titre: x.bump_title, description: x.bump_description, prix_fcfa: x.bump_price_xof } : null,
+          offre_apres_achat: x.upsell_title
+            ? { titre: x.upsell_title, description: x.upsell_description, prix_fcfa: x.upsell_price_xof, produit_livre_id: x.upsell_product_id }
+            : null,
+          douleur_restante: x.offer_pain,
+          telechargements: { heures: x.download_ttl_hours, max: x.download_max },
+          fichiers: files.map((f) => ({ id: f.id, nom: f.filename, octets: Number(f.size_bytes ?? 0), pour_ajout_panier: f.is_bump })),
+          modules: modules.map((m) => ({
+            id: m.id,
+            titre: m.title,
+            lecons: lessons.filter((l) => l.module_id === m.id).map((l) => ({ id: l.id, titre: l.title, video: l.video_status ?? "aucune" })),
+          })),
         },
         pages: pages.map((v) => ({
           id: v.id,
           lettre: v.label,
           angle: v.angle,
           angle_nom: fmtLabel(v.angle),
-          etat: v.status === "winner" ? "gagnante" : v.status === "active" ? `en test (${v.weight} %)` : "en pause",
-          modifiable: v.status === "paused",
+          etat: v.status === "active" ? `en test (${v.weight} %)` : etatLabel(v.status),
           creee_par: v.created_by === "ia" ? "ton IA" : "Maketia",
           contenu: v.content,
           design: v.design ? parseDesign(v.design, v.angle) : null,
@@ -252,9 +370,6 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
       const v = await one<{ id: string; label: string; angle: Angle; status: string; content: SalesPageContent; design: unknown; custom_html: string | null }>`
         select id, label, angle, status, content, design, custom_html from page_variants where id = ${a.page_id} and product_id = ${p.id}`;
       if (!v) throw new ToolError("Page introuvable pour ce produit.");
-      if (v.status !== "paused") {
-        throw new ToolError("Cette page est vue par les acheteurs : elle ne peut pas être modifiée ici. Crée une nouvelle page avec creer_page.");
-      }
       if (a.contenu === undefined && a.design === undefined && a.html === undefined) throw new ToolError("Rien à modifier : donne contenu, design ou html.");
       const content = (a.contenu as SalesPageContent | undefined) ?? v.content;
       if (a.contenu) checkContent(content);
@@ -264,8 +379,158 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
       const design = applyDesign(base, a.design, v.angle);
       await q`
         update page_variants set content = ${JSON.stringify(content)}::jsonb, design = ${JSON.stringify(design)}::jsonb, custom_html = ${html}
-        where id = ${v.id} and product_id = ${p.id} and status = 'paused'`;
-      return textResult({ page_id: v.id, lettre: v.label, etat: "en pause", code_libre: !!html, apercu: `${site}/p/${p.slug}?variante=${v.label}` });
+        where id = ${v.id} and product_id = ${p.id}`;
+      return textResult({ page_id: v.id, lettre: v.label, etat: etatLabel(v.status), code_libre: !!html, apercu: `${site}/p/${p.slug}?variante=${v.label}` });
+    }
+
+    case "creer_produit": {
+      const a = parsed.data as z.infer<(typeof Schemas)["creer_produit"]>;
+      const type = a.type === "formation" ? "course" : "file";
+      const brief = { audience: a.fiche.public, problem: a.fiche.probleme, result: a.fiche.resultat, bonus: a.fiche.bonus ?? null };
+      const slug = uniqueSlug(a.titre, crypto.randomUUID().slice(0, 4));
+      const row = await one<{ id: string }>`
+        insert into products (creator_id, type, title, price_xof, slug, brief)
+        values (${creatorId}, ${type}, ${a.titre}, ${a.prix_fcfa}, ${slug}, ${JSON.stringify(brief)}::jsonb)
+        returning id`;
+      if (type === "course") await q`insert into course_modules (product_id, title, position) values (${row!.id}, 'Module 1', 0)`;
+      return textResult({
+        produit_id: row!.id,
+        statut: "brouillon",
+        lien_public: `${site}/p/${slug}`,
+        suite: type === "course" ? "Ajoute les modules et leçons, puis les pages (creer_page)." : "Ajoute le fichier vendu (ajouter_fichier), puis les pages (creer_page).",
+      });
+    }
+
+    case "modifier_produit": {
+      const a = parsed.data as z.infer<(typeof Schemas)["modifier_produit"]>;
+      const p = await ownProduct(creatorId, a.produit_id);
+      if (a.titre !== undefined) await q`update products set title = ${a.titre}, updated_at = now() where id = ${p.id}`;
+      if (a.prix_fcfa !== undefined) await q`update products set price_xof = ${a.prix_fcfa}, updated_at = now() where id = ${p.id}`;
+      if (a.fiche !== undefined) {
+        const brief = { audience: a.fiche.public, problem: a.fiche.probleme, result: a.fiche.resultat, bonus: a.fiche.bonus ?? null };
+        await q`update products set brief = ${JSON.stringify(brief)}::jsonb, updated_at = now() where id = ${p.id}`;
+      }
+      if (a.ajout_panier !== undefined) {
+        const b = a.ajout_panier;
+        await q`update products set bump_title = ${b?.titre ?? null}, bump_description = ${b?.description ?? null}, bump_price_xof = ${b?.prix_fcfa ?? null}, updated_at = now() where id = ${p.id}`;
+      }
+      if (a.offre_apres_achat !== undefined) {
+        const u = a.offre_apres_achat;
+        let delivered: string | null = null;
+        if (u?.produit_livre_id) {
+          const other = await one<{ id: string }>`select id from products where id = ${u.produit_livre_id} and creator_id = ${creatorId} and id <> ${p.id}`;
+          if (!other) throw new ToolError("Le produit livré par l'offre après achat doit être un autre de tes produits.");
+          delivered = other.id;
+        }
+        await q`
+          update products set upsell_title = ${u?.titre ?? null}, upsell_description = ${u?.description ?? null},
+            upsell_price_xof = ${u?.prix_fcfa ?? null}, upsell_product_id = ${u ? delivered : null}, updated_at = now()
+          where id = ${p.id}`;
+      }
+      if (a.douleur_restante !== undefined) await q`update products set offer_pain = ${a.douleur_restante || null}, updated_at = now() where id = ${p.id}`;
+      if (a.telechargements) {
+        await q`update products set download_ttl_hours = ${a.telechargements.heures}, download_max = ${a.telechargements.max}, updated_at = now() where id = ${p.id}`;
+      }
+      return textResult({ produit_id: p.id, modifie: Object.keys(a).filter((k) => k !== "produit_id") });
+    }
+
+    case "publier_produit": {
+      const a = parsed.data as z.infer<(typeof Schemas)["publier_produit"]>;
+      const p = await ownProduct(creatorId, a.produit_id);
+      if (a.en_vente) {
+        const live = await one<{ n: number }>`select count(*)::int as n from page_variants where product_id = ${p.id} and status in ('active', 'winner')`;
+        if (!live?.n) throw new ToolError("Mets au moins une page en test (changer_etat_page) avant de mettre le produit en vente.");
+      }
+      await q`update products set status = ${a.en_vente ? "published" : "draft"}, updated_at = now() where id = ${p.id}`;
+      return textResult({ produit_id: p.id, statut: a.en_vente ? "en vente" : "brouillon", lien_public: `${site}/p/${p.slug}` });
+    }
+
+    case "changer_etat_page": {
+      const a = parsed.data as z.infer<(typeof Schemas)["changer_etat_page"]>;
+      const p = await ownProduct(creatorId, a.produit_id);
+      const v = await one<{ id: string; label: string }>`select id, label from page_variants where id = ${a.page_id} and product_id = ${p.id}`;
+      if (!v) throw new ToolError("Page introuvable pour ce produit.");
+      if (a.etat === "gagnante") {
+        await q`update page_variants set status = 'paused', weight = 0 where product_id = ${p.id} and id <> ${v.id}`;
+        await q`update page_variants set status = 'winner', weight = 100 where id = ${v.id}`;
+      } else if (a.etat === "test") {
+        const live = await one<{ n: number }>`
+          select count(*)::int as n from page_variants where product_id = ${p.id} and status in ('active', 'winner') and id <> ${v.id}`;
+        if ((live?.n ?? 0) >= MAX_LIVE_PAGES) throw new ToolError(`${MAX_LIVE_PAGES} pages en test au maximum : mets-en une en pause d'abord.`);
+        await q`update page_variants set status = 'active', weight = 50 where id = ${v.id}`;
+      } else {
+        await q`update page_variants set status = 'paused', weight = 0 where id = ${v.id}`;
+      }
+      return textResult({ page_id: v.id, lettre: v.label, etat: a.etat === "test" ? "en test" : a.etat === "gagnante" ? "gagnante" : "en pause" });
+    }
+
+    case "image_page": {
+      const a = parsed.data as z.infer<(typeof Schemas)["image_page"]>;
+      const p = await ownProduct(creatorId, a.produit_id);
+      const v = await one<{ id: string; label: string; angle: Angle; design: unknown }>`
+        select id, label, angle, design from page_variants where id = ${a.page_id} and product_id = ${p.id}`;
+      if (!v) throw new ToolError("Page introuvable pour ce produit.");
+      if ((a.url !== undefined) === (a.base64 !== undefined)) throw new ToolError("Donne soit url, soit base64 (pas les deux).");
+      let src: string | null = null;
+      if (a.base64 !== undefined) {
+        const bytes = decodeBase64(a.base64);
+        if (!bytes) throw new ToolError("base64 illisible.");
+        if (bytes.byteLength > MCP_FILE_MAX_BYTES) throw new ToolError("Image trop lourde : 3 Mo au plus.");
+        const img = sniffImage(bytes);
+        if (!img) throw new ToolError("Ce n'est pas une image JPEG, PNG, WebP, GIF ou AVIF.");
+        const base = safeFileName((a.nom ?? "image").replace(/\.[a-z0-9]+$/i, "")).slice(0, 60);
+        const path = `produits/${creatorId}/${p.id}/images/${randomHex()}-${base}.${img.ext}`;
+        await storeBytes(path, bytes, img.type);
+        src = `/api/images?p=${encodeURIComponent(path)}`;
+      } else if (a.url) {
+        src = imageUrl(a.url);
+        if (!src) throw new ToolError("L'adresse de l'image doit commencer par https://.");
+      }
+      const key = a.emplacement === "haut" ? "heroImage" : a.emplacement === "presentation" ? "aboutImage" : "faqImage";
+      const base = v.design ? parseDesign(v.design, v.angle) : designFromTemplate(pickTemplate(v.angle));
+      const design = parseDesign({ ...base, [key]: src }, v.angle);
+      await q`update page_variants set design = ${JSON.stringify(design)}::jsonb where id = ${v.id}`;
+      return textResult({ page_id: v.id, lettre: v.label, emplacement: a.emplacement, image: src ? (src.startsWith("/") ? `${site}${src}` : src) : null });
+    }
+
+    case "ajouter_fichier": {
+      const a = parsed.data as z.infer<(typeof Schemas)["ajouter_fichier"]>;
+      const p = await ownProduct(creatorId, a.produit_id);
+      if (p.type !== "file") throw new ToolError("Ce produit est une formation : ajoute plutôt des modules et des leçons.");
+      const bytes = decodeBase64(a.base64);
+      if (!bytes) throw new ToolError("base64 illisible.");
+      if (bytes.byteLength > MCP_FILE_MAX_BYTES) throw new ToolError("Fichier trop lourd pour passer par l'IA : 3 Mo au plus. Envoie-le depuis le tableau de bord.");
+      const name = safeFileName(a.nom);
+      const path = `produits/${creatorId}/${p.id}/${randomHex()}-${name}`;
+      await storeBytes(path, bytes, "application/octet-stream");
+      const row = await one<{ id: string }>`
+        insert into product_files (product_id, storage_path, filename, size_bytes, is_bump)
+        values (${p.id}, ${path}, ${a.nom.slice(0, 200)}, ${bytes.byteLength}, ${a.pour_ajout_panier ?? false})
+        returning id`;
+      return textResult({ fichier_id: row!.id, nom: a.nom, octets: bytes.byteLength });
+    }
+
+    case "ajouter_module": {
+      const a = parsed.data as z.infer<(typeof Schemas)["ajouter_module"]>;
+      const p = await ownProduct(creatorId, a.produit_id);
+      if (p.type !== "course") throw new ToolError("Seule une formation a des modules.");
+      const row = await one<{ id: string }>`
+        insert into course_modules (product_id, title, position)
+        values (${p.id}, ${a.titre}, (select count(*)::int from course_modules where product_id = ${p.id}))
+        returning id`;
+      return textResult({ module_id: row!.id, titre: a.titre });
+    }
+
+    case "ajouter_lecon": {
+      const a = parsed.data as z.infer<(typeof Schemas)["ajouter_lecon"]>;
+      const p = await ownProduct(creatorId, a.produit_id);
+      const mod = await one<{ id: string }>`select id from course_modules where id = ${a.module_id} and product_id = ${p.id}`;
+      if (!mod) throw new ToolError("Module introuvable pour ce produit.");
+      const row = await one<{ id: string }>`
+        insert into lessons (product_id, module_id, title, summary, position)
+        values (${p.id}, ${mod.id}, ${a.titre}, ${a.resume ?? null}, (select count(*)::int from lessons where module_id = ${mod.id}))
+        returning id`;
+      return textResult({ lecon_id: row!.id, titre: a.titre, suite: "La vidéo de la leçon s'envoie depuis le tableau de bord." });
     }
 
     case "statistiques_pages": {
@@ -338,7 +603,8 @@ function guide(site: string) {
       ],
       affichage: "La page est affichée dans un cadre isolé qui prend toute la largeur ; pense d'abord au téléphone (390 px de large).",
     },
-    limites: `Pages créées en pause, ${MAX_PAGES} pages au plus par produit, ${MAX_LIVE_PAGES} en test au plus. Seul le créateur met une page en test.`,
+    limites: `Pages créées en pause, ${MAX_PAGES} pages au plus par produit, ${MAX_LIVE_PAGES} en test au plus (changer_etat_page).`,
+    images: "image_page : adresse https ou fichier en base64 (3 Mo au plus). En code libre, les images de la page sont dans {{image_haut}}, {{image_presentation}} et {{image_questions}}.",
   };
 }
 

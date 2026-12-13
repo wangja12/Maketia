@@ -13,7 +13,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "Authorization, Content-Type, Mcp-Protocol-Version, Mcp-Session-Id, Accept",
   "Access-Control-Max-Age": "86400",
 };
-const MAX_BODY = 512 * 1024;
+const MAX_BODY = 4_400_000; // fichiers de 3 Mo en base64, sous la limite de 4,5 Mo de Vercel
 
 function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
