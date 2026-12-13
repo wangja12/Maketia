@@ -16,9 +16,19 @@ test("chaque angle a au moins deux modèles, tous avec une section prix", () => 
   assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, TEMPLATES.length);
 });
 
-test("les six angles par défaut ont six thèmes différents", () => {
-  const themes = ANGLE_LIST.map((a) => pickTemplate(a, 0).themeId);
-  assert.equal(new Set(themes).size, 6);
+test("un modèle est une mise en page : six recettes différentes par angle, cinq couleurs sobres seulement", async () => {
+  const { PALETTE_IDS, RECIPE_COUNT } = await import("../src/lib/core/design.ts");
+  assert.equal(RECIPE_COUNT, 6);
+  for (const a of ANGLE_LIST) {
+    const mine = TEMPLATES.filter((t) => t.angle === a);
+    assert.equal(mine.length, 6);
+    assert.equal(new Set(mine.map((t) => JSON.stringify(t.sections))).size, 6, a);
+    assert.equal(mine[0].id, pickTemplate(a).id);
+  }
+  assert.equal(PALETTE_IDS.length, 5);
+  for (const t of TEMPLATES) assert.ok((PALETTE_IDS as readonly string[]).includes(t.themeId));
+  // Les six angles commencent avec des mises en page différentes.
+  assert.equal(new Set(ANGLE_LIST.map((a) => JSON.stringify(pickTemplate(a).sections))).size, 6);
 });
 
 test("parseDesign nettoie un design reçu de l'extérieur", () => {
@@ -42,7 +52,7 @@ test("parseDesign nettoie un design reçu de l'extérieur", () => {
 test("contraste du texte sur la couleur choisie", () => {
   assert.equal(contrastText("#ffffff"), "#111111");
   assert.equal(contrastText("#101010"), "#ffffff");
-  assert.ok(templateById("pain-nuit-a"));
+  assert.ok(templateById("pain-a"));
 });
 
 test("les pages d'exemple de la maquette respectent les règles d'écriture", () => {

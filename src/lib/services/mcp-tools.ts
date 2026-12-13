@@ -18,7 +18,7 @@ import { MCP_FILE_MAX_BYTES, decodeBase64, randomHex, sniffImage } from "../core
 import { siteUrl } from "../env.ts";
 import { ANGLES, ANGLE_LIST, auditContent, validateShape, type Angle, type SalesPageContent } from "../core/salespage.ts";
 import { ContentSchema } from "../core/salespage-schema.ts";
-import { SECTION_LABELS, TEMPLATES, THEMES, designFromTemplate, imageUrl, parseDesign, pickTemplate, type PageDesign } from "../core/design.ts";
+import { PALETTE_IDS, SECTION_LABELS, TEMPLATES, designFromTemplate, themeById, imageUrl, parseDesign, pickTemplate, type PageDesign } from "../core/design.ts";
 import { CODE_MAX_CHARS, checkCode } from "../core/codepage.ts";
 import { ToolError, textResult, type McpServer, type ToolDef, type ToolResult } from "../core/mcp.ts";
 import { productMetrics } from "./metrics.ts";
@@ -35,7 +35,6 @@ const DesignInput = z
   .object({
     templateId: z.string().max(60).optional(),
     themeId: z.string().max(60).optional(),
-    accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
   })
   .strict();
 
@@ -182,7 +181,7 @@ const META: Record<ToolName, Omit<ToolDef, "name" | "inputSchema">> = {
   guide_des_pages: {
     title: "Guide des pages Maketia",
     description:
-      "Règles pour écrire une page : les 6 angles, les modèles et thèmes, la forme des textes, ce qui est interdit, et les règles du code libre (HTML). À lire une fois avant de créer une page.",
+      "Règles pour écrire une page : les 6 angles, les 6 mises en page, les 5 couleurs, la forme des textes, ce qui est interdit, et les règles du code libre (HTML). À lire une fois avant de créer une page.",
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   creer_page: {
@@ -246,13 +245,13 @@ function applyDesign(base: PageDesign, input: z.infer<typeof DesignInput> | unde
   if (input.templateId) {
     const t = TEMPLATES.find((x) => x.id === input.templateId);
     if (!t) throw new ToolError(`Modèle inconnu : ${input.templateId}. Voir guide_des_pages.`);
-    next = { ...designFromTemplate(t), accent: base.accent, heroImage: base.heroImage, aboutImage: base.aboutImage, faqImage: base.faqImage };
+    next = { ...designFromTemplate(t), themeId: base.themeId, accent: base.accent, heroImage: base.heroImage, aboutImage: base.aboutImage, faqImage: base.faqImage };
   }
   if (input.themeId) {
-    if (!THEMES.some((t) => t.id === input.themeId)) throw new ToolError(`Thème inconnu : ${input.themeId}. Voir guide_des_pages.`);
+    if (!(PALETTE_IDS as readonly string[]).includes(input.themeId)) throw new ToolError(`Couleur inconnue : ${input.themeId}. Voir guide_des_pages.`);
     next.themeId = input.themeId;
+    next.accent = null;
   }
-  if (input.accent !== undefined) next.accent = input.accent;
   return parseDesign(next, angle);
 }
 
@@ -588,9 +587,10 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
 function guide(site: string) {
   return {
     angles: ANGLE_LIST.map((a) => ({ angle: a, nom: ANGLES[a].label, emotion: ANGLES[a].emotion, idee: ANGLES[a].brief })),
-    modeles: TEMPLATES.map((t) => ({ templateId: t.id, nom: t.name, angle: t.angle, themeId: t.themeId })),
-    themes: THEMES.map((t) => ({ themeId: t.id, nom: t.name, ambiance: t.mood, sombre: t.dark, couleur: t.accent })),
-    sections_affichees: ["hero", "contents", "faq", "benefits", "price"].map((s) => ({ type: s, nom: SECTION_LABELS[s as keyof typeof SECTION_LABELS] })),
+    modeles: TEMPLATES.map((t) => ({ templateId: t.id, mise_en_page: t.name, angle: t.angle, sections: t.sections.map((x) => `${x.type}:${x.variant}`) })),
+    couleurs: PALETTE_IDS.map((id) => ({ themeId: id, nom: themeById(id).name, couleur: themeById(id).accent })),
+    note_couleurs: "Cinq couleurs sobres seulement : un modèle est une mise en page, pas une couleur.",
+    sections_affichees: ["hero", "problem", "beforeAfter", "contents", "benefits", "objections", "faq", "ctaband", "price"].map((s) => ({ type: s, nom: SECTION_LABELS[s as keyof typeof SECTION_LABELS] })),
     contenu: {
       headline: "Grand titre, 140 caractères au plus.",
       subheadline: "Une à deux phrases sous le titre.",

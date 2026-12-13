@@ -183,6 +183,99 @@
   .pg-sticky { display: none; }
 }
 
+
+/* ---------- Mises en page supplémentaires (recettes B à F) ---------- */
+.pg-narrow { max-width: 760px; }
+.pg-center-col { display: grid; justify-items: center; text-align: center; gap: 16px; }
+.pg-lead { margin: 0; font-size: 1.05rem; line-height: 1.6; color: var(--pg-muted); max-width: 40em; }
+.pg-list-title { margin: 24px 0 12px; font-weight: 700; text-align: center; }
+.pg-li-no { color: var(--pg-muted); }
+
+/* Héros centré : image large sous le bouton */
+.pg-hero-center .pg-center-col { max-width: 860px; }
+.pg-hero-center .pg-hero-cta { justify-items: center; }
+.pg-hero-wide { width: 100%; margin-top: 16px; }
+.pg-hero-wide img { max-height: 420px; }
+/* Héros sur bande de couleur */
+.pg-hero-band { background: var(--pg-accent); color: var(--pg-accent-text); }
+.pg-hero-band .pg-over, .pg-hero-band .pg-h1, .pg-hero-band .pg-hero-price b { color: var(--pg-accent-text); }
+.pg-hero-band .pg-lead, .pg-hero-band .pg-hero-price { color: color-mix(in srgb, var(--pg-accent-text) 80%, transparent); }
+.pg-hero-band .pg-btn { background: var(--pg-accent-text); color: var(--pg-accent); box-shadow: none; }
+.pg-hero-band .pg-btn:hover { background: var(--pg-accent-text); color: var(--pg-accent); }
+.pg-hero-lead { margin-bottom: 8px; }
+
+/* Douleurs */
+.pg-pains { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pg-pains li { display: flex; gap: 12px; align-items: flex-start; padding: 16px; background: var(--pg-surface); border: 1px solid var(--pg-line); border-radius: 6px; line-height: 1.5; }
+
+/* Avant / après */
+.pg-ba-grid { display: grid; gap: 16px; }
+.pg-ba-card { border: 1px solid var(--pg-line); border-radius: 6px; padding: 24px; background: var(--pg-surface); }
+.pg-ba-after { border-color: var(--pg-accent); box-shadow: inset 0 4px 0 var(--pg-accent); }
+.pg-ba-title { margin: 0 0 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: .85rem; color: var(--pg-muted); }
+.pg-ba-after .pg-ba-title { color: var(--pg-ink); }
+.pg-ba-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pg-ba-card li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+
+/* Programme en étapes numérotées */
+.pg-timeline { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 0; }
+.pg-timeline li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--pg-line); line-height: 1.5; }
+.pg-timeline li:last-child { border-bottom: 1px solid var(--pg-line); }
+.pg-step-n { font-weight: 800; color: var(--pg-ink); font-variant-numeric: tabular-nums; }
+
+/* Contenu en cartes */
+.pg-intro { max-width: 680px; margin: 0 auto; }
+.pg-intro p { margin: 0; line-height: 1.6; }
+.pg-about-wide { margin-top: 24px; }
+.pg-cardgrid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pg-cardgrid li { display: flex; gap: 10px; align-items: flex-start; padding: 16px; background: var(--pg-surface); border: 1px solid var(--pg-line); border-radius: 6px; line-height: 1.5; }
+
+/* Gains en liste cochée */
+.pg-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.pg-checklist li { display: flex; gap: 14px; align-items: flex-start; line-height: 1.55; font-size: 1.02rem; }
+.pg-check { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--pg-accent); color: var(--pg-accent-text); margin-top: -1px; }
+.pg-check .pg-ico { width: 13px; height: 13px; }
+
+/* Gains numérotés */
+.pg-numbers { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px; }
+.pg-numbers li { border-top: 2px solid var(--pg-accent); padding-top: 16px; }
+.pg-num { display: block; font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--pg-ink); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.pg-numbers p { margin: 0; line-height: 1.55; }
+
+/* Objections */
+.pg-obj-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.pg-obj-grid li { padding: 20px; border: 1px solid var(--pg-line); border-radius: 6px; background: var(--pg-surface); }
+.pg-obj-grid p { margin: 0; line-height: 1.55; color: var(--pg-muted); }
+.pg-obj-grid .pg-obj-q { margin-bottom: 8px; font-weight: 700; color: var(--pg-text); }
+
+/* Questions en colonnes (toutes ouvertes) */
+.pg-qa-grid { margin: 0; display: grid; gap: 24px; }
+.pg-qa-grid dt { font-weight: 700; margin-bottom: 6px; }
+.pg-qa-grid dd { margin: 0; color: var(--pg-muted); line-height: 1.6; }
+
+/* Bandes de couleur (dernier appel, offre sur bande) */
+.pg-band { background: var(--pg-accent); color: var(--pg-accent-text); }
+.pg-band .pg-over, .pg-band .pg-h2 { color: var(--pg-accent-text); }
+.pg-ctaband .pg-btn { background: var(--pg-accent-text); color: var(--pg-accent); box-shadow: none; }
+.pg-ctaband .pg-h2 { max-width: 22em; }
+.pg-band .pg-offer { color: var(--pg-text); border-top-color: var(--pg-accent-text); }
+
+/* Offre en deux colonnes */
+.pg-split { display: grid; gap: 32px; align-items: start; }
+.pg-split-text .pg-list-title { text-align: left; margin-top: 16px; }
+
+@container (min-width: 760px) {
+  .pg-hero-mirror .pg-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "visual over" "visual title" "visual cta"; }
+  .pg-hero-wide img { max-height: 520px; }
+  .pg-ba-grid { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .pg-cardgrid { grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pg-numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  .pg-obj-grid { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .pg-qa-grid { grid-template-columns: 1fr 1fr; column-gap: 48px; row-gap: 32px; }
+  .pg-split { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 64px; }
+  .pg-offer-split .pg-offer { margin: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) { .pg-btn, .pg-faq-chev { transition: none; } }
 
 /* Mode édition */
@@ -270,3 +363,6 @@
 .image-field-inputs { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .image-field-inputs input[type="url"] { width: 100%; padding: 8px 10px; border: 1px solid var(--field); border-radius: 6px; font: inherit; font-size: .85rem; }
 .image-field-upload { text-align: center; cursor: pointer; font-size: .85rem; padding: 7px 10px; }
+.swatches { display: flex; gap: 10px; margin: 4px 0 6px; }
+.swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #d4d4d0; cursor: pointer; padding: 0; }
+.swatch.on { box-shadow: 0 0 0 2px #00a0ff; }

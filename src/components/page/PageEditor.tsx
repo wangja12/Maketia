@@ -7,6 +7,7 @@ import type { Angle, SalesPageContent } from "@/lib/core/salespage.ts";
 import { ANGLES } from "@/lib/core/salespage.ts";
 import {
   SECTION_LABELS,
+  PALETTE_IDS,
   TEMPLATES,
   designFromTemplate,
   sectionVariants,
@@ -23,6 +24,11 @@ type RewriteResult = { ok: true; text: string } | { ok: false; error: string };
 const VARIANT_LABELS: Record<string, string> = {
   split: "Texte et visuel",
   bold: "Centré",
+  center: "Centré, image dessous",
+  mirror: "Image à gauche",
+  band: "Bande de couleur",
+  timeline: "Étapes numérotées",
+  numbers: "Chiffres",
   cards: "Cartes",
   list: "Liste",
   banner: "Encadré",
@@ -216,24 +222,36 @@ export function PageEditor({
             value={design.templateId}
             onChange={(e) => {
               const t = templateById(e.target.value);
-              if (t) changeDesign({ ...designFromTemplate(t), accent: design.accent, heroImage: design.heroImage, aboutImage: design.aboutImage, faqImage: design.faqImage });
+              if (t) changeDesign({ ...designFromTemplate(t), themeId: design.themeId, accent: design.accent, heroImage: design.heroImage, aboutImage: design.aboutImage, faqImage: design.faqImage });
             }}
           >
-            <optgroup label={`Angle ${ANGLES[angle].label}`}>
-              {groups.mine.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </optgroup>
-            <optgroup label="Autres angles">
-              {groups.others.map((t) => <option key={t.id} value={t.id}>{ANGLES[t.angle].label} · {t.name}</option>)}
-            </optgroup>
+            {groups.mine.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <p className="small muted">Ambiance : {theme.mood}. Changer de modèle garde tes textes.</p>
+          <p className="small muted">Chaque modèle est une mise en page différente. En changer garde tes textes, tes images et ta couleur.</p>
         </div>
 
         <div className="editor-group editor-inline">
           <div>
             <p className="editor-label">Couleur</p>
-            <input type="color" value={design.accent ?? theme.accent} onChange={(e) => changeDesign({ ...design, accent: e.target.value })} />
-            {design.accent && <button type="button" className="link-btn" onClick={() => changeDesign({ ...design, accent: null })}>Couleur du modèle</button>}
+            <div className="swatches" role="radiogroup" aria-label="Couleur de la page">
+              {PALETTE_IDS.map((id) => {
+                const t = themeById(id);
+                const on = design.themeId === id && !design.accent;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    title={t.name}
+                    className={`swatch${on ? " on" : ""}`}
+                    style={{ background: t.accent }}
+                    onClick={() => changeDesign({ ...design, themeId: id, accent: null })}
+                  />
+                );
+              })}
+            </div>
+            <p className="small muted">Cinq teintes sobres seulement, pour inspirer confiance.</p>
           </div>
         </div>
 

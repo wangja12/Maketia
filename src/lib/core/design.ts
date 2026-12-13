@@ -114,52 +114,59 @@ export const THEMES: Theme[] = [
   { id: "foret", name: "Forêt", mood: "confiance calme", dark: false, bg: "#f6f8f5", surface: "#ffffff", text: "#13241a", muted: "#566a5d", border: "#dfe6e0", accent: "#1f6b45", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
   { id: "corail", name: "Brique", mood: "franchise rassurante", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#22140f", muted: "#6c5a53", border: "#ece4e0", accent: "#c23d22", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "color" },
   { id: "orangine", name: "Orange", mood: "chaleur d'ici", dark: false, bg: "#fffaf3", surface: "#ffffff", text: "#23160b", muted: "#6c5747", border: "#efe3d4", accent: "#c2560c", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "color" },
+  // Couleurs proposées aux créateurs (déc. 2026, demande de Wang-Ja) : cinq teintes sobres et haut de gamme,
+  // fond blanc, texte presque noir. Les thèmes plus haut ne servent plus qu'aux pages déjà enregistrées.
+  { id: "prestige-marine", name: "Marine", mood: "confiance", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#121620", muted: "#5a606b", border: "#e4e6ea", accent: "#1d3557", accentText: "#ffffff", headFont: "sans", headUpper: true, radius: 6, pattern: "none", accentWords: "none" },
+  { id: "prestige-foret", name: "Forêt", mood: "sérénité", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#121a16", muted: "#59645e", border: "#e3e7e4", accent: "#1e4d3a", accentText: "#ffffff", headFont: "sans", headUpper: true, radius: 6, pattern: "none", accentWords: "none" },
+  { id: "prestige-bordeaux", name: "Bordeaux", mood: "exigence", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#1a1214", muted: "#655b5d", border: "#ebe5e6", accent: "#7b1e2f", accentText: "#ffffff", headFont: "sans", headUpper: true, radius: 6, pattern: "none", accentWords: "none" },
+  { id: "prestige-graphite", name: "Graphite", mood: "sobriété", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#141414", muted: "#5e5e5b", border: "#e5e5e2", accent: "#1f1f1f", accentText: "#ffffff", headFont: "sans", headUpper: true, radius: 6, pattern: "none", accentWords: "none" },
+  { id: "prestige-bronze", name: "Bronze", mood: "chaleur maîtrisée", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#1c1611", muted: "#665d54", border: "#ebe5de", accent: "#7a4b23", accentText: "#ffffff", headFont: "sans", headUpper: true, radius: 6, pattern: "none", accentWords: "none" },
   { id: "solaire", name: "Solaire", mood: "chaleur d'ici", dark: false, bg: "#fffaf3", surface: "#ffffff", text: "#2b1608", muted: "#6e5240", border: "#efe0cf", accent: "#b4410e", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
 ];
 
-/** Une seule structure pour tous les angles, d'après la page de référence choisie par Wang-Ja :
- *  haut de page, présentation et contenu, questions, gains, offre (sans bandeau de mentions, à sa demande).
- *  L'angle change les textes ; le thème change la couleur. */
-const RECIPE: SectionSpec[] = [
-  { type: "hero", variant: "split" },
-  { type: "contents", variant: "steps" },
-  { type: "faq", variant: "accordion" },
-  { type: "benefits", variant: "grid" },
-  { type: "price", variant: "box" },
+/** Recettes de page : la structure validée par Wang-Ja (sa page de référence) déclinée en vraies mises en page
+ *  différentes. Toutes gardent les mêmes règles : sur-titre de couleur, titres en capitales, images du créateur,
+ *  icônes pleines, pas de badges. L'angle change les textes ; le thème change la couleur ; la recette change la mise en page. */
+const R = (...specs: [SectionType, string][]): SectionSpec[] => specs.map(([type, variant]) => ({ type, variant }));
+const RECIPE_LIST: { key: string; name: string; sections: SectionSpec[] }[] = [
+  // A : la page de référence (texte et image, présentation, questions, gains, offre).
+  { key: "a", name: "Référence", sections: R(["hero", "split"], ["contents", "steps"], ["faq", "accordion"], ["benefits", "grid"], ["price", "box"]) },
+  // B : ouvre sur la douleur, puis le programme pas à pas, les doutes, une offre en deux colonnes.
+  { key: "b", name: "Problème", sections: R(["hero", "band"], ["problem", "cards"], ["contents", "timeline"], ["benefits", "list"], ["objections", "cards"], ["price", "split"], ["faq", "columns"]) },
+  // C : la transformation, avant et après, gains chiffrés, offre sur bande de couleur.
+  { key: "c", name: "Transformation", sections: R(["hero", "center"], ["beforeAfter", "columns"], ["benefits", "numbers"], ["contents", "cards"], ["faq", "accordion"], ["price", "band"]) },
+  // D : montrer le produit, image d'abord, étapes, puis un dernier appel avant l'offre.
+  { key: "d", name: "Démonstration", sections: R(["hero", "mirror"], ["contents", "timeline"], ["benefits", "grid"], ["faq", "columns"], ["ctaband", "photo"], ["price", "box"]) },
+  // E : courte, pour un petit prix : promesse, gains, offre, questions.
+  { key: "e", name: "Courte", sections: R(["hero", "center"], ["benefits", "list"], ["price", "box"], ["faq", "accordion"]) },
+  // F : complète, pour un prix plus élevé : tout ce qui rassure avant de payer.
+  { key: "f", name: "Complète", sections: R(["hero", "split"], ["problem", "cards"], ["beforeAfter", "columns"], ["contents", "cards"], ["benefits", "numbers"], ["objections", "cards"], ["price", "split"], ["faq", "accordion"]) },
 ];
-const RECIPES: Record<Angle, SectionSpec[][]> = {
-  pain: [RECIPE], gain: [RECIPE], demo: [RECIPE], proof: [RECIPE], objection: [RECIPE], local: [RECIPE],
+/** Recette la plus adaptée à chaque angle, mise en premier pour cet angle. */
+const ANGLE_RECIPE: Record<Angle, string> = { pain: "b", gain: "c", demo: "d", proof: "a", objection: "f", local: "e" };
+
+/** Les seules couleurs proposées : peu de choix, toutes sobres, pour inspirer confiance. */
+export const PALETTE_IDS = ["prestige-marine", "prestige-foret", "prestige-bordeaux", "prestige-graphite", "prestige-bronze"] as const;
+/** Couleur de départ selon l'angle (le créateur peut en choisir une autre parmi les cinq). */
+const ANGLE_PALETTE: Record<Angle, string> = {
+  pain: "prestige-bordeaux",
+  gain: "prestige-marine",
+  demo: "prestige-graphite",
+  proof: "prestige-foret",
+  objection: "prestige-marine",
+  local: "prestige-bronze",
 };
 
-/** Thèmes conseillés par angle (l'ordre compte : le premier est le choix par défaut). */
-const ANGLE_THEMES: Record<Angle, string[]> = {
-  pain: ["corail", "nuit", "studio"],
-  gain: ["aurore", "lavande", "aube"],
-  demo: ["atelier", "studio", "encre"],
-  proof: ["foret", "ardoise", "marine"],
-  objection: ["papier", "menthe", "coton"],
-  local: ["orangine", "wax", "sable"],
-};
-
-const RECIPE_NAMES = ["A"];
-
-/** Catalogue des modèles fournis par Maketia : chaque angle × ses thèmes × ses recettes. */
-export const TEMPLATES: Template[] = (Object.keys(RECIPES) as Angle[]).flatMap((angle) =>
-  ANGLE_THEMES[angle].flatMap((themeId) =>
-    // Le premier thème de chaque angle et la recette A (page complète) donnent le modèle par défaut.
-    RECIPE_NAMES.map((_, i) => ({
-      sections: RECIPES[angle][i],
-      i,
-    })).map(({ sections, i }) => ({
-      id: `${angle}-${themeId}-${RECIPE_NAMES[i].toLowerCase()}`,
-      name: `${themeById(themeId).name} · ${RECIPE_NAMES[i]}`,
-      angle,
-      themeId,
-      sections,
-      author: "maketia",
-    })),
-  ),
+/** Catalogue des modèles : un modèle est une mise en page (recette), jamais une simple couleur.
+ *  Pour chaque angle : la recette conseillée d'abord, puis les autres. */
+export const TEMPLATES: Template[] = (Object.keys(ANGLE_RECIPE) as Angle[]).flatMap((angle) =>
+  [...RECIPE_LIST]
+    .sort((x, y) => Number(y.key === ANGLE_RECIPE[angle]) - Number(x.key === ANGLE_RECIPE[angle]))
+    .map((r) => ({ id: `${angle}-${r.key}`, name: r.name, angle, themeId: ANGLE_PALETTE[angle], sections: r.sections, author: "maketia" })),
 );
+
+/** Nombre de mises en page différentes (recettes). */
+export const RECIPE_COUNT = RECIPE_LIST.length;
 
 export function themeById(id: string): Theme {
   return THEMES.find((t) => t.id === id) ?? THEMES[4];
@@ -169,10 +176,9 @@ export function templateById(id: string): Template | undefined {
   return TEMPLATES.find((t) => t.id === id);
 }
 
-/** Choisit un modèle pour un angle ; `salt` fait varier le choix entre plusieurs générations. */
-export function pickTemplate(angle: Angle, salt = 0): Template {
-  const list = TEMPLATES.filter((t) => t.angle === angle);
-  return list[Math.abs(salt) % list.length];
+/** Modèle conseillé pour un angle (sa recette et sa couleur de départ). `salt` est gardé pour compatibilité. */
+export function pickTemplate(angle: Angle, _salt = 0): Template {
+  return TEMPLATES.find((t) => t.id === `${angle}-${ANGLE_RECIPE[angle]}`)!;
 }
 
 export function designFromTemplate(t: Template): PageDesign {
@@ -184,17 +190,17 @@ export function defaultDesign(angle: Angle): PageDesign {
 }
 
 const SECTION_VARIANTS: Record<SectionType, string[]> = {
-  hero: ["split", "bold"],
+  hero: ["split", "center", "mirror", "band"],
   problem: ["cards"],
   promise: ["banner", "quote"],
   beforeAfter: ["columns"],
-  benefits: ["grid"],
-  contents: ["steps"],
+  benefits: ["grid", "list", "numbers"],
+  contents: ["steps", "timeline", "cards"],
   objections: ["cards"],
   bonus: ["card"],
   guarantee: ["seal"],
-  price: ["box", "dark"],
-  faq: ["accordion"],
+  price: ["box", "split", "band"],
+  faq: ["accordion", "columns"],
   facts: ["strip"],
   how: ["line"],
   pay: ["strip"],
@@ -203,7 +209,7 @@ const SECTION_VARIANTS: Record<SectionType, string[]> = {
 
 export const SECTION_LABELS: Record<SectionType, string> = {
   hero: "Haut de page",
-  problem: "Douleurs",
+  problem: "Tu te reconnais ?",
   promise: "Promesse",
   beforeAfter: "Avant / après",
   benefits: "Ce que tu y gagnes",
