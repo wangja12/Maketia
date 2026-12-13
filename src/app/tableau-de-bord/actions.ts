@@ -7,9 +7,11 @@ import { one, q } from "@/lib/db/index.ts";
 import { parsePriceXof, requireText, normalizePhone } from "@/lib/core/validation.ts";
 import { uniqueSlug } from "@/lib/core/slug.ts";
 import { evenWeights } from "@/lib/core/abtest.ts";
-import { auditContent, type Angle, type ProductBrief, type SalesPageContent } from "@/lib/core/salespage.ts";
+import { ANGLE_LIST, auditContent, type SalesPageContent } from "@/lib/core/salespage.ts";
+import { designFromTemplate, pickTemplate } from "@/lib/core/design.ts";
 import { encryptSecret } from "@/lib/core/cryptobox.ts";
 import { generateSalesPage, GenerationError } from "@/lib/services/ai.ts";
+import { loadBrief } from "@/lib/services/brief.ts";
 import { decideProposal } from "@/lib/services/proposals.ts";
 import { connectPayout } from "@/lib/services/payout-setup.ts";
 import { env } from "@/lib/env.ts";
@@ -166,23 +168,10 @@ export async function addLesson(fd: FormData) {
 export async function generateVariants(fd: FormData): Promise<void> {
   const productId = str(fd, "product_id");
   await requireOwnProduct(productId);
-  const angles = (["pain", "gain", "demo"] as Angle[]).filter((a) => fd.get(`angle_${a}`) === "on");
+  const angles = ANGLE_LIST.filter((a) => fd.get(`angle_${a}`) === "on");
   if (angles.length === 0) throw new Error("Choisis au moins un angle.");
-
-  const product = await one<{ title: string; type: "file" | "course"; price_xof: number; brief: Record<string, unknown> }>`
-    select title, type, price_xof, brief from products where id = ${productId}`;
-  if (!product) throw new Error("Produit introuvable.");
-  const [files, lessons] = await Promise.all([
-    q<{ filename: string }>`select filename from product_files where product_id = ${productId} and not is_bump`,
-    q<{ title: string }>`select title from lessons where product_id = ${productId} order by position`,
-  ]);
-  const brief: ProductBrief = {
-    ...(product.brief as { audience: string; problem: string; result: string; bonus: string | null }),
-    title: product.title,
-    type: product.type,
-    priceXof: product.price_xof,
-    outline: [...lessons.map((l) => l.title), ...files.map((f) => f.filename)].slice(0, 30),
-  };
+  if (angles.length > 6) throw new Error("Six pages au maximum.");
+  const brief = await loadBrief(productId);
 
   let pages: SalesPageContent[];
   try {
@@ -197,14 +186,16 @@ export async function generateVariants(fd: FormData): Promise<void> {
   const existing = await q<{ label: string }>`select label from page_variants where product_id = ${productId}`;
   const used = new Set(existing.map((v) => v.label));
   const weights = evenWeights(angles.length);
+  const salt = Math.floor(Math.random() * 1000);
   for (const [i, angle] of angles.entries()) {
+    const design = designFromTemplate(pickTemplate(angle, salt + i));
     let label = String.fromCharCode(65 + i);
     for (let c = 65; used.has(label) && c < 91; c++) label = String.fromCharCode(c);
     used.add(label);
     const status = angles.length === 1 ? "winner" : "active";
     await q`
-      insert into page_variants (product_id, label, angle, content, status, weight)
-      values (${productId}, ${label}, ${angle}, ${JSON.stringify(pages[i])}::jsonb, ${status}, ${weights[i]})`;
+      insert into page_variants (product_id, label, angle, content, design, status, weight)
+      values (${productId}, ${label}, ${angle}, ${JSON.stringify(pages[i])}::jsonb, ${JSON.stringify(design)}::jsonb, ${status}, ${weights[i]})`;
   }
   revalidatePath(productPath(productId));
 }
@@ -218,7 +209,9 @@ export async function updateVariant(fd: FormData) {
     const [question, ...a] = line.split("::");
     return { q: question.trim(), a: a.join("::").trim() };
   }).filter((f) => f.q && f.a);
+  const old = await one<{ content: SalesPageContent }>`select content from page_variants where id = ${id} and product_id = ${productId}`;
   const content: SalesPageContent = {
+    ...(old?.content ?? {}),
     headline: requireText(fd.get("headline"), "Titre", 140),
     subheadline: str(fd, "subheadline"),
     problem: lines("problem"),

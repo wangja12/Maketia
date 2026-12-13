@@ -5,7 +5,10 @@ import { one, q } from "@/lib/db/index.ts";
 import { productMetrics } from "@/lib/services/metrics.ts";
 import { formatXof } from "@/lib/core/money.ts";
 import { pct } from "@/lib/core/analytics.ts";
-import { ANGLES, type Angle, type SalesPageContent } from "@/lib/core/salespage.ts";
+import { ANGLES, ANGLE_LIST, type Angle, type SalesPageContent } from "@/lib/core/salespage.ts";
+import { defaultDesign, parseDesign } from "@/lib/core/design.ts";
+import { PageRenderer } from "@/components/page/PageRenderer.tsx";
+import { OffersPanel } from "./OffersPanel.tsx";
 import { siteUrl } from "@/lib/env.ts";
 import {
   addLesson,
@@ -15,7 +18,6 @@ import {
   setProductStatus,
   setVariantStatus,
   updateProduct,
-  updateVariant,
 } from "../../actions.ts";
 import { FileUploader } from "./FileUploader.tsx";
 import { storageDriver } from "@/lib/storage.ts";
@@ -36,6 +38,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     bump_title: string | null;
     bump_description: string | null;
     bump_price_xof: number | null;
+    upsell_title: string | null;
+    upsell_description: string | null;
+    upsell_price_xof: number | null;
+    offer_pain: string | null;
     coaching_offer_url: string | null;
     autopilot: boolean;
     download_ttl_hours: number;
@@ -50,8 +56,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       select id, title, position from course_modules where product_id = ${id} order by position`,
     q<{ id: string; module_id: string; title: string; position: number; video_status: string }>`
       select id, module_id, title, position, video_status from lessons where product_id = ${id} order by position`,
-    q<{ id: string; label: string; angle: string; status: string; weight: number; content: unknown }>`
-      select id, label, angle, status, weight, content from page_variants where product_id = ${id} order by label`,
+    q<{ id: string; label: string; angle: string; status: string; weight: number; content: unknown; design: unknown }>`
+      select id, label, angle, status, weight, content, design from page_variants where product_id = ${id} order by label`,
     productMetrics(id),
   ]);
   const brief = product.brief as { audience?: string; problem?: string; result?: string; bonus?: string | null };
@@ -85,69 +91,101 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       <section className="card">
         <h2>Pages de vente</h2>
         <p className="small muted">
-          Choisis un à trois angles. Avec plusieurs angles, le trafic est réparti à parts égales et Maketia te propose de couper les perdantes
-          dès que les chiffres sont fiables.
+          Choisis de une à six pages. Chaque angle touche une émotion différente et reçoit son propre modèle visuel. Un seul lien répartit
+          les visiteurs entre les pages, et une personne qui revient retrouve la même.
         </p>
-        <form action={generateVariants} className="row">
+        <form action={generateVariants}>
           <input type="hidden" name="product_id" value={id} />
-          {(Object.keys(ANGLES) as Angle[]).map((a) => (
-            <label key={a} className="row" style={{ fontWeight: 400, margin: 0 }}>
-              <input type="checkbox" name={`angle_${a}`} defaultChecked={a !== "demo"} /> {ANGLES[a].label}
-            </label>
-          ))}
+          <div className="angle-picks">
+            {ANGLE_LIST.map((a) => (
+              <label key={a} className="angle-pick">
+                <input type="checkbox" name={`angle_${a}`} defaultChecked={a === "pain" || a === "gain" || a === "demo"} />
+                <span><b>{ANGLES[a].label}</b><small>{ANGLES[a].emotion}</small></span>
+              </label>
+            ))}
+          </div>
           <button type="submit">{variants.length ? "Régénérer les pages" : "Écrire mes pages avec l'IA"}</button>
         </form>
 
-        {variants.map((v) => {
-          const c = v.content as SalesPageContent;
-          const s = metrics.byVariant.get(v.id);
-          return (
-            <details key={v.id} className="card" open={v.status !== "paused"}>
-              <summary>
-                <b>Variante {v.label}</b> · {ANGLES[v.angle as Angle].label} · <span className="badge">{v.status === "winner" ? "gagnante" : v.status === "active" ? `en test ${v.weight} %` : "en pause"}</span>{" "}
-                <span className="small muted">{s ? `${s.visitors} visiteurs, ${s.paid} ventes, ${pct(s.conversionRate)}` : "pas encore de visites"}</span>
-              </summary>
-              <form action={updateVariant}>
-                <input type="hidden" name="id" value={v.id} />
-                <input type="hidden" name="product_id" value={id} />
-                <label>Titre</label>
-                <input name="headline" defaultValue={c.headline} />
-                <label>Sous-titre</label>
-                <input name="subheadline" defaultValue={c.subheadline} />
-                <label>Problèmes (un par ligne)</label>
-                <textarea name="problem" defaultValue={c.problem.join("\n")} />
-                <label>Promesse</label>
-                <textarea name="promise" defaultValue={c.promise} />
-                <label>Bénéfices (un par ligne)</label>
-                <textarea name="benefits" defaultValue={c.benefits.join("\n")} />
-                <label>Contenu (un élément par ligne)</label>
-                <textarea name="contents" defaultValue={c.contents.join("\n")} />
-                <label>Bonus</label>
-                <input name="bonus" defaultValue={c.bonus ?? ""} />
-                <label>Garantie</label>
-                <input name="guarantee" defaultValue={c.guarantee} />
-                <label>FAQ (une question par ligne, au format « question :: réponse »)</label>
-                <textarea name="faq" defaultValue={c.faq.map((f) => `${f.q} :: ${f.a}`).join("\n")} />
-                <label>Texte du bouton</label>
-                <input name="cta" defaultValue={c.cta} />
-                <div className="row" style={{ marginTop: 12 }}>
-                  <button type="submit">Enregistrer</button>
-                  <a className="button secondary" href={`/p/${product.slug}?variante=${v.label}`} target="_blank" rel="noreferrer">Aperçu</a>
+        {variants.length > 0 && (
+          <div style={{ overflowX: "auto", marginTop: 20 }}>
+            <table className="mq-table">
+              <thead>
+                <tr><th>Page</th><th>État</th><th>Visiteurs</th><th>Ventes</th><th>Conversion</th><th>Revenu</th><th>Revenu par visiteur</th></tr>
+              </thead>
+              <tbody>
+                {variants.map((v) => {
+                  const s = metrics.byVariant.get(v.id);
+                  return (
+                    <tr key={v.id}>
+                      <td>{v.label} · {ANGLES[v.angle as Angle]?.label ?? v.angle}</td>
+                      <td>{v.status === "winner" ? "gagnante" : v.status === "active" ? `en test ${v.weight} %` : "en pause"}</td>
+                      <td>{s?.visitors ?? 0}</td>
+                      <td>{s?.paid ?? 0}</td>
+                      <td>{s ? pct(s.conversionRate) : "—"}</td>
+                      <td>{formatXof(s?.revenue ?? 0)}</td>
+                      <td>{s && s.visitors ? formatXof(Math.round(s.revenue / s.visitors)) : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {variants.length > 0 && (
+          <div className="phone-row" style={{ marginTop: 20 }}>
+            {variants.map((v) => {
+              const angle = v.angle as Angle;
+              const design = v.design ? parseDesign(v.design, angle) : defaultDesign(angle);
+              return (
+                <div className="phone-col" key={v.id} style={{ opacity: v.status === "paused" ? 0.55 : 1 }}>
+                  <div className="phone-cap">
+                    <b>{v.label} · {ANGLES[angle]?.label ?? v.angle}</b>
+                    <span>{v.status === "winner" ? "gagnante" : v.status === "active" ? `en test ${v.weight} %` : "en pause"}</span>
+                  </div>
+                  <div className="phone">
+                    <div className="phone-screen">
+                      <div className="phone-notch"><span /></div>
+                      <PageRenderer content={v.content as SalesPageContent} design={design} product={{ title: product.title, type: product.type, priceXof: product.price_xof }} />
+                    </div>
+                  </div>
+                  <div className="row">
+                    <Link className="button" href={`/tableau-de-bord/produits/${id}/pages/${v.id}`}>Modifier</Link>
+                    <a className="button secondary" href={`/p/${product.slug}?variante=${v.label}`} target="_blank" rel="noreferrer">Voir</a>
+                  </div>
+                  <div className="row">
+                    {(["winner", "active", "paused"] as const).filter((st) => st !== v.status).map((st) => (
+                      <form action={setVariantStatus} key={st}>
+                        <input type="hidden" name="id" value={v.id} />
+                        <input type="hidden" name="product_id" value={id} />
+                        <input type="hidden" name="status" value={st} />
+                        <button type="submit" className="secondary">{st === "winner" ? "Garder seule" : st === "active" ? "Remettre en test" : "Mettre en pause"}</button>
+                      </form>
+                    ))}
+                  </div>
                 </div>
-              </form>
-              <div className="row" style={{ marginTop: 8 }}>
-                {(["winner", "active", "paused"] as const).filter((st) => st !== v.status).map((st) => (
-                  <form action={setVariantStatus} key={st}>
-                    <input type="hidden" name="id" value={v.id} />
-                    <input type="hidden" name="product_id" value={id} />
-                    <input type="hidden" name="status" value={st} />
-                    <button type="submit" className="secondary">{st === "winner" ? "Garder seule" : st === "active" ? "Remettre en test" : "Mettre en pause"}</button>
-                  </form>
-                ))}
-              </div>
-            </details>
-          );
-        })}
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Offres complémentaires</h2>
+        <p className="small muted">
+          L'IA part de ce qui reste difficile pour l'acheteur une fois le produit en main et propose un ajout au paiement et une offre
+          après le paiement. Rien n'est mis en ligne avant que tu valides.
+        </p>
+        <OffersPanel
+          productId={id}
+          productPrice={product.price_xof}
+          current={{
+            remainingPain: product.offer_pain,
+            bump: product.bump_title && product.bump_price_xof != null ? { title: product.bump_title, pitch: product.bump_description ?? "", priceXof: product.bump_price_xof } : null,
+            upsell: product.upsell_title && product.upsell_price_xof != null ? { title: product.upsell_title, pitch: product.upsell_description ?? "", priceXof: product.upsell_price_xof } : null,
+          }}
+        />
       </section>
 
       {product.type === "file" ? (

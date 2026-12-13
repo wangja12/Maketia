@@ -3,14 +3,18 @@ import { PaymentLogos } from "./PaymentLogos.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pickVariant } from "@/lib/core/abtest.ts";
 import { formatXof } from "@/lib/core/money.ts";
-import type { SalesPageContent } from "@/lib/core/salespage.ts";
+import type { Angle, SalesPageContent } from "@/lib/core/salespage.ts";
+import { defaultDesign, parseDesign, type PageDesign } from "@/lib/core/design.ts";
+import { PageRenderer } from "./page/PageRenderer.tsx";
 
 export interface PublicVariant {
   id: string;
   label: string;
   status: "active" | "paused" | "winner";
   weight: number;
+  angle: Angle;
   content: SalesPageContent;
+  design: PageDesign | null;
 }
 
 export interface PublicProduct {
@@ -80,61 +84,26 @@ export function SalesPage({ product, variants, forcedLabel }: { product: PublicP
   if (!vid) return <div className="sales muted">Chargement…</div>;
   if (!variant) return <div className="sales">Cette page n'est pas disponible pour le moment.</div>;
   const c = variant.content;
+  const design = variant.design ? parseDesign(variant.design, variant.angle) : defaultDesign(variant.angle);
 
   function goToForm() {
     if (vid && variant && !preview) send({ productId: product.id, variantId: variant.id, visitorId: vid, source, type: "cta_click" });
-    formRef.current?.scrollIntoView({ behavior: "smooth" });
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   return (
-    <div className="sales">
-      {preview && <p className="notice">Aperçu de la variante {variant.label}. Les visites ne sont pas comptées.</p>}
-      <h1>{c.headline}</h1>
-      <p className="sub">{c.subheadline}</p>
-      <button className="cta" onClick={goToForm}>{c.cta}</button>
-
-      {c.problem.length > 0 && (
-        <>
-          <h2>Tu te reconnais ?</h2>
-          <ul>{c.problem.map((p, i) => <li key={i}>{p}</li>)}</ul>
-        </>
-      )}
-      <p><b>{c.promise}</b></p>
-
-      <h2>Ce que tu y gagnes</h2>
-      <ul>{c.benefits.map((b, i) => <li key={i}>{b}</li>)}</ul>
-
-      {c.contents.length > 0 && (
-        <>
-          <h2>Ce que tu reçois</h2>
-          <ul>{c.contents.map((b, i) => <li key={i}>{b}</li>)}</ul>
-        </>
-      )}
-      {c.bonus && (
-        <div className="card"><b>Bonus :</b> {c.bonus}</div>
-      )}
-      {c.guarantee && <p className="muted">{c.guarantee}</p>}
-
-      <div ref={formRef}>
-        <Checkout product={product} variantId={variant.id} visitorId={vid} source={source} cta={c.cta} initialCode={params?.get("code") ?? ""} disabled={preview} />
-      </div>
-
-      {c.faq.length > 0 && (
-        <>
-          <h2>Questions fréquentes</h2>
-          {c.faq.map((f, i) => (
-            <details key={i}>
-              <summary>{f.q}</summary>
-              <p>{f.a}</p>
-            </details>
-          ))}
-        </>
-      )}
-
-      <div className="sticky">
-        <button className="cta" onClick={goToForm}>{c.cta} · {formatXof(product.priceXof)}</button>
-      </div>
-    </div>
+    <PageRenderer
+      content={c}
+      design={design}
+      product={product}
+      onCta={goToForm}
+      notice={preview ? <p className="notice" style={{ margin: 0, borderRadius: 0 }}>Aperçu de la variante {variant.label}. Les visites ne sont pas comptées.</p> : null}
+      checkout={
+        <div ref={formRef}>
+          <Checkout product={product} variantId={variant.id} visitorId={vid} source={source} cta={c.cta} initialCode={params?.get("code") ?? ""} disabled={preview} />
+        </div>
+      }
+    />
   );
 }
 
@@ -186,9 +155,8 @@ function Checkout(props: {
   }
 
   return (
-    <form onSubmit={submit} className="card">
-      <h2>Obtenir « {product.title} »</h2>
-      <p className="price">{formatXof(total)}</p>
+    <form onSubmit={submit}>
+      {total !== product.priceXof && <p className="small">Total avec l'ajout : <b>{formatXof(total)}</b></p>}
       {props.initialCode && <p className="small">Code {props.initialCode} : la réduction sera appliquée s'il est encore valable.</p>}
       <label htmlFor="name">Ton nom</label>
       <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
@@ -197,14 +165,14 @@ function Checkout(props: {
       <label htmlFor="phone">Ton numéro (facultatif)</label>
       <input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="07 07 00 00 00" />
       {product.bump && (
-        <label className="card" style={{ fontWeight: 400, cursor: "pointer" }}>
+        <label className="pg-bump">
           <input type="checkbox" checked={bump} onChange={(e) => setBump(e.target.checked)} />{" "}
           <b>Oui, j'ajoute « {product.bump.title} » pour {formatXof(product.bump.priceXof)}</b>
           {product.bump.description && <span className="small muted"> {product.bump.description}</span>}
         </label>
       )}
-      <button className="cta" type="submit" disabled={busy || props.disabled}>{busy ? "Redirection vers le paiement…" : props.cta}</button>
-      <p className="small muted">Paiement sécurisé : Wave, Orange Money, MTN, Moov ou carte bancaire.</p>
+      <button className="pg-btn pg-btn-lg" type="submit" disabled={busy || props.disabled}>{busy ? "Redirection vers le paiement…" : props.cta}</button>
+      <p className="small">Paiement sécurisé : Wave, Orange Money, MTN, Moov ou carte bancaire.</p>
       <PaymentLogos />
       {error && <p className="error">{error}</p>}
     </form>

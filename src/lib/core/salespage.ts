@@ -1,19 +1,39 @@
 // Contenu d'une page de vente générée par l'IA, règles de sécurité et consignes d'écriture.
 
-export type Angle = "pain" | "gain" | "demo";
+export type Angle = "pain" | "gain" | "demo" | "proof" | "objection" | "local";
 
-export const ANGLES: Record<Angle, { label: string; brief: string }> = {
+export const ANGLE_LIST: Angle[] = ["pain", "gain", "demo", "proof", "objection", "local"];
+
+export const ANGLES: Record<Angle, { label: string; emotion: string; brief: string }> = {
   pain: {
     label: "Problème",
-    brief: "Ouvre sur la frustration précise du lecteur et montre que le produit la règle vite.",
+    emotion: "frustration puis soulagement",
+    brief: "Ouvre sur la frustration précise du lecteur, avec ses mots à lui, puis montre que le produit la règle vite. Ton direct, phrases courtes, sentiment d'urgence sans exagérer.",
   },
   gain: {
     label: "Transformation",
-    brief: "Ouvre sur la situation future du lecteur une fois le résultat obtenu, de façon concrète et crédible.",
+    emotion: "ambition et fierté",
+    brief: "Ouvre sur la situation future du lecteur une fois le résultat obtenu, de façon concrète et crédible. Fais-lui voir sa journée d'après. Ton chaleureux et inspirant.",
   },
   demo: {
     label: "Démonstration",
-    brief: "Ouvre sur ce que le lecteur va voir et faire concrètement dans le produit, étape par étape.",
+    emotion: "curiosité et clarté",
+    brief: "Ouvre sur ce que le lecteur va voir et faire concrètement dans le produit, étape par étape. Ton calme et précis, comme une visite guidée.",
+  },
+  proof: {
+    label: "Confiance",
+    emotion: "confiance",
+    brief: "Ouvre sur la méthode et le sérieux du produit : comment il est construit, ce qu'il couvre, l'engagement du créateur. N'invente ni témoignage ni chiffre : la confiance vient de la clarté et de la garantie.",
+  },
+  objection: {
+    label: "Objections",
+    emotion: "sécurité",
+    brief: "Ouvre sur le doute principal du lecteur (prix, temps, niveau, peur d'être déçu) et réponds-y franchement. Écris 4 à 6 objections avec leur réponse. Ton rassurant.",
+  },
+  local: {
+    label: "Proximité",
+    emotion: "appartenance",
+    brief: "Parle avec les réalités du lecteur en Afrique de l'Ouest : téléphone, petit budget, Mobile Money, connexion parfois lente, vie de famille et travail. Ton complice et fier, sans cliché.",
   },
 };
 
@@ -28,6 +48,11 @@ export interface SalesPageContent {
   guarantee: string;
   faq: { q: string; a: string }[];
   cta: string;
+  /** Situation avant / après, pour la section du même nom. */
+  before?: string[];
+  after?: string[];
+  /** Doutes du lecteur et réponses franches. */
+  objections?: { q: string; a: string }[];
 }
 
 export interface ProductBrief {
@@ -66,6 +91,9 @@ export function auditContent(c: SalesPageContent): string[] {
     ...c.benefits,
     ...c.contents,
     ...c.faq.flatMap((f) => [f.q, f.a]),
+    ...(c.before ?? []),
+    ...(c.after ?? []),
+    ...(c.objections ?? []).flatMap((f) => [f.q, f.a]),
   ];
   const issues = new Set<string>();
   for (const t of texts) for (const f of FORBIDDEN) if (f.re.test(t)) issues.add(f.why);
@@ -101,11 +129,11 @@ export function userPrompt(brief: ProductBrief, angle: Angle, hookOnly = false):
   ];
   if (brief.bonus) lines.push(`Bonus : ${brief.bonus}`);
   if (brief.outline?.length) lines.push(`Contenu : ${brief.outline.join(" ; ")}`);
-  lines.push(`Angle de la page : ${ANGLES[angle].label}. ${ANGLES[angle].brief}`);
+  lines.push(`Angle de la page : ${ANGLES[angle].label}. Émotion visée : ${ANGLES[angle].emotion}. ${ANGLES[angle].brief}`);
   lines.push(
     hookOnly
       ? "Écris uniquement une nouvelle accroche : un titre (headline) et un sous-titre (subheadline) plus forts que les précédents. Remplis les autres champs avec ceux fournis."
-      : "Écris la page de vente complète : titre, sous-titre, 3 à 5 points de douleur, la promesse, 4 à 6 bénéfices, le contenu, le bonus s'il existe (sinon null), une garantie honnête, 4 à 6 questions de FAQ et le texte du bouton d'achat.",
+      : "Écris la page de vente complète : titre, sous-titre, 3 à 5 points de douleur, la promesse, 4 à 6 bénéfices, le contenu, le bonus s'il existe (sinon null), une garantie honnête, 4 à 6 questions de FAQ, le texte du bouton d'achat, 3 phrases « avant » et 3 phrases « après » (la situation du lecteur avant et après le produit), et 3 à 5 objections avec leur réponse.",
   );
   return lines.join("\n");
 }

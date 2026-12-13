@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import { Outfit } from "next/font/google";
+import { Anton, Outfit, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import "./pages-modeles.css";
 
 const outfit = Outfit({ subsets: ["latin"], display: "swap", variable: "--font-main" });
+const serif = Playfair_Display({ subsets: ["latin"], display: "swap", variable: "--font-serif", weight: ["600", "700", "800"] });
+const impact = Anton({ subsets: ["latin"], display: "swap", variable: "--font-impact", weight: "400" });
 
 export const metadata: Metadata = {
   title: "Maketia",
@@ -11,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={outfit.variable}>
+    <html lang="fr" className={`${outfit.variable} ${serif.variable} ${impact.variable}`}>
       <body>{children}</body>
     </html>
   );

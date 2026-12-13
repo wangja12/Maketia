@@ -1,0 +1,251 @@
+// Format commun des pages de vente : un modèle (template) = un thème visuel + une recette de sections.
+// Le même format sert à l'IA de Maketia, au serveur MCP et à la future place de marché de modèles :
+// un modèle se décrit en JSON, se valide ici, et ne contient jamais de code exécutable.
+
+import type { Angle } from "./salespage.ts";
+
+export type SectionType =
+  | "hero"
+  | "problem"
+  | "promise"
+  | "beforeAfter"
+  | "benefits"
+  | "contents"
+  | "objections"
+  | "bonus"
+  | "guarantee"
+  | "price"
+  | "faq";
+
+export interface SectionSpec {
+  type: SectionType;
+  /** Variante de mise en page de la section, par exemple « bold » ou « split » pour le héros. */
+  variant: string;
+  hidden?: boolean;
+}
+
+export interface Theme {
+  id: string;
+  name: string;
+  /** Émotion visée, en mots simples. */
+  mood: string;
+  dark: boolean;
+  bg: string;
+  surface: string;
+  text: string;
+  muted: string;
+  border: string;
+  accent: string;
+  accentText: string;
+  /** Police des titres : sans (Outfit), serif (Playfair Display) ou impact (Anton). */
+  headFont: "sans" | "serif" | "impact";
+  headUpper: boolean;
+  radius: number;
+  /** Motif de fond du héros. */
+  pattern: "none" | "glow" | "stripes" | "dots" | "wax" | "grid";
+}
+
+export interface Template {
+  id: string;
+  name: string;
+  angle: Angle;
+  themeId: string;
+  sections: SectionSpec[];
+  /** Auteur : « maketia » pour les modèles fournis ; un identifiant de créateur pour la place de marché. */
+  author: string;
+}
+
+/** Ce qui est enregistré avec chaque variante de page. */
+export interface PageDesign {
+  v: 1;
+  templateId: string;
+  themeId: string;
+  /** Couleur principale choisie par le créateur, à la place de celle du thème. */
+  accent?: string | null;
+  /** Image du haut de page (adresse https), facultative. */
+  heroImage?: string | null;
+  sections: SectionSpec[];
+}
+
+export const EMOTIONS: Record<Angle, { emotion: string; promise: string }> = {
+  pain: { emotion: "Frustration, puis soulagement", promise: "Nomme la douleur, montre la sortie." },
+  gain: { emotion: "Ambition et fierté", promise: "Fait voir la vie d'après." },
+  demo: { emotion: "Curiosité et clarté", promise: "Montre le produit de l'intérieur." },
+  proof: { emotion: "Confiance", promise: "Parcours du créateur et engagement clair." },
+  objection: { emotion: "Sécurité", promise: "Lève le doute avant qu'il bloque l'achat." },
+  local: { emotion: "Appartenance", promise: "Parle avec les réalités d'ici." },
+};
+
+export const THEMES: Theme[] = [
+  { id: "nuit", name: "Nuit d'urgence", mood: "tension", dark: true, bg: "#0e0f13", surface: "#181a21", text: "#f4f4f6", muted: "#a3a6b3", border: "#2a2d37", accent: "#ff3b30", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 6, pattern: "glow" },
+  { id: "braise", name: "Braise", mood: "colère froide", dark: true, bg: "#1a0f0a", surface: "#26170f", text: "#fff6ee", muted: "#c9a991", border: "#3b2618", accent: "#ff7a1a", accentText: "#1a0f0a", headFont: "sans", headUpper: false, radius: 10, pattern: "stripes" },
+  { id: "aube", name: "Aube dorée", mood: "ambition", dark: false, bg: "#fffaf0", surface: "#ffffff", text: "#2b1d0e", muted: "#7a6750", border: "#f1e4cc", accent: "#e8a317", accentText: "#2b1d0e", headFont: "serif", headUpper: false, radius: 18, pattern: "glow" },
+  { id: "ciel", name: "Grand ciel", mood: "élan", dark: false, bg: "#f2f7ff", surface: "#ffffff", text: "#0d1b3d", muted: "#5a6785", border: "#dbe6fa", accent: "#2f6bff", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 22, pattern: "dots" },
+  { id: "studio", name: "Studio blanc", mood: "clarté", dark: false, bg: "#ffffff", surface: "#f5f5f4", text: "#111111", muted: "#62625f", border: "#e7e5e4", accent: "#111111", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 12, pattern: "grid" },
+  { id: "atelier", name: "Atelier indigo", mood: "curiosité", dark: false, bg: "#f6f5ff", surface: "#ffffff", text: "#1e1b4b", muted: "#6366a0", border: "#e0ddfb", accent: "#5b4bff", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 16, pattern: "grid" },
+  { id: "papier", name: "Papier crème", mood: "sérieux", dark: false, bg: "#fbf8f1", surface: "#ffffff", text: "#24211c", muted: "#6f685c", border: "#ebe4d6", accent: "#7a1f1f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 4, pattern: "none" },
+  { id: "marine", name: "Marine et or", mood: "confiance", dark: true, bg: "#0b1a2e", surface: "#12263f", text: "#f2f5fa", muted: "#9fb0c8", border: "#1f3a5c", accent: "#d4af37", accentText: "#0b1a2e", headFont: "serif", headUpper: false, radius: 8, pattern: "none" },
+  { id: "menthe", name: "Menthe", mood: "apaisement", dark: false, bg: "#f1fbf6", surface: "#ffffff", text: "#0f2e22", muted: "#4f6f62", border: "#d4efe2", accent: "#10a36b", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 20, pattern: "dots" },
+  { id: "coton", name: "Coton", mood: "douceur", dark: false, bg: "#fff6f8", surface: "#ffffff", text: "#3a1d2a", muted: "#80606d", border: "#f6dde5", accent: "#d63f7a", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 24, pattern: "glow" },
+  { id: "wax", name: "Wax", mood: "fierté d'ici", dark: false, bg: "#fff8ec", surface: "#ffffff", text: "#2a1606", muted: "#7a5a3a", border: "#f0dcbc", accent: "#e4572e", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 10, pattern: "wax" },
+  { id: "savane", name: "Savane", mood: "chaleur", dark: true, bg: "#2b1a0e", surface: "#3a2414", text: "#fff3e3", muted: "#d4b48c", border: "#4d321d", accent: "#f2b134", accentText: "#2b1a0e", headFont: "sans", headUpper: false, radius: 14, pattern: "stripes" },
+];
+
+/** Recettes de sections par angle : deux mises en page différentes pour chacun. */
+const RECIPES: Record<Angle, SectionSpec[][]> = {
+  pain: [
+    [{ type: "hero", variant: "bold" }, { type: "problem", variant: "cards" }, { type: "promise", variant: "banner" }, { type: "benefits", variant: "checks" }, { type: "contents", variant: "list" }, { type: "bonus", variant: "card" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "question" }, { type: "problem", variant: "list" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
+  ],
+  gain: [
+    [{ type: "hero", variant: "split" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "editorial" }, { type: "promise", variant: "quote" }, { type: "benefits", variant: "checks" }, { type: "contents", variant: "list" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
+  ],
+  demo: [
+    [{ type: "hero", variant: "mockup" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "grid" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "split" }, { type: "contents", variant: "list" }, { type: "benefits", variant: "checks" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+  ],
+  proof: [
+    [{ type: "hero", variant: "editorial" }, { type: "promise", variant: "quote" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "checks" }, { type: "guarantee", variant: "big" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "mockup" }, { type: "benefits", variant: "grid" }, { type: "guarantee", variant: "big" }, { type: "contents", variant: "list" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+  ],
+  objection: [
+    [{ type: "hero", variant: "question" }, { type: "objections", variant: "cards" }, { type: "guarantee", variant: "big" }, { type: "benefits", variant: "checks" }, { type: "price", variant: "box" }],
+    [{ type: "hero", variant: "split" }, { type: "objections", variant: "cards" }, { type: "benefits", variant: "grid" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+  ],
+  local: [
+    [{ type: "hero", variant: "banner" }, { type: "problem", variant: "list" }, { type: "benefits", variant: "checks" }, { type: "contents", variant: "list" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
+    [{ type: "hero", variant: "bold" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
+  ],
+};
+
+/** Thèmes conseillés par angle (l'ordre compte : le premier est le choix par défaut). */
+const ANGLE_THEMES: Record<Angle, string[]> = {
+  pain: ["nuit", "braise"],
+  gain: ["aube", "ciel"],
+  demo: ["studio", "atelier"],
+  proof: ["marine", "papier"],
+  objection: ["menthe", "coton"],
+  local: ["wax", "savane"],
+};
+
+const RECIPE_NAMES = ["A", "B"];
+
+/** Catalogue des modèles fournis par Maketia : chaque angle × ses thèmes × ses recettes. */
+export const TEMPLATES: Template[] = (Object.keys(RECIPES) as Angle[]).flatMap((angle) =>
+  ANGLE_THEMES[angle].flatMap((themeId) =>
+    RECIPES[angle].map((sections, i) => ({
+      id: `${angle}-${themeId}-${RECIPE_NAMES[i].toLowerCase()}`,
+      name: `${themeById(themeId).name} · ${RECIPE_NAMES[i]}`,
+      angle,
+      themeId,
+      sections,
+      author: "maketia",
+    })),
+  ),
+);
+
+export function themeById(id: string): Theme {
+  return THEMES.find((t) => t.id === id) ?? THEMES[4];
+}
+
+export function templateById(id: string): Template | undefined {
+  return TEMPLATES.find((t) => t.id === id);
+}
+
+/** Choisit un modèle pour un angle ; `salt` fait varier le choix entre plusieurs générations. */
+export function pickTemplate(angle: Angle, salt = 0): Template {
+  const list = TEMPLATES.filter((t) => t.angle === angle);
+  return list[Math.abs(salt) % list.length];
+}
+
+export function designFromTemplate(t: Template): PageDesign {
+  return { v: 1, templateId: t.id, themeId: t.themeId, accent: null, sections: t.sections.map((s) => ({ ...s })) };
+}
+
+export function defaultDesign(angle: Angle): PageDesign {
+  return designFromTemplate(pickTemplate(angle));
+}
+
+const SECTION_VARIANTS: Record<SectionType, string[]> = {
+  hero: ["bold", "split", "mockup", "editorial", "question", "banner"],
+  problem: ["cards", "list"],
+  promise: ["banner", "quote"],
+  beforeAfter: ["columns"],
+  benefits: ["checks", "grid"],
+  contents: ["list", "steps"],
+  objections: ["cards"],
+  bonus: ["card"],
+  guarantee: ["seal", "big"],
+  price: ["box"],
+  faq: ["accordion"],
+};
+
+export const SECTION_LABELS: Record<SectionType, string> = {
+  hero: "Haut de page",
+  problem: "Douleurs",
+  promise: "Promesse",
+  beforeAfter: "Avant / après",
+  benefits: "Bénéfices",
+  contents: "Contenu",
+  objections: "Objections",
+  bonus: "Bonus",
+  guarantee: "Garantie",
+  price: "Prix et paiement",
+  faq: "Questions",
+};
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+/** Vérifie et nettoie un design reçu (éditeur, MCP, modèle importé) : tout ce qui n'est pas reconnu est remplacé. */
+export function parseDesign(input: unknown, fallbackAngle: Angle = "pain"): PageDesign {
+  const d = (input ?? {}) as Partial<PageDesign>;
+  const base = defaultDesign(fallbackAngle);
+  const themeId = typeof d.themeId === "string" && THEMES.some((t) => t.id === d.themeId) ? d.themeId : base.themeId;
+  const templateId = typeof d.templateId === "string" && d.templateId.length <= 80 ? d.templateId : base.templateId;
+  const accent = typeof d.accent === "string" && HEX.test(d.accent) ? d.accent : null;
+  const heroImage = typeof d.heroImage === "string" && /^https:\/\/[^\s"'<>()]{4,500}$/.test(d.heroImage) ? d.heroImage : null;
+  const seen = new Set<SectionType>();
+  const sections: SectionSpec[] = [];
+  for (const s of Array.isArray(d.sections) ? d.sections.slice(0, 20) : []) {
+    const type = s?.type as SectionType;
+    if (!type || !(type in SECTION_VARIANTS) || seen.has(type)) continue;
+    seen.add(type);
+    const variant = SECTION_VARIANTS[type].includes(s.variant) ? s.variant : SECTION_VARIANTS[type][0];
+    sections.push({ type, variant, hidden: !!s.hidden });
+  }
+  if (!seen.has("price")) sections.push({ type: "price", variant: "box" });
+  return { v: 1, templateId, themeId, accent, heroImage, sections: sections.length > 1 ? sections : base.sections };
+}
+
+export function sectionVariants(type: SectionType): string[] {
+  return SECTION_VARIANTS[type];
+}
+
+/** Variables CSS du thème, avec la couleur choisie par le créateur si elle existe. */
+export function themeVars(design: PageDesign): Record<string, string> {
+  const t = themeById(design.themeId);
+  const accent = design.accent ?? t.accent;
+  const fonts = { sans: "var(--font-main), system-ui, sans-serif", serif: "var(--font-serif), Georgia, serif", impact: "var(--font-impact), Impact, sans-serif" };
+  return {
+    "--pg-bg": t.bg,
+    "--pg-surface": t.surface,
+    "--pg-text": t.text,
+    "--pg-muted": t.muted,
+    "--pg-border": t.border,
+    "--pg-accent": accent,
+    "--pg-accent-text": design.accent ? contrastText(accent) : t.accentText,
+    "--pg-radius": `${t.radius}px`,
+    "--pg-head": fonts[t.headFont],
+    "--pg-head-transform": t.headUpper ? "uppercase" : "none",
+    "--pg-head-weight": t.headFont === "impact" ? "400" : "700",
+  };
+}
+
+/** Blanc ou noir selon la couleur de fond, pour garder le texte lisible. */
+export function contrastText(hex: string): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return lum > 0.6 ? "#111111" : "#ffffff";
+}

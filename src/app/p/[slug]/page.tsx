@@ -19,8 +19,8 @@ async function load(slug: string) {
     select id, creator_id, title, type, price_xof, status, bump_title, bump_description, bump_price_xof
     from products where slug = ${slug}`;
   if (!product) return null;
-  const variants = await q<{ id: string; label: string; status: string; weight: number; content: unknown }>`
-    select id, label, status, weight, content from page_variants where product_id = ${product.id} order by label`;
+  const variants = await q<{ id: string; label: string; status: string; weight: number; angle: string; content: unknown; design: unknown }>`
+    select id, label, status, weight, angle, content, design from page_variants where product_id = ${product.id} order by label`;
   return { product, variants };
 }
 
@@ -53,7 +53,15 @@ export default async function PublicProductPage({
 
   const variants: PublicVariant[] = data.variants
     .filter((v) => forcedLabel ? v.label === forcedLabel : v.status !== "paused")
-    .map((v) => ({ id: v.id, label: v.label, status: v.status as PublicVariant["status"], weight: v.weight, content: v.content as PublicVariant["content"] }));
+    .map((v) => ({
+      id: v.id,
+      label: v.label,
+      status: v.status as PublicVariant["status"],
+      weight: v.weight,
+      angle: v.angle as PublicVariant["angle"],
+      content: v.content as PublicVariant["content"],
+      design: (v.design as PublicVariant["design"]) ?? null,
+    }));
 
   const publicProduct: PublicProduct = {
     id: product.id,

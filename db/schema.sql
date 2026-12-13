@@ -114,7 +114,7 @@ create table if not exists page_variants (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references products(id) on delete cascade,
   label text not null,
-  angle text not null check (angle in ('pain','gain','demo')),
+  angle text not null check (angle in ('pain','gain','demo','proof','objection','local')),
   content jsonb not null,
   status text not null default 'active' check (status in ('active','paused','winner')),
   weight integer not null default 50 check (weight between 0 and 100),
@@ -261,4 +261,19 @@ alter table orders add column if not exists payment_provider text not null defau
 alter table orders add column if not exists provider_ref text
 ;
 create index if not exists orders_provider_ref_idx on orders (provider_ref)
+;
+-- Pages par modèle : six angles, design de chaque page (modèle, thème, sections), offres proposées par l'IA ------
+alter table page_variants drop constraint if exists page_variants_angle_check
+;
+alter table page_variants add constraint page_variants_angle_check check (angle in ('pain','gain','demo','proof','objection','local'))
+;
+alter table page_variants add column if not exists design jsonb
+;
+alter table products add column if not exists upsell_title text
+;
+alter table products add column if not exists upsell_description text
+;
+alter table products add column if not exists upsell_price_xof integer
+;
+alter table products add column if not exists offer_pain text
 ;
