@@ -348,3 +348,14 @@ mark.todo { background: #fff4c2; color: #6b4e00; padding: 1px 6px; border-radius
   .merci-files li { flex-direction: column; align-items: stretch; }
   .merci-btn { width: 100%; }
 }
+
+/* Espace acheteur */
+.buyer h1 { margin-bottom: 8px; }
+.buyer-login { max-width: 420px; }
+.buyer-list { list-style: none; padding: 0; margin: 16px 0; }
+.buyer-list li { margin: 12px 0; padding: 16px; }
+.buyer-item { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; }
+@media (max-width: 520px) {
+  .buyer-item { flex-direction: column; align-items: stretch; }
+}

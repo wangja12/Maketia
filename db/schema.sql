@@ -322,3 +322,16 @@ alter table page_variants add column if not exists custom_html text
 ;
 alter table page_variants add column if not exists created_by text not null default 'maketia'
 ;
+-- Espace acheteur : codes à usage unique envoyés à l'adresse utilisée lors de l'achat -----------------------
+create table if not exists buyer_codes (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  code_hash text not null,
+  attempts integer not null default 0,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists buyer_codes_email_idx on buyer_codes (email, created_at)
+;

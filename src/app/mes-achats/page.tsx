@@ -1,36 +1,76 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth/index.ts";
 import { q } from "@/lib/db/index.ts";
+import { formatXof } from "@/lib/core/money.ts";
+import { FaDownload, FaPlay } from "react-icons/fa6";
+import { BuyerLogin } from "./BuyerLogin.tsx";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Mes achats", robots: { index: false, follow: false } };
 
+const day = (v: unknown) => new Date(String(v instanceof Date ? v.toISOString() : v)).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
+/** Espace acheteur : tous les achats payés avec l'adresse vérifiée, chez tous les créateurs Maketia. */
 export default async function MyPurchases() {
   const user = await currentUser();
-  if (!user) return redirect("/connexion?next=/mes-achats");
+  if (!user) {
+    return (
+      <main className="container narrow buyer">
+        <h1>Mes achats</h1>
+        <p>Retrouve tous tes produits et tes paiements. Entre l'e-mail ou le numéro utilisé à l'achat : on t'envoie un code.</p>
+        <BuyerLogin />
+      </main>
+    );
+  }
   const email = user.email.toLowerCase();
-  // L'e-mail vient de la session vérifiée : on ne montre que les accès liés à cette adresse.
-  const grants = await q<{ id: string; product_id: string; title: string; type: string; reference: string }>`
-    select g.id, g.product_id, p.title, p.type, o.reference
-    from access_grants g
-    join products p on p.id = g.product_id
-    join orders o on o.id = g.order_id
-    where lower(g.buyer_email) = ${email} and not g.revoked
-    order by g.created_at desc`;
+  // L'e-mail vient de la session vérifiée : on ne montre que les achats faits avec cette adresse.
+  const orders = await q<{
+    reference: string;
+    amount_xof: number;
+    paid_at: unknown;
+    created_at: unknown;
+    kind: string;
+    product_id: string;
+    title: string;
+    type: "file" | "course";
+    has_access: boolean;
+  }>`
+    select o.reference, o.amount_xof, o.paid_at, o.created_at, o.kind, o.product_id, p.title, p.type,
+           exists (select 1 from access_grants g where g.order_id = o.id and not g.revoked) as has_access
+    from orders o join products p on p.id = o.product_id
+    where lower(o.buyer_email) = ${email} and o.status = 'paid'
+    order by coalesce(o.paid_at, o.created_at) desc
+    limit 200`;
+  const total = orders.reduce((s, o) => s + o.amount_xof, 0);
 
   return (
-    <main className="container narrow">
+    <main className="container narrow buyer">
       <h1>Mes achats</h1>
-      {grants.length === 0 ? (
-        <p>Aucun achat trouvé pour {email}. Vérifie que tu es connecté avec l'adresse utilisée au moment de l'achat.</p>
-      ) : (
-        <ul>
-          {grants.map((g) => (
-            <li key={g.id}>
-              <b>{g.title}</b>{" "}
-              {g.type === "course" && <Link href={`/formation/${g.product_id}`}>Ouvrir la formation</Link>}
-              {" · "}
-              <Link href={`/merci/${g.reference}`}>Fichiers et reçu</Link>
+      <p className="muted">
+        {orders.length === 0
+          ? `Aucun achat payé avec ${email}.`
+          : `${orders.length} achat${orders.length > 1 ? "s" : ""} avec ${email} · ${formatXof(total)} au total.`}
+      </p>
+      {orders.length > 0 && (
+        <ul className="buyer-list">
+          {orders.map((o) => (
+            <li key={o.reference} className="card">
+              <div className="buyer-item">
+                <div>
+                  <b>{o.title}</b>
+                  <p className="small muted" style={{ margin: "4px 0 0" }}>
+                    {o.type === "course" ? "Formation" : "Fichier"} · {formatXof(o.amount_xof)} · payé le {day(o.paid_at ?? o.created_at)}
+                  </p>
+                  <p className="small muted" style={{ margin: 0 }}>Reçu {o.reference}</p>
+                </div>
+                {o.has_access && (
+                  o.type === "course" ? (
+                    <Link className="button merci-btn" href={`/formation/${o.product_id}`}><FaPlay aria-hidden /> Ouvrir</Link>
+                  ) : (
+                    <Link className="button merci-btn" href={`/merci/${o.reference}`}><FaDownload aria-hidden /> Télécharger</Link>
+                  )
+                )}
+              </div>
             </li>
           ))}
         </ul>

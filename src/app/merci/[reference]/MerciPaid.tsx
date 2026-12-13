@@ -70,6 +70,9 @@ export function MerciPaid(props: {
         </div>
       )}
       {upsell && <UpsellOffer reference={reference} offer={upsell} />}
+      <p className="small muted">
+        Tous tes achats restent dans <Link href="/mes-achats">Mes achats</Link> : il suffit de ton e-mail ou de ton numéro.
+      </p>
       {props.parentReference && (
         <p><Link href={`/merci/${props.parentReference}`}>Revenir à mon premier achat</Link></p>
       )}
