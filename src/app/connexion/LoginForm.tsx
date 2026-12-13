@@ -24,10 +24,9 @@ export function LoginForm({ next, initialEmail = "" }: { next: string; initialEm
   }
   return (
     <form onSubmit={submit}>
-      <label htmlFor="email">Ton adresse e-mail</label>
-      <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="toi@exemple.com" />
-      <p className="small muted">Tu recevras un lien de connexion. Pas de mot de passe à retenir.</p>
-      <button type="submit" style={{ width: "100%" }} disabled={state === "sending"}>{state === "sending" ? "Envoi…" : "Recevoir mon lien"}</button>
+      <label htmlFor="email">Adresse e-mail</label>
+      <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="" />
+      <button type="submit" disabled={state === "sending"}>{state === "sending" ? "Envoi…" : "Continuer"}</button>
       {state === "error" && <p className="error">{error}</p>}
     </form>
   );

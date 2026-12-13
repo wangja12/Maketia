@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter.tsx";
+import { SiteHeader } from "@/components/landing/SiteHeader.tsx";
 
 export const metadata = { title: "Conditions d'utilisation · Maketia" };
 
 export default function Conditions() {
   return (
     <>
+      <SiteHeader />
       <main className="container narrow">
         <p><Link href="/">← Maketia</Link></p>
         <h1>Conditions d'utilisation</h1>

@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth/index.ts";
-import { LogoMark } from "@/components/landing/Art.tsx";
+import { Logo } from "@/components/landing/Art.tsx";
 import { AppNav } from "./AppNav.tsx";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -11,7 +10,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <>
       <nav className="appbar">
-        <Link className="brand" href="/tableau-de-bord"><LogoMark size={30} /> Maketia</Link>
+        <Logo href="/tableau-de-bord" size={30} />
         <AppNav />
         <span className="who">
           <span className="muted small hide-sm">{user.email}</span>
@@ -21,7 +20,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </form>
         </span>
       </nav>
-      <main className="container">{children}</main>
+      <div className="app-main"><main className="container">{children}</main></div>
     </>
   );
 }

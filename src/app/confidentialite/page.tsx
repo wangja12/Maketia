@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter.tsx";
+import { SiteHeader } from "@/components/landing/SiteHeader.tsx";
 
 export const metadata = { title: "Confidentialité · Maketia" };
 
 export default function Privacy() {
   return (
     <>
+      <SiteHeader />
       <main className="container narrow">
         <p><Link href="/">← Maketia</Link></p>
         <h1>Politique de confidentialité</h1>
