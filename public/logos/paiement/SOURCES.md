@@ -8,5 +8,5 @@ Marques déposées de leurs propriétaires, utilisées seulement pour indiquer l
 | mtn.svg | MTN | site officiel du groupe MTN (mtn.com), logo de l'en-tête |
 | visa.svg | Visa | Wikimedia Commons, « File:Visa 2021.svg » |
 | mastercard.svg | Mastercard | Wikimedia Commons, « File:Mastercard 2019 logo.svg » |
-
-Manquent encore : Wave et Moov Money (leurs sites officiels ne proposent qu'une image PNG).
+| wave.png | Wave | fourni par Wang-Ja, recadré et réduit à 96 px de haut |
+| moov-africa.png | Moov Africa | fourni par Wang-Ja, recadré et réduit à 96 px de haut |

@@ -58,10 +58,10 @@ export function SlideSalesPage() {
 
 export function SlidePayment() {
   const rows: { n: string; src?: string; w: number; bg?: string }[] = [
-    { n: "Wave", w: 0 },
+    { n: "Wave", src: "/logos/paiement/wave.png", w: 30 },
     { n: "Orange Money", src: "/logos/paiement/orange-money.svg", w: 90 },
     { n: "MTN MoMo", src: "/logos/paiement/mtn.svg", w: 44, bg: "#ffcb05" },
-    { n: "Moov Money", w: 0 },
+    { n: "Moov Money", src: "/logos/paiement/moov-africa.png", w: 50 },
     { n: "Carte bancaire", src: "/logos/paiement/visa.svg", w: 46 },
   ];
   return (
@@ -80,9 +80,9 @@ export function SlidePayment() {
         <g key={r.n}>
           <rect x="400" y={84 + i * 62} width="340" height="50" rx="8" fill="#fff" stroke={i === 0 ? B : L} strokeWidth={i === 0 ? 2 : 1} />
           {r.src && r.bg && <rect x="414" y={93 + i * 62} width={r.w + 16} height="32" rx="5" fill={r.bg} />}
-          {r.src && <image href={r.src} x={r.bg ? 422 : 418} y={98 + i * 62} width={r.w} height="22" preserveAspectRatio="xMinYMid meet" />}
+          {r.src && <image href={r.src} x={r.bg ? 422 : 418} y={r.src.endsWith(".png") ? 94 + i * 62 : 98 + i * 62} width={r.w} height={r.src.endsWith(".png") ? 30 : 22} preserveAspectRatio="xMinYMid meet" />}
           {r.n === "Carte bancaire" && <image href="/logos/paiement/mastercard.svg" x="470" y={98 + i * 62} width="36" height="22" preserveAspectRatio="xMinYMid meet" />}
-          <text x={r.src ? (r.n === "Carte bancaire" ? 520 : r.bg ? 476 : 522) : 418} y={114 + i * 62} fontSize="15" fill={T} fontWeight={r.src ? 400 : 600}>{r.src && r.n !== "Carte bancaire" && r.n !== "MTN MoMo" ? "" : r.n}</text>
+          <text x={r.n === "Carte bancaire" ? 520 : r.bg ? 476 : 418 + r.w + 12} y={114 + i * 62} fontSize="15" fill={T}>{r.n === "Orange Money" ? "" : r.n}</text>
           {i === 0 && <circle cx="712" cy={109 + i * 62} r="8" fill={B} />}
         </g>
       ))}
