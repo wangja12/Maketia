@@ -24,7 +24,14 @@ export default async function Apercu({
   const ex = EXEMPLES.find((e) => e.angle === angle);
   if (!ex) return notFound();
   const t = (sp.modele && templateById(sp.modele)) || pickTemplate(angle as Angle, 0);
-  const design = { ...designFromTemplate(t), heroImage: sp.photo === "1" ? photoExemple(angle as Angle) : null };
+  // ?photo=1 : images d'exemple (photos libres) à la place de celles que le créateur mettra.
+  const ph = sp.photo === "1";
+  const design = {
+    ...designFromTemplate(t),
+    heroImage: ph ? photoExemple(angle as Angle) : null,
+    aboutImage: ph ? photoExemple(angle === "gain" ? "demo" : "gain") : null,
+    faqImage: ph ? photoExemple(angle === "local" ? "proof" : "local") : null,
+  };
   const n = Number(sp.w);
   const w = n > 0 ? Math.min(1600, Math.max(320, n)) : null;
   const page = <PageRenderer content={ex.content} design={design} product={EXEMPLE_PRODUIT} />;

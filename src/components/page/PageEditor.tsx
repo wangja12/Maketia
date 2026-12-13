@@ -89,6 +89,7 @@ export function PageEditor({
   onRewrite,
   demo = false,
   draftKey,
+  uploadImage,
 }: {
   product: RenderProduct;
   angle: Angle;
@@ -99,6 +100,8 @@ export function PageEditor({
   demo?: boolean;
   /** Clé du brouillon gardé automatiquement sur l'appareil (par exemple l'identifiant de la page). */
   draftKey?: string;
+  /** Envoie une image et renvoie son adresse ; absent en démo (lien https seulement). */
+  uploadImage?: (file: File) => Promise<string>;
 }) {
   const [content, setContent] = useState<SalesPageContent>(() => ({
     ...initialContent,
@@ -213,7 +216,7 @@ export function PageEditor({
             value={design.templateId}
             onChange={(e) => {
               const t = templateById(e.target.value);
-              if (t) changeDesign({ ...designFromTemplate(t), accent: design.accent, heroImage: design.heroImage });
+              if (t) changeDesign({ ...designFromTemplate(t), accent: design.accent, heroImage: design.heroImage, aboutImage: design.aboutImage, faqImage: design.faqImage });
             }}
           >
             <optgroup label={`Angle ${ANGLES[angle].label}`}>
@@ -232,15 +235,14 @@ export function PageEditor({
             <input type="color" value={design.accent ?? theme.accent} onChange={(e) => changeDesign({ ...design, accent: e.target.value })} />
             {design.accent && <button type="button" className="link-btn" onClick={() => changeDesign({ ...design, accent: null })}>Couleur du modèle</button>}
           </div>
-          <div style={{ flex: 1 }}>
-            <p className="editor-label">Ta photo ou une image (lien https)</p>
-            <input
-              type="url"
-              placeholder="https://…"
-              value={design.heroImage ?? ""}
-              onChange={(e) => changeDesign({ ...design, heroImage: e.target.value.trim() || null })}
-            />
-          </div>
+        </div>
+
+        <div className="editor-group">
+          <p className="editor-label">Images de la page</p>
+          <p className="small muted">Photo, couverture, capture d'écran, maquette : mets l'image de ton produit, quel qu'il soit. Sans image, l'emplacement disparaît de la page.</p>
+          <ImageField label="Haut de page" value={design.heroImage ?? null} upload={uploadImage} onChange={(v) => changeDesign({ ...design, heroImage: v })} />
+          <ImageField label="Présentation" value={design.aboutImage ?? null} upload={uploadImage} onChange={(v) => changeDesign({ ...design, aboutImage: v })} />
+          <ImageField label="Questions (sur ordinateur)" value={design.faqImage ?? null} upload={uploadImage} onChange={(v) => changeDesign({ ...design, faqImage: v })} />
         </div>
 
         <div className="editor-group">
@@ -337,6 +339,52 @@ export function PageEditor({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+
+/** Choix d'une image : envoi depuis l'appareil (si possible) ou lien https, avec aperçu et retrait. */
+function ImageField({ label, value, onChange, upload }: { label: string; value: string | null; onChange: (v: string | null) => void; upload?: (file: File) => Promise<string> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !upload) return;
+    if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(file.type)) return setError("Choisis une image jpg, png, webp, gif ou avif.");
+    if (file.size > 8 * 1024 * 1024) return setError("Image trop lourde : 8 Mo au maximum.");
+    setBusy(true);
+    setError("");
+    try {
+      onChange(await upload(file));
+    } catch (err) {
+      setError(`Échec de l'envoi : ${err instanceof Error ? err.message : "erreur inconnue"}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="editor-field image-field">
+      <p className="editor-field-head"><label>{label}</label>{value && <button type="button" className="link-btn" onClick={() => onChange(null)}>Retirer</button>}</p>
+      <div className="image-field-row">
+        {value ? <img src={value} alt="" className="image-field-thumb" /> : <span className="image-field-thumb image-field-empty">Aucune</span>}
+        <div className="image-field-inputs">
+          {upload && (
+            <label className="button secondary image-field-upload">
+              {busy ? "Envoi…" : "Envoyer une image"}
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={pick} disabled={busy} hidden />
+            </label>
+          )}
+          <input
+            type="url"
+            placeholder="ou colle un lien https://…"
+            value={value && value.startsWith("https://") ? value : ""}
+            onChange={(e) => onChange(e.target.value.trim() || null)}
+          />
+        </div>
+      </div>
+      {error && <p className="small error">{error}</p>}
     </div>
   );
 }

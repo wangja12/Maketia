@@ -5,7 +5,7 @@
 import { createContext, createElement, useContext, type CSSProperties, type ReactNode } from "react";
 import { formatXof } from "@/lib/core/money.ts";
 import type { SalesPageContent } from "@/lib/core/salespage.ts";
-import { CaretDown, Check, CheckCircle, Clock, PlayCircle, ShoppingCartSimple, TrendUp } from "@phosphor-icons/react";
+import { CaretDown, Check, CheckCircle, Clock, ImageSquare, ShoppingCartSimple, TrendUp } from "@phosphor-icons/react";
 import { themeById, themeVars, type PageDesign, type SectionSpec, type SectionType } from "@/lib/core/design.ts";
 
 export interface RenderProduct {
@@ -88,7 +88,7 @@ export function PageRenderer({
     if (onCta) onCta();
     else if (typeof document !== "undefined") document.getElementById("pg-commande")?.scrollIntoView({ behavior: "smooth" });
   };
-  const ctx: Ctx = { c: content, product, design, cta, checkout };
+  const ctx: Ctx = { c: content, product, design, cta, checkout, edit: !!edit };
   const has = (t: SectionType) => visible.some((s) => s.type === t);
 
   const page = (
@@ -133,6 +133,7 @@ interface Ctx {
   design: PageDesign;
   cta: () => void;
   checkout?: ReactNode;
+  edit?: boolean;
 }
 
 function nbsp(s: string): string {
@@ -180,17 +181,11 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
   switch (s.type) {
     case "hero":
       return (
-        <header className="pg-sec pg-tint pg-hero">
+        <header className={`pg-sec pg-tint pg-hero${design.heroImage || x.edit ? "" : " pg-hero-noimg"}`}>
           <div className="pg-wrap pg-hero-grid">
             <p className="pg-over pg-hero-over">{product.title}</p>
             <Headline value={c.headline} />
-            <div className="pg-hero-visual">
-              {design.heroImage ? (
-                <img className="pg-hero-img" src={design.heroImage} alt={product.title} decoding="async" />
-              ) : (
-                <Mockup product={product} pose="hero" />
-              )}
-            </div>
+            <ProductImage src={design.heroImage} alt={product.title} slot="hero" className="pg-hero-visual" />
             <div className="pg-hero-cta">
               <BuyButton c={c} cta={x.cta} />
               <p className="pg-hero-price"><b>{nbsp(formatXof(product.priceXof))}</b></p>
@@ -204,13 +199,13 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
         <section className="pg-sec pg-about" id="pg-contenu">
           <div className="pg-wrap">
             <Head over={product.title} title={`C'est quoi, ${product.title} ?`} />
-            <div className="pg-two">
+            <div className={`pg-two${design.aboutImage || x.edit ? "" : " pg-two-solo"}`}>
               <div className="pg-two-text">
                 <T as="h3" className="pg-h3" path="promise" value={c.promise} />
                 <T as="p" path="subheadline" value={c.subheadline} />
                 {c.contents.length > 0 && (
                   <>
-                    <p className="pg-about-list-title">{course ? "Au programme :" : "Dans le guide :"}</p>
+                    <p className="pg-about-list-title">{course ? "Au programme :" : "Ce que tu reçois :"}</p>
                     <ul className="pg-about-list">
                       {c.contents.map((b, i) => (
                         <li key={i}><T path={`contents.${i}`} value={b} /></li>
@@ -219,9 +214,7 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
                   </>
                 )}
               </div>
-              <div className="pg-two-visual">
-                <Mockup product={product} pose="side" />
-              </div>
+              <ProductImage src={design.aboutImage} alt={product.title} slot="about" className="pg-two-visual" />
             </div>
           </div>
         </section>
@@ -233,7 +226,7 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
         <section className="pg-sec pg-tint pg-faq" id="pg-questions">
           <div className="pg-wrap">
             <Head over={product.title} title="Tes questions" />
-            <div className="pg-two">
+            <div className={`pg-two${design.faqImage || x.edit ? "" : " pg-two-solo"}`}>
               <div className="pg-faq-list">
                 {c.faq.map((f, i) => (
                   <details key={i} className="pg-faq-item" open={i === 0}>
@@ -245,9 +238,7 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
                   </details>
                 ))}
               </div>
-              <div className="pg-two-visual">
-                <Mockup product={product} pose="pack" />
-              </div>
+              <ProductImage src={design.faqImage} alt={product.title} slot="faq" className="pg-two-visual" />
             </div>
           </div>
         </section>
@@ -289,7 +280,7 @@ function Offer({ x }: { x: Ctx }) {
   const { c, product, cta, checkout } = x;
   const course = product.type === "course";
   const items = [
-    course ? `La formation complète, ${c.contents.length} leçons` : `Le guide complet, ${c.contents.length} parties`,
+    course ? `La formation complète, ${c.contents.length} leçons` : `Tout le contenu, ${c.contents.length} parties`,
     ...(c.bonus ? [`En bonus : ${lowerFirst(c.bonus)}`] : []),
   ];
   return (
@@ -339,52 +330,31 @@ function Headline({ value }: { value: string }) {
   return <T as="h1" className="pg-h1" path="headline" value={value} />;
 }
 
-/** Maquette du produit dessinée en CSS, sans fond (comme un produit détouré) :
- *  livre en relief pour un guide, écran pour une formation. Trois poses selon l'endroit de la page. */
-export function Mockup({ product, pose }: { product: RenderProduct; pose: "hero" | "side" | "pack" }) {
-  if (product.type === "course") {
+/** Image choisie par le créateur (photo, couverture, capture, maquette : n'importe quel produit).
+ *  Elle garde ses proportions, sans déformation ni recadrage. Sans image, rien n'est affiché sur la page publique ;
+ *  dans l'éditeur, un emplacement vide neutre montre où elle ira. */
+function ProductImage({ src, alt, slot, className }: { src?: string | null; alt: string; slot: "hero" | "about" | "faq"; className: string }) {
+  const ed = useContext(EditCtx);
+  if (src) {
     return (
-      <div className={`pg-mock pg-mock-${pose}`} role="img" aria-label={`Aperçu de la formation « ${product.title} »`}>
-        <div className="pg-laptop">
-          <div className="pg-laptop-screen">
-            <PlayCircle {...ICO} className="pg-laptop-play" weight="fill" />
-            <span className="pg-laptop-title">{product.title}</span>
-            <span className="pg-laptop-bar"><span /></span>
-          </div>
-          <div className="pg-laptop-base" />
-        </div>
-        {pose === "pack" && (
-          <div className="pg-phone-mock">
-            <PlayCircle {...ICO} className="pg-ico" weight="fill" />
-          </div>
-        )}
+      <div className={`${className} pg-img pg-img-${slot}`}>
+        <img src={src} alt={alt} decoding="async" loading={slot === "hero" ? "eager" : "lazy"} />
       </div>
     );
   }
+  if (!ed) return null;
   return (
-    <div className={`pg-mock pg-mock-${pose}`} role="img" aria-label={`Couverture du guide « ${product.title} »`}>
-      {pose === "pack" && <Book title={product.title} back />}
-      <Book title={product.title} />
-    </div>
-  );
-}
-
-function Book({ title, back }: { title: string; back?: boolean }) {
-  return (
-    <div className={`pg-book${back ? " pg-book-back" : ""}`}>
-      <div className="pg-book-spine" />
-      <div className="pg-book-face">
-        <span className="pg-book-title">{title}</span>
-        <span className="pg-book-rule" />
-        <span className="pg-book-foot">Guide pratique</span>
+    <div className={`${className} pg-img pg-img-${slot}`}>
+      <div className="pg-img-empty">
+        <ImageSquare {...ICO} className="pg-ico" weight="regular" />
+        <span>Ton image ici</span>
       </div>
-      <div className="pg-book-pages" />
     </div>
   );
 }
 
-/** Ancien nom gardé pour les imports existants. */
-export const Cover = ({ product }: { product: RenderProduct }) => <Mockup product={product} pose="side" />;
+/** Ancien nom gardé pour les imports existants : plus de visuel dessiné, l'image vient du créateur. */
+export const Cover = (_: { product: RenderProduct }) => null;
 
 export function setContentPath(c: SalesPageContent, path: string, value: string): SalesPageContent {
   const next = structuredClone(c) as unknown as Record<string, unknown>;

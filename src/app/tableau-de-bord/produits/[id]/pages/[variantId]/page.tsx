@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth/index.ts";
+import { storageDriver } from "@/lib/storage.ts";
 import { one } from "@/lib/db/index.ts";
 import { ANGLES, type Angle, type SalesPageContent } from "@/lib/core/salespage.ts";
 import { defaultDesign, parseDesign } from "@/lib/core/design.ts";
@@ -27,6 +28,8 @@ export default async function EditPagePage({ params }: { params: Promise<{ id: s
       <EditorClient
         productId={id}
         variantId={variantId}
+        userId={user.id}
+        driver={storageDriver()}
         product={{ title: row.title, type: row.type, priceXof: row.price_xof }}
         angle={row.angle}
         content={row.content}

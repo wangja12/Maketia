@@ -97,3 +97,13 @@ test("splitAccent ne met jamais une ponctuation seule en valeur", async () => {
   const [, c] = splitAccent("Marre de perdre des heures sur un tableau Excel ?");
   assert.equal(c, "tableau Excel ?");
 });
+
+test("images de page : https ou image envoyée sur Maketia, rien d'autre", async () => {
+  const { imageUrl } = await import("../src/lib/core/design.ts");
+  assert.equal(imageUrl("https://exemple.com/a.jpg"), "https://exemple.com/a.jpg");
+  const ok = `/api/images?p=${encodeURIComponent("produits/u1/p1/images/abc-photo.png")}`;
+  assert.equal(imageUrl(ok), ok);
+  assert.equal(imageUrl(`/api/images?p=${encodeURIComponent("produits/u1/p1/fichier-vendu.pdf")}`), null);
+  assert.equal(imageUrl("javascript:alert(1)"), null);
+  assert.equal(imageUrl("http://exemple.com/a.jpg"), null);
+});

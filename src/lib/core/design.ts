@@ -72,8 +72,11 @@ export interface PageDesign {
   themeId: string;
   /** Couleur principale choisie par le créateur, à la place de celle du thème. */
   accent?: string | null;
-  /** Image du haut de page (adresse https), facultative. */
+  /** Images choisies par le créateur (adresse https ou image envoyée sur Maketia), facultatives :
+   *  haut de page, présentation, questions. Sans image, l'emplacement est simplement absent de la page. */
   heroImage?: string | null;
+  aboutImage?: string | null;
+  faqImage?: string | null;
   sections: SectionSpec[];
 }
 
@@ -225,7 +228,9 @@ export function parseDesign(input: unknown, fallbackAngle: Angle = "pain"): Page
   const themeId = typeof d.themeId === "string" && THEMES.some((t) => t.id === d.themeId) ? d.themeId : base.themeId;
   const templateId = typeof d.templateId === "string" && d.templateId.length <= 80 ? d.templateId : base.templateId;
   const accent = typeof d.accent === "string" && HEX.test(d.accent) ? d.accent : null;
-  const heroImage = typeof d.heroImage === "string" && /^https:\/\/[^\s"'<>()]{4,500}$/.test(d.heroImage) ? d.heroImage : null;
+  const heroImage = imageUrl(d.heroImage);
+  const aboutImage = imageUrl(d.aboutImage);
+  const faqImage = imageUrl(d.faqImage);
   const seen = new Set<SectionType>();
   const sections: SectionSpec[] = [];
   for (const s of Array.isArray(d.sections) ? d.sections.slice(0, 20) : []) {
@@ -236,7 +241,17 @@ export function parseDesign(input: unknown, fallbackAngle: Angle = "pain"): Page
     sections.push({ type, variant, hidden: !!s.hidden });
   }
   if (!seen.has("price")) sections.push({ type: "price", variant: "box" });
-  return { v: 1, templateId, themeId, accent, heroImage, sections: sections.length > 1 ? sections : base.sections };
+  return { v: 1, templateId, themeId, accent, heroImage, aboutImage, faqImage, sections: sections.length > 1 ? sections : base.sections };
+}
+
+/** Adresse d'image acceptée : https, ou image envoyée sur Maketia (servie par /api/images). */
+export const PAGE_IMAGE_PATH = /^produits\/[\w-]+\/[\w-]+\/images\/[\w.\-]+\.(jpe?g|png|webp|gif|avif)$/i;
+export function imageUrl(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  if (/^https:\/\/[^\s"'<>()]{4,500}$/.test(v)) return v;
+  const m = v.match(/^\/api\/images\?p=([^\s"'<>()&]{5,300})$/);
+  if (m && PAGE_IMAGE_PATH.test(decodeURIComponent(m[1]))) return v;
+  return null;
 }
 
 export function sectionVariants(type: SectionType): string[] {
