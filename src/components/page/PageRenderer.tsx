@@ -5,7 +5,7 @@
 import { createContext, createElement, useContext, type CSSProperties, type ReactNode } from "react";
 import { formatXof } from "@/lib/core/money.ts";
 import type { SalesPageContent } from "@/lib/core/salespage.ts";
-import { CaretDown, Check, CheckCircle, Clock, DeviceMobile, EnvelopeSimple, LockSimple, PlayCircle, ShieldCheck, ShoppingCartSimple, TrendUp } from "@phosphor-icons/react";
+import { CaretDown, Check, CheckCircle, Clock, PlayCircle, ShoppingCartSimple, TrendUp } from "@phosphor-icons/react";
 import { themeById, themeVars, type PageDesign, type SectionSpec, type SectionType } from "@/lib/core/design.ts";
 
 export interface RenderProduct {
@@ -62,7 +62,7 @@ function T({ path, value, as = "span", className }: { path: string; value: strin
    Sur téléphone, tout s'empile : titre, image, bouton.
    ------------------------------------------------------------------ */
 
-const SHOWN: ReadonlySet<SectionType> = new Set(["hero", "facts", "contents", "faq", "benefits", "price"]);
+const SHOWN: ReadonlySet<SectionType> = new Set(["hero", "contents", "faq", "benefits", "price"]);
 
 export function PageRenderer({
   content,
@@ -110,13 +110,12 @@ export function PageRenderer({
         </Section>
       ))}
       <footer className="pg-foot">
-        <div className="pg-wrap">© {new Date().getFullYear()} {product.title} · Paiement sécurisé par Maketia</div>
+        <div className="pg-wrap">© {new Date().getFullYear()} {product.title}</div>
       </footer>
       <div className="pg-sticky">
         <div className="pg-sticky-in">
           <span className="pg-sticky-price">
             <b>{nbsp(formatXof(product.priceXof))}</b>
-            <small>Paiement unique</small>
           </span>
           <button type="button" className="pg-btn" onClick={cta}>
             {content.cta}
@@ -194,32 +193,11 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
             </div>
             <div className="pg-hero-cta">
               <BuyButton c={c} cta={x.cta} />
-              <p className="pg-hero-price"><b>{nbsp(formatXof(product.priceXof))}</b> en une seule fois</p>
+              <p className="pg-hero-price"><b>{nbsp(formatXof(product.priceXof))}</b></p>
             </div>
           </div>
         </header>
       );
-
-    case "facts": {
-      const days = c.guarantee.match(/(\d{1,3})\s*jours?/i)?.[1];
-      const items = [
-        { Ico: LockSimple, t: "Paiement 100 % sécurisé" },
-        { Ico: EnvelopeSimple, t: course ? "Accès envoyé par e-mail" : "Lien envoyé par e-mail" },
-        days ? { Ico: ShieldCheck, t: `Remboursé sous ${days} jours` } : { Ico: DeviceMobile, t: "Lisible sur téléphone" },
-      ];
-      return (
-        <section className="pg-sec pg-trust" aria-label="Nos engagements">
-          <div className="pg-wrap pg-trust-row">
-            {items.map(({ Ico, t }, i) => (
-              <div key={i} className="pg-trust-item">
-                <Ico {...ICO} className="pg-trust-ico" weight="light" />
-                <span>{t}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      );
-    }
 
     case "contents":
       return (
@@ -310,16 +288,14 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
 function Offer({ x }: { x: Ctx }) {
   const { c, product, cta, checkout } = x;
   const course = product.type === "course";
-  const days = c.guarantee.match(/(\d{1,3})\s*jours?/i)?.[1];
   const items = [
     course ? `La formation complète, ${c.contents.length} leçons` : `Le guide complet, ${c.contents.length} parties`,
     ...(c.bonus ? [`En bonus : ${lowerFirst(c.bonus)}`] : []),
-    course ? "Ton accès envoyé par e-mail après le paiement" : "Ton lien de téléchargement envoyé par e-mail",
   ];
   return (
     <section className="pg-sec pg-offer-sec" id="pg-commande">
       <div className="pg-wrap">
-        <Head over="Paiement unique" title={`Obtiens ${product.title}`} />
+        <Head over={product.title} title={`Obtiens ${product.title}`} />
         <div className="pg-offer">
           <p className="pg-offer-price">{nbsp(formatXof(product.priceXof))}</p>
           <ul className="pg-offer-list">
@@ -328,8 +304,7 @@ function Offer({ x }: { x: Ctx }) {
             ))}
           </ul>
           <div className="pg-price-box">{checkout ?? <BuyButton c={c} cta={cta} />}</div>
-          <PayLogos />
-          {days && <p className="pg-offer-guarantee"><ShieldCheck {...ICO} className="pg-ico" weight="regular" />Satisfait ou remboursé pendant {days} jours</p>}
+          {!checkout && <PayLogos />}
         </div>
       </div>
     </section>

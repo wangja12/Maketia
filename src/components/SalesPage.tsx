@@ -184,7 +184,6 @@ function Checkout(props: {
       )}
       {product.bump && <OrderRecap price={product.priceXof} bump={bump ? product.bump : null} />}
       <button className="pg-btn pg-btn-lg" type="submit" disabled={busy || props.disabled}>{busy ? "Redirection vers le paiement…" : props.cta}</button>
-      <p className="small">Paiement sécurisé : Wave, Orange Money, MTN, Moov ou carte bancaire.</p>
       <PaymentLogos />
       {error && <p className="error" role="alert">{error}</p>}
     </form>

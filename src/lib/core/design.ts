@@ -115,11 +115,10 @@ export const THEMES: Theme[] = [
 ];
 
 /** Une seule structure pour tous les angles, d'après la page de référence choisie par Wang-Ja :
- *  haut de page, bandeau d'engagements, présentation et contenu, questions, gains, offre.
+ *  haut de page, présentation et contenu, questions, gains, offre (sans bandeau de mentions, à sa demande).
  *  L'angle change les textes ; le thème change la couleur. */
 const RECIPE: SectionSpec[] = [
   { type: "hero", variant: "split" },
-  { type: "facts", variant: "strip" },
   { type: "contents", variant: "steps" },
   { type: "faq", variant: "accordion" },
   { type: "benefits", variant: "grid" },
