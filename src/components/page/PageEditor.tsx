@@ -21,24 +21,26 @@ type Result = { ok: true } | { ok: false; error: string };
 type RewriteResult = { ok: true; text: string } | { ok: false; error: string };
 
 const VARIANT_LABELS: Record<string, string> = {
-  bold: "Gros titre",
-  split: "Texte + visuel",
-  mockup: "Visuel au centre",
-  editorial: "Éditorial",
-  question: "Question",
-  banner: "Bandeau couleur",
+  split: "Texte et visuel",
+  bold: "Centré",
   cards: "Cartes",
   list: "Liste",
+  banner: "Encadré",
   quote: "Citation",
   columns: "Colonnes",
   checks: "Coches",
   grid: "Grille",
   steps: "Étapes",
-  card: "Encadré",
-  seal: "Sceau",
-  big: "Grand format",
-  box: "Encadré",
+  seal: "Encadré",
+  big: "Encadré",
+  box: "Clair",
+  dark: "Sombre",
   accordion: "Accordéon",
+  card: "Encadré",
+  bento: "Bande",
+  strip: "Bande",
+  line: "Étapes",
+  photo: "Bandeau",
 };
 
 function getPath(c: SalesPageContent, path: string): string {
@@ -324,9 +326,8 @@ export function PageEditor({
             <button type="button" className={desktop ? "on" : ""} onClick={() => setDesktop(true)}>Ordinateur</button>
           </div>
         </div>
-        <div className={desktop ? "desk" : "phone"}>
-          <div className={desktop ? "desk-screen" : "phone-screen"}>
-            {!desktop && <div className="phone-notch"><span /></div>}
+        <div className={desktop ? "preview-desk" : "preview-phone"}>
+          <div className="preview-scroll">
             <PageRenderer
               content={content}
               design={design}

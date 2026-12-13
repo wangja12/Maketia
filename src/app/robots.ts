@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: "/",
         // Espaces privés et adresses techniques : rien à indexer.
-        disallow: ["/tableau-de-bord", "/mes-achats", "/formation", "/merci", "/api", "/auth", "/maquette"],
+        disallow: ["/tableau-de-bord", "/mes-achats", "/formation", "/merci", "/api", "/auth"],
       },
     ],
     sitemap: `${base}/sitemap.xml`,

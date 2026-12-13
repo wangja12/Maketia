@@ -1,0 +1,35 @@
+// Aperçu interne d'un modèle de page de vente, pour tester le rendu sur téléphone et sur ordinateur.
+// N'existe que sur les déploiements de prévisualisation et en local : en production, la page renvoie 404.
+
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PageRenderer } from "@/components/page/PageRenderer.tsx";
+import { designFromTemplate, pickTemplate, templateById } from "@/lib/core/design.ts";
+import { ANGLE_LIST, type Angle } from "@/lib/core/salespage.ts";
+import { EXEMPLES, EXEMPLE_PRODUIT, photoExemple } from "@/lib/demo/exemples.ts";
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+export default async function Apercu({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ angle: string }>;
+  searchParams: Promise<{ modele?: string; w?: string; photo?: string }>;
+}) {
+  if (process.env.VERCEL_ENV === "production") notFound();
+  const { angle } = await params;
+  const sp = await searchParams;
+  if (!(ANGLE_LIST as string[]).includes(angle)) notFound();
+  const ex = EXEMPLES.find((e) => e.angle === angle);
+  if (!ex) return notFound();
+  const t = (sp.modele && templateById(sp.modele)) || pickTemplate(angle as Angle, 0);
+  const design = { ...designFromTemplate(t), heroImage: sp.photo === "1" ? photoExemple(angle as Angle) : null };
+  const w = Math.min(1600, Math.max(320, Number(sp.w) || 0)) || null;
+  const page = <PageRenderer content={ex.content} design={design} product={EXEMPLE_PRODUIT} />;
+  return w ? (
+    <div id="apercu" style={{ width: w, margin: "0 auto" }}>{page}</div>
+  ) : (
+    <div id="apercu">{page}</div>
+  );
+}

@@ -24,6 +24,13 @@ const WHY = [
     title: "Ton espace membre prêt en une soirée",
     text: "Range tes vidéos en modules. Tes élèves suivent leur progression sur téléphone, et leur adresse s'affiche sur la vidéo pour décourager le partage.",
   },
+  {
+    icon: "layers",
+    who: "Pages de vente",
+    role: "Jusqu'à 6 versions par produit",
+    title: "Plusieurs versions de ta page, la meilleure gagne",
+    text: "Maketia écrit ta page sous plusieurs angles : le problème, le résultat, la démonstration. Tes visiteurs sont répartis entre les versions, et tu vois laquelle vend le plus.",
+  },
 ];
 
 function Capture({ label }: { label: string }) {

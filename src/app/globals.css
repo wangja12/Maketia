@@ -121,7 +121,7 @@ nav.top .brand { font-weight: 700; }
 .showcase-labels button.on { background: #fff; color: var(--text); border-color: var(--field); }
 
 .why { padding: 110px 24px 90px; }
-.why .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 460px)); justify-content: center; gap: 20px; }
+.why .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 400px)); justify-content: center; gap: 20px; }
 .why .card2 { border: 1px solid var(--border); border-radius: 16px; padding: 40px; background: #fff; }
 .why .who { display: flex; align-items: center; gap: 43px; margin-bottom: 22px; }
 .why .avatar-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #e8f6ff; color: var(--accent); flex: none; }
@@ -318,7 +318,6 @@ mark.todo { background: #fff4c2; color: #6b4e00; padding: 1px 6px; border-radius
   /* Bouton d'action toujours accessible, au-dessus du pied de page. */
   .mobile-cta { display: block; position: sticky; bottom: 0; z-index: 40; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, .94); backdrop-filter: blur(8px); border-top: 1px solid var(--border); }
   .mobile-cta .button { display: block; width: 100%; padding: 14px; font-size: 17px; font-weight: 600; }
-  .phone { width: min(360px, calc(100vw - 28px)); height: 640px; }
   .editor-panel { position: static; max-height: none; }
   .editor-blocks li { flex-wrap: wrap; }
   .editor-block-name { flex-basis: 100%; }

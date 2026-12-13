@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TEMPLATES, THEMES, parseDesign, pickTemplate, defaultDesign, contrastText, templateById } from "../src/lib/core/design.ts";
 import { ANGLE_LIST, auditContent } from "../src/lib/core/salespage.ts";
-import { EXEMPLES } from "../src/app/maquette/exemples.ts";
+import { EXEMPLES } from "../src/lib/demo/exemples.ts";
 
 test("chaque angle a au moins deux modèles, tous avec une section prix", () => {
   for (const a of ANGLE_LIST) {

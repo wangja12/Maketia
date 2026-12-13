@@ -164,6 +164,7 @@ const ICONS: Record<string, React.ReactNode> = {
   check: <><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.7 2.5L16 9.5" /></>,
   book: <><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z" /><path d="M4 21V5" /></>,
   play: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9l5 3-5 3z" /></>,
+  layers: <><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 13l9 5 9-5" /></>,
 };
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   return (
