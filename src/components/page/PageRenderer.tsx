@@ -5,7 +5,8 @@
 import { createContext, createElement, useContext, type CSSProperties, type ReactNode } from "react";
 import { formatXof } from "@/lib/core/money.ts";
 import type { SalesPageContent } from "@/lib/core/salespage.ts";
-import { CaretDown, Check, CheckCircle, Clock, ImageSquare, ShoppingCartSimple, TrendUp } from "@phosphor-icons/react";
+// Icônes Font Awesome 6 Free, style plein (« solid »), choisies par Wang-Ja.
+import { FaArrowTrendUp, FaCartShopping, FaCheck, FaChevronDown, FaCircleCheck, FaClock, FaImage } from "react-icons/fa6";
 import { themeById, themeVars, type PageDesign, type SectionSpec, type SectionType } from "@/lib/core/design.ts";
 
 export interface RenderProduct {
@@ -170,7 +171,7 @@ function BuyButton({ c, cta }: { c: SalesPageContent; cta: () => void }) {
   return (
     <button type="button" className="pg-btn pg-btn-buy" onClick={cta}>
       <T path="cta" value={c.cta} />
-      <ShoppingCartSimple {...ICO} className="pg-ico" weight="bold" />
+      <FaCartShopping {...ICO} className="pg-ico" />
     </button>
   );
 }
@@ -232,7 +233,7 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
                   <details key={i} className="pg-faq-item" open={i === 0}>
                     <summary>
                       <T path={`faq.${i}.q`} value={f.q} />
-                      <CaretDown {...ICO} className="pg-faq-chev" weight="bold" />
+                      <FaChevronDown {...ICO} className="pg-faq-chev" />
                     </summary>
                     <T as="p" path={`faq.${i}.a`} value={f.a} />
                   </details>
@@ -247,7 +248,7 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
     case "benefits": {
       const items = c.benefits.slice(0, 3);
       if (!items.length) return null;
-      const icons = [TrendUp, Clock, CheckCircle];
+      const icons = [FaArrowTrendUp, FaClock, FaCircleCheck];
       return (
         <section className="pg-sec pg-gains">
           <div className="pg-wrap">
@@ -257,7 +258,7 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
                 const Ico = icons[i % icons.length];
                 return (
                   <li key={i}>
-                    <span className="pg-col-ico"><Ico {...ICO} className="pg-ico" weight="regular" /></span>
+                    <span className="pg-col-ico"><Ico {...ICO} className="pg-ico" /></span>
                     <T as="p" path={`benefits.${i}`} value={b} />
                   </li>
                 );
@@ -291,7 +292,7 @@ function Offer({ x }: { x: Ctx }) {
           <p className="pg-offer-price">{nbsp(formatXof(product.priceXof))}</p>
           <ul className="pg-offer-list">
             {items.map((t, i) => (
-              <li key={i}><Check {...ICO} className="pg-li-ico" weight="bold" /><span>{t}</span></li>
+              <li key={i}><FaCheck {...ICO} className="pg-li-ico" /><span>{t}</span></li>
             ))}
           </ul>
           <div className="pg-price-box">{checkout ?? <BuyButton c={c} cta={cta} />}</div>
@@ -346,7 +347,7 @@ function ProductImage({ src, alt, slot, className }: { src?: string | null; alt:
   return (
     <div className={`${className} pg-img pg-img-${slot}`}>
       <div className="pg-img-empty">
-        <ImageSquare {...ICO} className="pg-ico" weight="regular" />
+        <FaImage {...ICO} className="pg-ico" />
         <span>Ton image ici</span>
       </div>
     </div>
