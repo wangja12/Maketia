@@ -6,13 +6,14 @@ import { one } from "@/lib/db/index.ts";
 import { ANGLES, type Angle, type SalesPageContent } from "@/lib/core/salespage.ts";
 import { defaultDesign, parseDesign } from "@/lib/core/design.ts";
 import { EditorClient } from "./EditorClient.tsx";
+import { removeCustomCode } from "../../../../pages-actions.ts";
 
 export default async function EditPagePage({ params }: { params: Promise<{ id: string; variantId: string }> }) {
   const { id, variantId } = await params;
   const user = await currentUser();
   if (!user) return notFound();
-  const row = await one<{ title: string; type: "file" | "course"; price_xof: number; label: string; angle: Angle; content: SalesPageContent; design: unknown }>`
-    select p.title, p.type, p.price_xof, v.label, v.angle, v.content, v.design
+  const row = await one<{ title: string; type: "file" | "course"; price_xof: number; label: string; angle: Angle; content: SalesPageContent; design: unknown; custom_html: string | null }>`
+    select p.title, p.type, p.price_xof, v.label, v.angle, v.content, v.design, v.custom_html
     from page_variants v join products p on p.id = v.product_id
     where v.id = ${variantId} and p.id = ${id} and p.creator_id = ${user.id}`;
   if (!row) return notFound();
@@ -25,6 +26,17 @@ export default async function EditPagePage({ params }: { params: Promise<{ id: s
         Si cette page est en test, une modification change ce que voient les prochains visiteurs : compare les chiffres sur une période où
         la page n'a pas changé.
       </p>
+      {row.custom_html && (
+        <form action={removeCustomCode} className="notice">
+          <input type="hidden" name="product_id" value={id} />
+          <input type="hidden" name="variant_id" value={variantId} />
+          <p style={{ marginTop: 0 }}>
+            Cette page est en code sur mesure, écrit par ton IA : les acheteurs voient ce code, pas le modèle ci-dessous. Pour la changer,
+            demande-le à ton IA, ou reviens au modèle.
+          </p>
+          <button type="submit" className="secondary">Revenir au modèle</button>
+        </form>
+      )}
       <EditorClient
         productId={id}
         variantId={variantId}

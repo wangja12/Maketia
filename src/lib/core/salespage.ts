@@ -100,6 +100,11 @@ export function auditContent(c: SalesPageContent): string[] {
   return [...issues];
 }
 
+/** Même contrôle sur un texte libre (par exemple le texte visible d'une page en code libre). */
+export function auditText(text: string): string[] {
+  return [...new Set(FORBIDDEN.filter((f) => f.re.test(text)).map((f) => f.why))];
+}
+
 export function validateShape(c: SalesPageContent): string[] {
   const errs: string[] = [];
   if (!c.headline || c.headline.length > 140) errs.push("Titre manquant ou trop long.");

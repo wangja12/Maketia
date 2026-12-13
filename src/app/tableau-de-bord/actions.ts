@@ -238,6 +238,12 @@ export async function setVariantStatus(fd: FormData) {
     await q`update page_variants set status = 'paused', weight = 0 where product_id = ${productId} and id <> ${id}`;
     await q`update page_variants set status = 'winner', weight = 100 where id = ${id} and product_id = ${productId}`;
   } else if (status === "active" || status === "paused") {
+    if (status === "active") {
+      // Six pages en test au maximum par produit.
+      const live = await one<{ n: number }>`
+        select count(*)::int as n from page_variants where product_id = ${productId} and status in ('active', 'winner') and id <> ${id}`;
+      if ((live?.n ?? 0) >= 6) throw new Error("Six pages en test au maximum : mets-en une en pause d'abord.");
+    }
     await q`update page_variants set status = ${status}, weight = ${status === "active" ? 50 : 0} where id = ${id} and product_id = ${productId}`;
   }
   revalidatePath(productPath(productId));

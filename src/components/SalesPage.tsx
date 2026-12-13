@@ -17,6 +17,8 @@ export interface PublicVariant {
   angle: Angle;
   content: SalesPageContent;
   design: PageDesign | null;
+  /** Page en code libre écrite par l'IA du créateur, ou null. */
+  codeHtml?: string | null;
 }
 
 export interface PublicProduct {
@@ -101,6 +103,7 @@ export function SalesPage({ product, variants, forcedLabel }: { product: PublicP
       design={design}
       product={product}
       onCta={goToForm}
+      codeHtml={variant.codeHtml ?? null}
       notice={preview ? <p className="notice" style={{ margin: 0, borderRadius: 0 }}>Aperçu de la variante {variant.label}. Les visites ne sont pas comptées.</p> : null}
       checkout={
         <div ref={formRef}>

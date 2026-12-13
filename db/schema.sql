@@ -303,3 +303,22 @@ alter table orders add column if not exists delivers_access boolean not null def
 ;
 create index if not exists orders_parent_idx on orders (parent_order_id)
 ;
+-- Accès IA (serveur MCP) : clés personnelles des créateurs. Seule l'empreinte SHA-256 de la clé est gardée. ----
+create table if not exists api_tokens (
+  id uuid primary key default gen_random_uuid(),
+  creator_id uuid not null references profiles(id) on delete cascade,
+  name text not null,
+  token_hash text not null unique,
+  hint text not null,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz,
+  revoked_at timestamptz
+)
+;
+create index if not exists api_tokens_creator_idx on api_tokens (creator_id)
+;
+-- Page en code libre (HTML écrit par l'IA du créateur), affichée dans un cadre isolé ------------------------
+alter table page_variants add column if not exists custom_html text
+;
+alter table page_variants add column if not exists created_by text not null default 'maketia'
+;

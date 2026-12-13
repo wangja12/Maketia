@@ -23,6 +23,7 @@
 .pg * { box-sizing: border-box; }
 .pg img { max-width: 100%; display: block; }
 .pg a { color: inherit; }
+.pg-code { display: block; width: 100%; border: 0; background: var(--pg-bg); }
 .pg-ico { width: 1.15em; height: 1.15em; flex: none; display: block; }
 
 /* Échelle d'espacement unique (multiples de 8 px) : 8, 16, 24, 32, 48, 64, 96. */

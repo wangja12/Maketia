@@ -7,6 +7,7 @@ import { formatXof } from "@/lib/core/money.ts";
 import type { SalesPageContent } from "@/lib/core/salespage.ts";
 // Icônes Font Awesome 6 Free, style plein (« solid »), choisies par Wang-Ja.
 import { FaArrowTrendUp, FaCartShopping, FaCheck, FaChevronDown, FaCircleCheck, FaClock, FaImage } from "react-icons/fa6";
+import { CodeFrame } from "./CodeFrame.tsx";
 import { themeById, themeVars, type PageDesign, type SectionSpec, type SectionType } from "@/lib/core/design.ts";
 
 export interface RenderProduct {
@@ -73,6 +74,7 @@ export function PageRenderer({
   onCta,
   edit,
   notice,
+  codeHtml,
 }: {
   content: SalesPageContent;
   design: PageDesign;
@@ -81,6 +83,8 @@ export function PageRenderer({
   onCta?: () => void;
   edit?: EditApi;
   notice?: ReactNode;
+  /** Page en code libre écrite par l'IA du créateur : affichée dans un cadre isolé, avec l'offre Maketia dessous. */
+  codeHtml?: string | null;
 }) {
   const theme = themeById(design.themeId);
   const style = themeVars(design) as unknown as CSSProperties;
@@ -95,21 +99,42 @@ export function PageRenderer({
   const page = (
     <div className={`pg pg-${theme.id}${theme.dark ? " pg-dark" : ""}`} style={style}>
       {notice}
-      <nav className="pg-nav" aria-label="Sur cette page">
-        <div className="pg-wrap pg-nav-in">
-          <span className="pg-nav-name">{product.title}</span>
-          <span className="pg-nav-links">
-            {has("contents") && <a href="#pg-contenu">Contenu</a>}
-            {has("faq") && <a href="#pg-questions">Questions</a>}
-            <a href="#pg-commande" className="pg-nav-buy">Acheter</a>
-          </span>
-        </div>
-      </nav>
-      {visible.map((s) => (
-        <Section key={s.type} spec={s} edit={edit}>
-          {renderSection(s, ctx)}
-        </Section>
-      ))}
+      {codeHtml && !edit ? (
+        <>
+          <CodeFrame
+            html={codeHtml}
+            title={product.title}
+            onBuy={cta}
+            values={{
+              titre: product.title,
+              prix: formatXof(product.priceXof),
+              bouton: content.cta,
+              imageHaut: design.heroImage,
+              imagePresentation: design.aboutImage,
+              imageQuestions: design.faqImage,
+            }}
+          />
+          <Offer x={ctx} />
+        </>
+      ) : (
+        <>
+        <nav className="pg-nav" aria-label="Sur cette page">
+          <div className="pg-wrap pg-nav-in">
+            <span className="pg-nav-name">{product.title}</span>
+            <span className="pg-nav-links">
+              {has("contents") && <a href="#pg-contenu">Contenu</a>}
+              {has("faq") && <a href="#pg-questions">Questions</a>}
+              <a href="#pg-commande" className="pg-nav-buy">Acheter</a>
+            </span>
+          </div>
+        </nav>
+        {visible.map((s) => (
+          <Section key={s.type} spec={s} edit={edit}>
+            {renderSection(s, ctx)}
+          </Section>
+        ))}
+        </>
+      )}
       <footer className="pg-foot">
         <div className="pg-wrap">© {new Date().getFullYear()} {product.title}</div>
       </footer>

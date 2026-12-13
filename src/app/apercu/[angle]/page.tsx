@@ -7,6 +7,7 @@ import { PageRenderer } from "@/components/page/PageRenderer.tsx";
 import { designFromTemplate, pickTemplate, templateById } from "@/lib/core/design.ts";
 import { ANGLE_LIST, type Angle } from "@/lib/core/salespage.ts";
 import { EXEMPLES, EXEMPLE_PRODUIT, photoExemple } from "@/lib/demo/exemples.ts";
+import { CODE_DIAGNOSTIC, CODE_EXEMPLE } from "@/lib/demo/code-exemple.ts";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -15,7 +16,7 @@ export default async function Apercu({
   searchParams,
 }: {
   params: Promise<{ angle: string }>;
-  searchParams: Promise<{ modele?: string; w?: string; photo?: string }>;
+  searchParams: Promise<{ modele?: string; w?: string; photo?: string; code?: string }>;
 }) {
   if (process.env.VERCEL_ENV === "production") notFound();
   const { angle } = await params;
@@ -34,7 +35,9 @@ export default async function Apercu({
   };
   const n = Number(sp.w);
   const w = n > 0 ? Math.min(1600, Math.max(320, n)) : null;
-  const page = <PageRenderer content={ex.content} design={design} product={EXEMPLE_PRODUIT} />;
+    // ?code=1 : page en code sur mesure (comme l'écrirait une IA branchée par MCP) ; ?code=diag : contrôle de l'isolation.
+  const codeHtml = sp.code === "1" ? CODE_EXEMPLE : sp.code === "diag" ? CODE_DIAGNOSTIC : null;
+  const page = <PageRenderer content={ex.content} design={design} product={EXEMPLE_PRODUIT} codeHtml={codeHtml} />;
   return w ? (
     <div id="apercu" style={{ width: w, margin: "0 auto" }}>{page}</div>
   ) : (

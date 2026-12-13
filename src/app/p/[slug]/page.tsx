@@ -19,8 +19,8 @@ async function load(slug: string) {
     select id, creator_id, title, type, price_xof, status, bump_title, bump_description, bump_price_xof
     from products where slug = ${slug}`;
   if (!product) return null;
-  const variants = await q<{ id: string; label: string; status: string; weight: number; angle: string; content: unknown; design: unknown }>`
-    select id, label, status, weight, angle, content, design from page_variants where product_id = ${product.id} order by label`;
+  const variants = await q<{ id: string; label: string; status: string; weight: number; angle: string; content: unknown; design: unknown; custom_html: string | null }>`
+    select id, label, status, weight, angle, content, design, custom_html from page_variants where product_id = ${product.id} order by label`;
   return { product, variants };
 }
 
@@ -68,6 +68,7 @@ export default async function PublicProductPage({
       angle: v.angle as PublicVariant["angle"],
       content: v.content as PublicVariant["content"],
       design: (v.design as PublicVariant["design"]) ?? null,
+      codeHtml: v.custom_html,
     }));
 
   const publicProduct: PublicProduct = {

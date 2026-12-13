@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth/index.ts";
-import { one } from "@/lib/db/index.ts";
+import { iso, one, q } from "@/lib/db/index.ts";
+import { AiAccess } from "./AiAccess.tsx";
 import { connectPayoutAction, savePaystackKey, saveSettings } from "../actions.ts";
 import { siteUrl } from "@/lib/env.ts";
 
@@ -29,6 +30,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     select display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error,
            telegram_chat_id, telegram_link_code, payment_mode, commission_bps
     from profiles where id = ${user.id}`;
+  const keys = await q<{ id: string; name: string; hint: string; created_at: unknown; last_used_at: unknown }>`
+    select id, name, hint, created_at, last_used_at from api_tokens
+    where creator_id = ${user.id} and revoked_at is null order by created_at desc`;
   const bot = process.env.TELEGRAM_BOT_USERNAME;
   const commission = ((p?.commission_bps ?? 700) / 100).toString().replace(".", ",");
 
@@ -81,6 +85,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </p>
         )}
       </div>
+
+      <AiAccess keys={keys.map((k) => ({ id: k.id, name: k.name, hint: k.hint, createdAt: iso(k.created_at)!, lastUsedAt: iso(k.last_used_at) }))} />
 
       <details className="card">
         <summary><b>Option avancée : utiliser mon propre compte Paystack</b></summary>

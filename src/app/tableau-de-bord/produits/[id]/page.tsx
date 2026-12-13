@@ -60,8 +60,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       select id, title, position from course_modules where product_id = ${id} order by position`,
     q<{ id: string; module_id: string; title: string; position: number; video_status: string }>`
       select id, module_id, title, position, video_status from lessons where product_id = ${id} order by position`,
-    q<{ id: string; label: string; angle: string; status: string; weight: number; content: unknown; design: unknown }>`
-      select id, label, angle, status, weight, content, design from page_variants where product_id = ${id} order by label`,
+    q<{ id: string; label: string; angle: string; status: string; weight: number; content: unknown; design: unknown; custom_html: string | null; created_by: string }>`
+      select id, label, angle, status, weight, content, design, custom_html, created_by from page_variants where product_id = ${id} order by label`,
     productMetrics(id),
   ]);
   const brief = product.brief as { audience?: string; problem?: string; result?: string; bonus?: string | null };
@@ -145,13 +145,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               return (
                 <div className="phone-col" key={v.id} style={{ opacity: v.status === "paused" ? 0.55 : 1 }}>
                   <div className="phone-cap">
-                    <b>{v.label} · {ANGLES[angle]?.label ?? v.angle}</b>
+                    <b>{v.label} · {ANGLES[angle]?.label ?? v.angle}{v.created_by === "ia" ? " · par ton IA" : ""}{v.custom_html ? " · code sur mesure" : ""}</b>
                     <span>{v.status === "winner" ? "gagnante" : v.status === "active" ? `en test ${v.weight} %` : "en pause"}</span>
                   </div>
                   <div className="phone">
                     <div className="phone-screen">
                       <div className="phone-notch"><span /></div>
-                      <PageRenderer content={v.content as SalesPageContent} design={design} product={{ title: product.title, type: product.type, priceXof: product.price_xof }} />
+                      <PageRenderer content={v.content as SalesPageContent} design={design} product={{ title: product.title, type: product.type, priceXof: product.price_xof }} codeHtml={v.custom_html} />
                     </div>
                   </div>
                   <div className="row">
@@ -164,7 +164,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                         <input type="hidden" name="id" value={v.id} />
                         <input type="hidden" name="product_id" value={id} />
                         <input type="hidden" name="status" value={st} />
-                        <button type="submit" className="secondary">{st === "winner" ? "Garder seule" : st === "active" ? "Remettre en test" : "Mettre en pause"}</button>
+                        <button type="submit" className="secondary">{st === "winner" ? "Garder seule" : st === "active" ? "Mettre en test" : "Mettre en pause"}</button>
                       </form>
                     ))}
                   </div>

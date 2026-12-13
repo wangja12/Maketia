@@ -7,26 +7,10 @@ import { currentUser } from "@/lib/auth/index.ts";
 import { one, q } from "@/lib/db/index.ts";
 import { auditContent, validateShape, type Angle, type SalesPageContent } from "@/lib/core/salespage.ts";
 import { parseDesign } from "@/lib/core/design.ts";
+import { ContentSchema } from "@/lib/core/salespage-schema.ts";
 import { GenerationError, rewriteText, suggestOffers, type OfferIdeas } from "@/lib/services/ai.ts";
 import { loadBrief } from "@/lib/services/brief.ts";
 
-const line = z.string().max(600);
-const qa = z.object({ q: line, a: z.string().max(1200) });
-const ContentSchema = z.object({
-  headline: z.string().min(1).max(140),
-  subheadline: z.string().max(400),
-  problem: z.array(line).max(8),
-  promise: z.string().max(600),
-  benefits: z.array(line).max(10),
-  contents: z.array(line).max(40),
-  bonus: z.string().max(600).nullable(),
-  guarantee: z.string().max(600),
-  faq: z.array(qa).max(10),
-  cta: z.string().min(1).max(80),
-  before: z.array(line).max(6).optional(),
-  after: z.array(line).max(6).optional(),
-  objections: z.array(qa).max(8).optional(),
-});
 
 async function ownVariant(productId: string, variantId: string) {
   const user = await currentUser();
@@ -119,4 +103,14 @@ export async function acceptOffers(input: {
     where id = ${input.productId}`;
   revalidatePath(`/tableau-de-bord/produits/${input.productId}`);
   return { ok: true };
+}
+
+/** Retire le code sur mesure d'une page : elle s'affiche de nouveau avec son modèle et ses textes. */
+export async function removeCustomCode(fd: FormData): Promise<void> {
+  const productId = String(fd.get("product_id") ?? "");
+  const variantId = String(fd.get("variant_id") ?? "");
+  await ownVariant(productId, variantId);
+  await q`update page_variants set custom_html = null where id = ${variantId} and product_id = ${productId}`;
+  revalidatePath(`/tableau-de-bord/produits/${productId}`);
+  revalidatePath(`/tableau-de-bord/produits/${productId}/pages/${variantId}`);
 }
