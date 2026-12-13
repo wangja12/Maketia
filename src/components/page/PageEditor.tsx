@@ -70,6 +70,8 @@ function fieldsFor(type: SectionType, c: SalesPageContent): { path: string; labe
     case "guarantee": return [{ path: "guarantee", label: "Garantie" }];
     case "price": return [{ path: "cta", label: "Bouton" }];
     case "faq": return qa("faq", "Question");
+    // Les chiffres clés viennent du produit (programme, garantie, prix) : rien à écrire ici.
+    case "facts": return [];
   }
 }
 
@@ -263,7 +265,13 @@ export function PageEditor({
         {selected && (
           <div className="editor-group">
             <p className="editor-label">Textes : {SECTION_LABELS[selected]}</p>
-            {fields.length === 0 && <p className="small muted">Ce bloc n'a pas de texte pour ce produit.</p>}
+            {fields.length === 0 && (
+              <p className="small muted">
+                {selected === "facts"
+                  ? "Ces chiffres viennent du produit lui-même : nombre d'éléments du programme, garantie, prix et accès."
+                  : "Ce bloc n'a pas de texte pour ce produit."}
+              </p>
+            )}
             {fields.map((f) => (
               <div key={f.path} className="editor-field">
                 <div className="editor-field-head">
