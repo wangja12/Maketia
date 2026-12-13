@@ -1,0 +1,84 @@
+// Page de remerciement une fois le paiement confirmé : accès immédiat au produit (fichiers ou formation).
+import Link from "next/link";
+import { FaCircleCheck, FaDownload, FaPlay } from "react-icons/fa6";
+import { formatXof } from "@/lib/core/money.ts";
+import { UpsellOffer } from "@/components/UpsellOffer.tsx";
+
+export interface MerciLink {
+  id: string;
+  filename: string;
+  url: string;
+  size: number;
+}
+
+export function MerciPaid(props: {
+  reference: string;
+  title: string;
+  amountXof: number;
+  email: string;
+  type: "file" | "course";
+  ttlHours: number;
+  links: MerciLink[];
+  upsell: { title: string; pitch: string | null; priceXof: number } | null;
+  parentReference: string | null;
+}) {
+  const { reference, links, upsell } = props;
+  return (
+    <main className="container narrow merci">
+      <div className="merci-head">
+        <FaCircleCheck aria-hidden className="merci-ok" />
+        <div>
+          <h1>Merci, c'est payé.</h1>
+          <p>
+            « {props.title} » · {formatXof(props.amountXof)}. Une copie de cet accès est aussi envoyée à {props.email}.
+          </p>
+        </div>
+      </div>
+      {props.type === "course" && (
+        <div className="card merci-access">
+          <h2>Ta formation est prête</h2>
+          <p>Ouvre-la tout de suite, sans mot de passe. Pour la retrouver sur un autre appareil, connecte-toi avec {props.email}.</p>
+          <a className="button merci-btn" href={`/merci/${reference}/formation`}>
+            <FaPlay aria-hidden /> Ouvrir ma formation
+          </a>
+        </div>
+      )}
+      {links.length > 0 && (
+        <div className="card merci-access">
+          <h2>{links.length > 1 ? "Tes fichiers" : "Ton fichier"}</h2>
+          <ul className="merci-files">
+            {links.map((l) => (
+              <li key={l.id}>
+                <span className="merci-file">
+                  <b>{l.filename}</b>
+                  {l.size ? <span className="small muted"> · {fileSize(l.size)}</span> : null}
+                </span>
+                <a className="button merci-btn" href={l.url} download>
+                  <FaDownload aria-hidden /> Télécharger
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="small muted">
+            Garde cette page dans tes favoris : elle te redonne des liens neufs à chaque visite. Chaque lien est valable {props.ttlHours} heures.
+          </p>
+        </div>
+      )}
+      {props.type === "file" && links.length === 0 && (
+        <div className="card">
+          <p>Le créateur n'a pas encore ajouté de fichier. Reviens sur cette page un peu plus tard, ou réponds à l'e-mail reçu.</p>
+        </div>
+      )}
+      {upsell && <UpsellOffer reference={reference} offer={upsell} />}
+      {props.parentReference && (
+        <p><Link href={`/merci/${props.parentReference}`}>Revenir à mon premier achat</Link></p>
+      )}
+    </main>
+  );
+}
+
+export function fileSize(n: number): string {
+  if (n >= 1024 * 1024 * 1024) return `${(n / 1024 / 1024 / 1024).toFixed(1).replace(".", ",")} Go`;
+  if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`;
+  return `${Math.max(1, Math.round(n / 1024))} Ko`;
+}

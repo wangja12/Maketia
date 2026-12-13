@@ -332,3 +332,19 @@ mark.todo { background: #fff4c2; color: #6b4e00; padding: 1px 6px; border-radius
 .upsell-price { font-size: 28px; font-weight: 700; color: var(--text); }
 .upsell-yes { display: block; width: 100%; margin: 6px 0 10px; }
 .upsell-no { display: block; width: 100%; text-align: center; margin: 0 auto 8px; color: var(--muted); text-decoration: underline; font-size: 15px; }
+
+/* Page de remerciement : accès au produit tout de suite après le paiement */
+.merci-head { display: flex; gap: 16px; align-items: flex-start; margin: 24px 0 8px; }
+.merci-head h1 { margin: 0 0 4px; }
+.merci-ok { flex: none; width: 40px; height: 40px; color: #16a34a; margin-top: 4px; }
+.merci-access h2 { margin-top: 0; }
+.merci-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.merci-btn svg { width: 16px; height: 16px; }
+.merci-files { list-style: none; padding: 0; margin: 0 0 12px; }
+.merci-files li { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--border); }
+.merci-files li:first-child { border-top: 0; padding-top: 0; }
+.merci-file { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .merci-files li { flex-direction: column; align-items: stretch; }
+  .merci-btn { width: 100%; }
+}

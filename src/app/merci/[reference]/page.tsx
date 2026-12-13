@@ -4,7 +4,8 @@ import { one, q } from "@/lib/db/index.ts";
 import { confirmPayment } from "@/lib/services/orders.ts";
 import { downloadLink } from "@/lib/services/downloads.ts";
 import { formatXof } from "@/lib/core/money.ts";
-import { UpsellOffer } from "@/components/UpsellOffer.tsx";
+import { MerciPaid } from "./MerciPaid.tsx";
+import { AutoRefresh } from "./AutoRefresh.tsx";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Merci pour ton achat", robots: { index: false, follow: false } };
@@ -60,8 +61,9 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
         <h1>Paiement en attente</h1>
         <p>
           Nous n'avons pas encore la confirmation du paiement pour « {product.title} ». Si tu viens de valider sur ton téléphone,
-          patiente une minute puis recharge cette page.
+          cette page se met à jour toute seule dès que le paiement est confirmé.
         </p>
+        <AutoRefresh />
         <div className="row">
           <a className="button" href={`/merci/${reference}`}>Recharger</a>
           <Link className="button secondary" href={`/p/${product.slug}`}>Revenir à la page</Link>
@@ -97,8 +99,8 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
   const grant = await one<{ id: string; includes_bump: boolean }>`
     select id, includes_bump from access_grants where order_id = ${order.id} and not revoked`;
   const files = grant
-    ? await q<{ id: string; filename: string; is_bump: boolean }>`
-        select id, filename, is_bump from product_files where product_id = ${order.product_id} order by created_at`
+    ? await q<{ id: string; filename: string; is_bump: boolean; size_bytes: string | number | null }>`
+        select id, filename, is_bump, size_bytes from product_files where product_id = ${order.product_id} order by created_at`
     : [];
   const deliverable = files.filter((f) => !f.is_bump || grant?.includes_bump);
   const links = grant
@@ -106,34 +108,16 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
     : [];
 
   return (
-    <main className="container narrow">
-      <h1>Merci, c'est payé.</h1>
-      <p>
-        Tu as acheté « {product.title} » pour {formatXof(order.amount_xof)}. Une copie de cet accès a été envoyée à {order.buyer_email}.
-      </p>
-      {upsell && <UpsellOffer reference={reference} offer={upsell} />}
-      {order.kind === "upsell" && order.parent_reference && (
-        <p><Link href={`/merci/${order.parent_reference}`}>Revenir à mon premier achat</Link></p>
-      )}
-      {product.type === "course" && (
-        <div className="card">
-          <p>Ta formation t'attend dans ton espace. Connecte-toi avec {order.buyer_email} pour y accéder, sur n'importe quel appareil.</p>
-          <Link className="button" href={`/connexion?next=/formation/${order.product_id}`}>Accéder à ma formation</Link>
-        </div>
-      )}
-      {links.length > 0 && (
-        <div className="card">
-          <h2>Tes fichiers</h2>
-          <ul>
-            {links.map((l) => (
-              <li key={l.id}><a href={l.url}>{l.filename}</a></li>
-            ))}
-          </ul>
-          <p className="small muted">
-            Ces liens sont valables {product.download_ttl_hours} heures. Reviens sur cette page pour en obtenir de nouveaux.
-          </p>
-        </div>
-      )}
-    </main>
+    <MerciPaid
+      reference={reference}
+      title={product.title}
+      amountXof={order.amount_xof}
+      email={order.buyer_email}
+      type={product.type}
+      ttlHours={product.download_ttl_hours}
+      links={links.map((l) => ({ id: l.id, filename: l.filename, url: l.url, size: Number(l.size_bytes ?? 0) }))}
+      upsell={upsell}
+      parentReference={order.kind === "upsell" ? order.parent_reference : null}
+    />
   );
 }

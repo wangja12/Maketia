@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth/index.ts";
+import { coursePass } from "@/lib/auth/course-pass.ts";
 import { one, q } from "@/lib/db/index.ts";
 import { playbackTokens } from "@/lib/services/mux.ts";
 import { LessonPlayer } from "./LessonPlayer.tsx";
@@ -18,13 +19,15 @@ export default async function CoursePage({
   const { productId } = await params;
   const { lecon } = await searchParams;
   const user = await currentUser();
-  if (!user) return redirect(`/connexion?next=/formation/${productId}`);
-  const email = user.email.toLowerCase();
+  // Sans session : accès direct ouvert par la page de remerciement, pour cette formation seulement.
+  const pass = user || !/^[0-9a-f-]{36}$/i.test(productId) ? null : await coursePass(productId);
+  if (!user && !pass) return redirect(`/connexion?next=/formation/${productId}`);
+  const email = (user?.email ?? pass!.email).toLowerCase();
 
   const product = await one<{ id: string; title: string; type: string; creator_id: string; coaching_offer_url: string | null }>`
     select id, title, type, creator_id, coaching_offer_url from products where id::text = ${productId}`;
   if (!product || product.type !== "course") return notFound();
-  const isOwner = product.creator_id === user.id;
+  const isOwner = !!user && product.creator_id === user.id;
   const grant = await one<{ id: string }>`
     select id from access_grants
     where product_id = ${product.id} and lower(buyer_email) = ${email} and not revoked
