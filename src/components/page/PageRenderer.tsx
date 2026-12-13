@@ -233,11 +233,11 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
                 {c.contents.length > 0 && (
                   <>
                     <p className="pg-about-list-title">{course ? "Au programme :" : "Dans le guide :"}</p>
-                    <ol className="pg-about-list">
+                    <ul className="pg-about-list">
                       {c.contents.map((b, i) => (
                         <li key={i}><T path={`contents.${i}`} value={b} /></li>
                       ))}
-                    </ol>
+                    </ul>
                   </>
                 )}
               </div>
