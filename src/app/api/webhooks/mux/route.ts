@@ -21,6 +21,13 @@ export async function POST(req: Request) {
   const evt = JSON.parse(raw) as MuxEvent;
   const lessonId = evt.data.passthrough;
 
+  // Pistes de sous-titres : leur « passthrough » est l'identifiant de la ligne lesson_subtitles.
+  if (evt.type === "video.asset.track.ready" || evt.type === "video.asset.track.errored") {
+    const status = evt.type.endsWith("ready") ? "ready" : "errored";
+    await q`update lesson_subtitles set status = ${status} where mux_track_id = ${evt.data.id} or id::text = ${evt.data.passthrough ?? ""}`;
+    return json({ ok: true });
+  }
+
   if (evt.type === "video.asset.ready" && lessonId) {
     const playback = evt.data.playback_ids?.find((p) => p.policy === "signed") ?? evt.data.playback_ids?.[0];
     await q`

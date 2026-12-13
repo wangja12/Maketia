@@ -22,6 +22,8 @@ import { SECTION_LABELS, TEMPLATES, THEMES, designFromTemplate, imageUrl, parseD
 import { CODE_MAX_CHARS, checkCode } from "../core/codepage.ts";
 import { ToolError, textResult, type McpServer, type ToolDef, type ToolResult } from "../core/mcp.ts";
 import { productMetrics } from "./metrics.ts";
+import { addSubtitles } from "./subtitles.ts";
+import { SUBTITLE_LANGS } from "../core/subtitles.ts";
 
 /** Pages en test (vues par les acheteurs) au maximum par produit. */
 export const MAX_LIVE_PAGES = 6;
@@ -101,6 +103,9 @@ const Schemas = {
     .object({ produit_id: Uuid, nom: z.string().min(1).max(160), base64: z.string().min(4).max(B64_MAX), pour_ajout_panier: z.boolean().optional() })
     .strict(),
   ajouter_module: z.object({ produit_id: Uuid, titre: z.string().min(1).max(120) }).strict(),
+  sous_titres_lecon: z
+    .object({ lecon_id: Uuid, langue: z.string().min(2).max(5), contenu: z.string().min(10).max(1_000_000) })
+    .strict(),
   ajouter_lecon: z.object({ produit_id: Uuid, module_id: Uuid, titre: z.string().min(1).max(160), resume: z.string().max(1000).optional() }).strict(),
 } as const;
 type ToolName = keyof typeof Schemas;
@@ -152,6 +157,11 @@ const META: Record<ToolName, Omit<ToolDef, "name" | "inputSchema">> = {
     title: "Ajouter un module de formation",
     description: "Ajoute un module à la fin d'une formation.",
     annotations: { ...W, idempotentHint: false },
+  },
+  sous_titres_lecon: {
+    title: "Ajouter des sous-titres à une leçon",
+    description: `Ajoute (ou remplace) les sous-titres d'une langue pour une leçon dont la vidéo est prête. contenu : le texte d'un fichier .srt ou .vtt. Langues : ${SUBTITLE_LANGS.map((l) => l.code).join(", ")}.`,
+    annotations: { ...W, idempotentHint: true },
   },
   ajouter_lecon: {
     title: "Ajouter une leçon",
@@ -531,6 +541,16 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
         values (${p.id}, ${mod.id}, ${a.titre}, ${a.resume ?? null}, (select count(*)::int from lessons where module_id = ${mod.id}))
         returning id`;
       return textResult({ lecon_id: row!.id, titre: a.titre, suite: "La vidéo de la leçon s'envoie depuis le tableau de bord." });
+    }
+
+    case "sous_titres_lecon": {
+      const a = parsed.data as z.infer<(typeof Schemas)["sous_titres_lecon"]>;
+      try {
+        await addSubtitles({ creatorId, lessonId: a.lecon_id, languageCode: a.langue, raw: a.contenu, bytes: new TextEncoder().encode(a.contenu).byteLength });
+      } catch (e) {
+        throw new ToolError(e instanceof Error ? e.message : "Sous-titres refusés.");
+      }
+      return textResult({ lecon_id: a.lecon_id, langue: a.langue, etat: "en préparation chez l'hébergeur vidéo, affichés dans quelques minutes" });
     }
 
     case "statistiques_pages": {

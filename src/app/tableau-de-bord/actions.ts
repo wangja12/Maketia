@@ -10,6 +10,7 @@ import { ANGLE_LIST, auditContent, type SalesPageContent } from "@/lib/core/sale
 import { encryptSecret } from "@/lib/core/cryptobox.ts";
 import { GenerationError } from "@/lib/services/ai.ts";
 import { writePages, DEFAULT_ANGLES } from "@/lib/services/pages-gen.ts";
+import { addSubtitles, removeSubtitles } from "@/lib/services/subtitles.ts";
 import { decideProposal } from "@/lib/services/proposals.ts";
 import { connectPayout } from "@/lib/services/payout-setup.ts";
 import { env } from "@/lib/env.ts";
@@ -276,4 +277,21 @@ export async function savePaystackKey(fd: FormData) {
   const boxed = await encryptSecret(key, env("ENCRYPTION_KEY"));
   await q`update profiles set paystack_secret_enc = ${boxed}, payment_mode = 'own_account' where id = ${user.id}`;
   revalidatePath("/tableau-de-bord/reglages");
+}
+
+// Sous-titres des leçons ------------------------------------------------------------------------------
+
+export async function uploadSubtitles(fd: FormData) {
+  const user = await requireUser();
+  const productId = str(fd, "product_id");
+  const file = fd.get("fichier");
+  if (!(file instanceof File) || file.size === 0) throw new Error("Choisis un fichier .srt ou .vtt.");
+  await addSubtitles({ creatorId: user.id, lessonId: str(fd, "lesson_id"), languageCode: str(fd, "langue"), raw: await file.text(), bytes: file.size });
+  revalidatePath(productPath(productId));
+}
+
+export async function deleteSubtitles(fd: FormData) {
+  const user = await requireUser();
+  await removeSubtitles(user.id, str(fd, "lesson_id"), str(fd, "langue"));
+  revalidatePath(productPath(str(fd, "product_id")));
 }

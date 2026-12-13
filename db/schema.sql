@@ -335,3 +335,15 @@ create table if not exists buyer_codes (
 ;
 create index if not exists buyer_codes_email_idx on buyer_codes (email, created_at)
 ;
+-- Sous-titres importés par le créateur, une piste par langue et par leçon (hébergée par Mux) ---------------
+create table if not exists lesson_subtitles (
+  id uuid primary key default gen_random_uuid(),
+  lesson_id uuid not null references lessons(id) on delete cascade,
+  language_code text not null,
+  storage_path text not null,
+  mux_track_id text,
+  status text not null default 'preparing' check (status in ('preparing','ready','errored')),
+  created_at timestamptz not null default now(),
+  unique (lesson_id, language_code)
+)
+;

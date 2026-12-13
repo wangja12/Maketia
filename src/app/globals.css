@@ -359,3 +359,6 @@ button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decora
 @media (max-width: 520px) {
   .buyer-item { flex-direction: column; align-items: stretch; }
 }
+.subs { margin: 6px 0 10px; }
+.subs summary { cursor: pointer; color: var(--accent); }
+.subs ul { padding-left: 0; list-style: none; }

@@ -14,11 +14,14 @@ import {
   addLesson,
   addModule,
   deleteFile,
+  deleteSubtitles,
   generateVariants,
   setProductStatus,
   setVariantStatus,
   updateProduct,
+  uploadSubtitles,
 } from "../../actions.ts";
+import { SUBTITLE_LANGS, langName } from "@/lib/core/subtitles.ts";
 import { FileUploader } from "./FileUploader.tsx";
 import { storageDriver } from "@/lib/storage.ts";
 import { LessonUploader } from "./LessonUploader.tsx";
@@ -65,6 +68,11 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       select id, label, angle, status, weight, content, design, custom_html, created_by from page_variants where product_id = ${id} order by label`,
     productMetrics(id),
   ]);
+  const subtitles = product.type === "course"
+    ? await q<{ lesson_id: string; language_code: string; status: string }>`
+        select s.lesson_id, s.language_code, s.status from lesson_subtitles s join lessons l on l.id = s.lesson_id
+        where l.product_id = ${id} order by s.created_at`
+    : [];
   const brief = product.brief as { audience?: string; problem?: string; result?: string; bonus?: string | null };
   const url = `${siteUrl()}/p/${product.slug}`;
   const o = metrics.overall;
@@ -228,6 +236,41 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                       {l.video_status === "ready" ? "vidéo prête" : l.video_status === "processing" ? "en traitement" : l.video_status === "errored" ? "erreur vidéo" : "pas de vidéo"}
                     </span>{" "}
                     {l.video_status !== "ready" && <LessonUploader lessonId={l.id} />}
+                    {l.video_status === "ready" && (
+                      <details className="subs">
+                        <summary className="small">
+                          Sous-titres
+                          {subtitles.filter((t) => t.lesson_id === l.id).length > 0 &&
+                            ` : ${subtitles.filter((t) => t.lesson_id === l.id).map((t) => langName(t.language_code) ?? t.language_code).join(", ")}`}
+                        </summary>
+                        <ul className="small">
+                          {subtitles.filter((t) => t.lesson_id === l.id).map((t) => (
+                            <li key={t.language_code} className="row">
+                              {langName(t.language_code) ?? t.language_code}{" "}
+                              <span className={`badge ${t.status === "ready" ? "ok" : t.status === "errored" ? "warn" : ""}`}>
+                                {t.status === "ready" ? "affichés" : t.status === "errored" ? "fichier refusé" : "en préparation"}
+                              </span>
+                              <form action={deleteSubtitles}>
+                                <input type="hidden" name="product_id" value={id} />
+                                <input type="hidden" name="lesson_id" value={l.id} />
+                                <input type="hidden" name="langue" value={t.language_code} />
+                                <button className="secondary" type="submit">Retirer</button>
+                              </form>
+                            </li>
+                          ))}
+                        </ul>
+                        <form action={uploadSubtitles} className="row">
+                          <input type="hidden" name="product_id" value={id} />
+                          <input type="hidden" name="lesson_id" value={l.id} />
+                          <select name="langue" defaultValue="fr" aria-label="Langue des sous-titres">
+                            {SUBTITLE_LANGS.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}
+                          </select>
+                          <input type="file" name="fichier" accept=".srt,.vtt,text/vtt" required aria-label="Fichier de sous-titres" />
+                          <button type="submit" className="secondary">Ajouter</button>
+                        </form>
+                        <p className="small muted">Fichier .srt ou .vtt, 1 Mo au plus. Les élèves choisissent la langue dans le lecteur.</p>
+                      </details>
+                    )}
                   </li>
                 ))}
               </ol>
