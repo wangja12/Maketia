@@ -87,88 +87,86 @@ export const EMOTIONS: Record<Angle, { emotion: string; promise: string }> = {
 };
 
 export const THEMES: Theme[] = [
-  { id: "nuit", name: "Nuit d'urgence", mood: "tension", dark: true, bg: "#0e0f13", surface: "#181a21", text: "#f4f4f6", muted: "#a3a6b3", border: "#2a2d37", accent: "#e02a1e", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 6, pattern: "glow" },
-  { id: "braise", name: "Braise", mood: "colère froide", dark: true, bg: "#1a0f0a", surface: "#26170f", text: "#fff6ee", muted: "#c9a991", border: "#3b2618", accent: "#ff7a1a", accentText: "#1a0f0a", headFont: "sans", headUpper: false, radius: 10, pattern: "stripes" },
-  { id: "aube", name: "Aube dorée", mood: "ambition", dark: false, bg: "#fffaf0", surface: "#ffffff", text: "#2b1d0e", muted: "#7a6750", border: "#f1e4cc", accent: "#e8a317", accentText: "#2b1d0e", headFont: "serif", headUpper: false, radius: 18, pattern: "glow", accentWords: "serif" },
-  { id: "ciel", name: "Grand ciel", mood: "élan", dark: false, bg: "#f2f7ff", surface: "#ffffff", text: "#0d1b3d", muted: "#5a6785", border: "#dbe6fa", accent: "#2a62f0", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 22, pattern: "dots", accentWords: "serif", pill: true },
-  { id: "studio", name: "Studio blanc", mood: "clarté", dark: false, bg: "#ffffff", surface: "#f5f5f4", text: "#111111", muted: "#62625f", border: "#e7e5e4", accent: "#111111", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 12, pattern: "grid", accentWords: "serif", pill: true },
-  { id: "atelier", name: "Atelier indigo", mood: "curiosité", dark: false, bg: "#f6f5ff", surface: "#ffffff", text: "#1e1b4b", muted: "#6366a0", border: "#e0ddfb", accent: "#5b4bff", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 16, pattern: "grid", accentWords: "marker" },
-  { id: "papier", name: "Papier crème", mood: "sérieux", dark: false, bg: "#fbf8f1", surface: "#ffffff", text: "#24211c", muted: "#6f685c", border: "#ebe4d6", accent: "#7a1f1f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 4, pattern: "none" },
-  { id: "marine", name: "Marine et or", mood: "confiance", dark: true, bg: "#0b1a2e", surface: "#12263f", text: "#f2f5fa", muted: "#9fb0c8", border: "#1f3a5c", accent: "#d4af37", accentText: "#0b1a2e", headFont: "serif", headUpper: false, radius: 8, pattern: "none" },
-  { id: "menthe", name: "Menthe", mood: "apaisement", dark: false, bg: "#f1fbf6", surface: "#ffffff", text: "#0f2e22", muted: "#4f6f62", border: "#d4efe2", accent: "#0a7d53", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 20, pattern: "dots", accentWords: "serif", pill: true },
-  { id: "coton", name: "Coton", mood: "douceur", dark: false, bg: "#fff6f8", surface: "#ffffff", text: "#3a1d2a", muted: "#80606d", border: "#f6dde5", accent: "#c8326f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 24, pattern: "glow", accentWords: "serif", pill: true },
-  { id: "wax", name: "Wax", mood: "fierté d'ici", dark: false, bg: "#fff8ec", surface: "#ffffff", text: "#2a1606", muted: "#7a5a3a", border: "#f0dcbc", accent: "#d0441c", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 10, pattern: "wax", accentWords: "marker" },
-  { id: "savane", name: "Savane", mood: "chaleur", dark: true, bg: "#2b1a0e", surface: "#3a2414", text: "#fff3e3", muted: "#d4b48c", border: "#4d321d", accent: "#f2b134", accentText: "#2b1a0e", headFont: "sans", headUpper: false, radius: 14, pattern: "stripes" },
-  // Thèmes « élégants » : grands titres qui finissent en italique à empattement, boutons pilule, fonds travaillés.
-  { id: "minuit", name: "Minuit", mood: "tension maîtrisée", dark: true, bg: "#0b0b12", surface: "#15151f", text: "#f6f5fa", muted: "#a9a8b8", border: "#262636", accent: "#ff5a36", accentText: "#14070a", headFont: "sans", headUpper: false, radius: 18, pattern: "spot", accentWords: "serif", pill: true },
-  { id: "aurore", name: "Aurore", mood: "élan léger", dark: false, bg: "#f4f8ff", surface: "#ffffff", text: "#0c1a33", muted: "#4f5d78", border: "#dce6f7", accent: "#1f5bd8", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 22, pattern: "sky", accentWords: "serif", pill: true },
-  { id: "sable", name: "Sable", mood: "calme éditorial", dark: false, bg: "#f5efe6", surface: "#fffcf7", text: "#2a2119", muted: "#6c5d4d", border: "#e6dccd", accent: "#7c4a2d", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif", pill: true },
-  { id: "ardoise", name: "Ardoise", mood: "autorité tranquille", dark: false, bg: "#f6f6f3", surface: "#ffffff", text: "#141414", muted: "#5c5c57", border: "#e4e4de", accent: "#2f6b4f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 10, pattern: "none", accentWords: "serif", pill: false },
-  { id: "lilas", name: "Lilas", mood: "rassurant et vivant", dark: false, bg: "#f8f5ff", surface: "#ffffff", text: "#1f1640", muted: "#5d5480", border: "#e7e0fb", accent: "#6d3df5", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 24, pattern: "glow", accentWords: "marker", pill: true },
-  // Thèmes « studio photo » (déc. 2026) : photo du créateur, badges de faits réels, prix sur panneau sombre.
-  // Inspirés de pages de vente vues sur Pinterest (liste dans docs/sources-design.md), refaits à la main.
-  { id: "citron", name: "Citron", mood: "énergie franche", dark: false, bg: "#f6f7ec", surface: "#ffffff", text: "#121410", muted: "#585c4c", border: "#e2e5cf", accent: "#c4f03c", accentText: "#121410", headFont: "sans", headUpper: false, radius: 20, pattern: "paper", accentWords: "color", pill: true },
-  { id: "lavande", name: "Lavande", mood: "envie d'avancer", dark: false, bg: "#f7f2ff", surface: "#ffffff", text: "#1d1640", muted: "#5f5784", border: "#ebe3fb", accent: "#7b4dff", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 22, pattern: "blob", accentWords: "color", pill: true, cards: true },
-  { id: "encre", name: "Encre et soleil", mood: "curiosité vive", dark: true, bg: "#14113a", surface: "#1e1a50", text: "#f6f4ff", muted: "#b9b4e0", border: "#2e2970", accent: "#ffd60a", accentText: "#14113a", headFont: "sans", headUpper: false, radius: 20, pattern: "blob", accentWords: "color", pill: true },
-  { id: "foret", name: "Forêt", mood: "confiance calme", dark: false, bg: "#eff6f1", surface: "#ffffff", text: "#0f2a1c", muted: "#4b6858", border: "#d5e7da", accent: "#0f7a45", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 18, pattern: "blob", accentWords: "color", pill: true, cards: true },
-  { id: "corail", name: "Corail", mood: "franchise rassurante", dark: false, bg: "#fff5f0", surface: "#ffffff", text: "#2a120c", muted: "#744f44", border: "#f5ddd2", accent: "#ff5b3a", accentText: "#1b0805", headFont: "sans", headUpper: false, radius: 20, pattern: "paper", accentWords: "color", pill: true },
-  { id: "orangine", name: "Orangine", mood: "chaleur d'ici", dark: false, bg: "#fff8f0", surface: "#ffffff", text: "#23140a", muted: "#6c5444", border: "#f3e1cd", accent: "#ff7a1a", accentText: "#1f0d02", headFont: "sans", headUpper: false, radius: 22, pattern: "blob", accentWords: "color", pill: true, cards: true },
-  { id: "solaire", name: "Solaire", mood: "chaleur d'ici", dark: false, bg: "#fff6ec", surface: "#ffffff", text: "#2b1608", muted: "#6e5240", border: "#f3dfc9", accent: "#e2620b", accentText: "#1f0d02", headFont: "sans", headUpper: false, radius: 20, pattern: "sunset", accentWords: "serif", pill: true },
+  // Thèmes sobres (déc. 2026) : fond neutre, une seule couleur d'accent, arrondis de 6 px au plus.
+  { id: "nuit", name: "Nuit", mood: "tension", dark: true, bg: "#111112", surface: "#1a1a1c", text: "#f4f4f2", muted: "#a3a39e", border: "#2c2c30", accent: "#ff4d2e", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 6, pattern: "none", accentWords: "color" },
+  { id: "braise", name: "Braise", mood: "colère froide", dark: true, bg: "#16120f", surface: "#211b17", text: "#f7f1ea", muted: "#b9ab9c", border: "#352b24", accent: "#e8792b", accentText: "#16120f", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "color" },
+  { id: "aube", name: "Aube", mood: "ambition", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#1b1a17", muted: "#66625a", border: "#e6e3dc", accent: "#9a6a12", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "ciel", name: "Ciel", mood: "élan", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#0f172a", muted: "#5b6474", border: "#e2e6ee", accent: "#1d4ed8", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "studio", name: "Studio", mood: "clarté", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#111111", muted: "#62625f", border: "#e7e5e4", accent: "#111111", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "atelier", name: "Atelier", mood: "curiosité", dark: false, bg: "#fafaf8", surface: "#ffffff", text: "#16161d", muted: "#5f5f6b", border: "#e6e6e1", accent: "#3434c8", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "color" },
+  { id: "papier", name: "Papier", mood: "sérieux", dark: false, bg: "#faf8f3", surface: "#ffffff", text: "#24211c", muted: "#6f685c", border: "#e8e2d6", accent: "#7a1f1f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "marine", name: "Marine", mood: "confiance", dark: true, bg: "#0e1826", surface: "#152234", text: "#f2f5fa", muted: "#a2b0c2", border: "#233349", accent: "#d9b44a", accentText: "#0e1826", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "menthe", name: "Menthe", mood: "apaisement", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#10221a", muted: "#56675f", border: "#e1e8e4", accent: "#0b6e4b", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "coton", name: "Coton", mood: "douceur", dark: false, bg: "#fffdfb", surface: "#ffffff", text: "#2b1a20", muted: "#74626a", border: "#efe6e8", accent: "#a3204f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "wax", name: "Wax", mood: "fierté d'ici", dark: false, bg: "#fbf7f0", surface: "#ffffff", text: "#22160b", muted: "#6f5c49", border: "#ebe1d2", accent: "#b93c12", accentText: "#ffffff", headFont: "impact", headUpper: true, radius: 6, pattern: "none", accentWords: "color" },
+  { id: "savane", name: "Savane", mood: "chaleur", dark: true, bg: "#1d160f", surface: "#272017", text: "#f7efe3", muted: "#c1b19b", border: "#3a2f22", accent: "#e3a32b", accentText: "#1d160f", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "color" },
+  { id: "minuit", name: "Minuit", mood: "tension maîtrisée", dark: true, bg: "#0e0e10", surface: "#18181b", text: "#f5f5f3", muted: "#a4a4a0", border: "#2a2a2e", accent: "#ff5a36", accentText: "#140705", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "aurore", name: "Aurore", mood: "élan léger", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#0f1729", muted: "#566074", border: "#e3e7ee", accent: "#2350d8", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "sable", name: "Sable", mood: "calme éditorial", dark: false, bg: "#f6f2ea", surface: "#fffdf8", text: "#2a2119", muted: "#6c5d4d", border: "#e4d9c8", accent: "#7c4a2d", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "ardoise", name: "Ardoise", mood: "autorité tranquille", dark: false, bg: "#f7f7f4", surface: "#ffffff", text: "#141414", muted: "#5c5c57", border: "#e2e2dc", accent: "#2f6b4f", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "lilas", name: "Lilas", mood: "rassurant", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#1b1730", muted: "#5e5a72", border: "#e7e5ee", accent: "#5b3fd6", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "citron", name: "Encre", mood: "franchise", dark: false, bg: "#f7f7f2", surface: "#ffffff", text: "#141414", muted: "#5a5a55", border: "#e3e3dc", accent: "#141414", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "lavande", name: "Lavande", mood: "envie d'avancer", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#1a1630", muted: "#5f5b74", border: "#e7e5ef", accent: "#5a3fd0", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "encre", name: "Nuit et or", mood: "curiosité vive", dark: true, bg: "#121433", surface: "#1a1d42", text: "#f5f4ff", muted: "#b2b0d2", border: "#2a2d5c", accent: "#f5c518", accentText: "#121433", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "color" },
+  { id: "foret", name: "Forêt", mood: "confiance calme", dark: false, bg: "#f6f8f5", surface: "#ffffff", text: "#13241a", muted: "#566a5d", border: "#dfe6e0", accent: "#1f6b45", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
+  { id: "corail", name: "Brique", mood: "franchise rassurante", dark: false, bg: "#ffffff", surface: "#ffffff", text: "#22140f", muted: "#6c5a53", border: "#ece4e0", accent: "#c23d22", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "color" },
+  { id: "orangine", name: "Orange", mood: "chaleur d'ici", dark: false, bg: "#fffaf3", surface: "#ffffff", text: "#23160b", muted: "#6c5747", border: "#efe3d4", accent: "#c2560c", accentText: "#ffffff", headFont: "sans", headUpper: false, radius: 6, pattern: "none", accentWords: "color" },
+  { id: "solaire", name: "Solaire", mood: "chaleur d'ici", dark: false, bg: "#fffaf3", surface: "#ffffff", text: "#2b1608", muted: "#6e5240", border: "#efe0cf", accent: "#b4410e", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
 ];
 
-/** Recettes de sections par angle. Toutes suivent la structure d'une page de vente éprouvée :
- *  héros, faits du produit, douleur ou résultat, contenu, bénéfices, déroulé, offre, garantie, questions.
- *  A : page complète (par défaut). B : page courte, pour un petit prix. C : page récit, prix sur fond sombre. */
+/** Recettes de sections par angle. Pages de produit courtes :
+ *  A : héros sur deux colonnes, puis le bloc « pourquoi » de l'angle, le contenu, l'offre, les questions
+ *      (sur grand écran seulement : un deuxième argument, la promesse, la garantie, un dernier appel).
+ *  B : la plus courte, héros centré, prix sur fond sombre.
+ *  Sur téléphone, seul le premier bloc « pourquoi » s'affiche (voir PageRenderer). */
+const H = (variant: string): SectionSpec => ({ type: "hero", variant });
+const S = (type: SectionType, variant: string): SectionSpec => ({ type, variant });
+const TAIL_A = [S("price", "box"), S("guarantee", "seal"), S("faq", "accordion"), S("ctaband", "photo")];
+const TAIL_B = [S("price", "dark"), S("faq", "accordion")];
 const RECIPES: Record<Angle, SectionSpec[][]> = {
   pain: [
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "problem", variant: "cards" }, { type: "promise", variant: "banner" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "grid" }, { type: "how", variant: "line" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
-    [{ type: "hero", variant: "bold" }, { type: "facts", variant: "strip" }, { type: "problem", variant: "cards" }, { type: "contents", variant: "steps" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "problem", variant: "cards" }, { type: "beforeAfter", variant: "columns" }, { type: "contents", variant: "steps" }, { type: "how", variant: "line" }, { type: "price", variant: "dark" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
+    [H("split"), S("problem", "cards"), S("promise", "banner"), S("contents", "steps"), S("benefits", "grid"), ...TAIL_A],
+    [H("bold"), S("problem", "cards"), S("contents", "steps"), ...TAIL_B],
   ],
   gain: [
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "beforeAfter", variant: "columns" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "how", variant: "line" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
-    [{ type: "hero", variant: "bold" }, { type: "facts", variant: "strip" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "promise", variant: "quote" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "how", variant: "line" }, { type: "price", variant: "dark" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
+    [H("split"), S("benefits", "grid"), S("beforeAfter", "columns"), S("contents", "steps"), ...TAIL_A],
+    [H("bold"), S("benefits", "grid"), S("contents", "steps"), ...TAIL_B],
   ],
   demo: [
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "grid" }, { type: "how", variant: "line" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
-    [{ type: "hero", variant: "bold" }, { type: "facts", variant: "strip" }, { type: "contents", variant: "steps" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "promise", variant: "banner" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "grid" }, { type: "how", variant: "line" }, { type: "price", variant: "dark" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
+    [H("split"), S("contents", "steps"), S("benefits", "grid"), S("promise", "quote"), ...TAIL_A],
+    [H("bold"), S("contents", "steps"), S("benefits", "grid"), ...TAIL_B],
   ],
   proof: [
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "promise", variant: "quote" }, { type: "contents", variant: "steps" }, { type: "benefits", variant: "grid" }, { type: "guarantee", variant: "seal" }, { type: "how", variant: "line" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
-    [{ type: "hero", variant: "bold" }, { type: "facts", variant: "strip" }, { type: "contents", variant: "steps" }, { type: "guarantee", variant: "seal" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }],
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "problem", variant: "cards" }, { type: "contents", variant: "steps" }, { type: "guarantee", variant: "seal" }, { type: "how", variant: "line" }, { type: "price", variant: "dark" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
+    [H("split"), S("benefits", "grid"), S("promise", "quote"), S("contents", "steps"), ...TAIL_A],
+    [H("bold"), S("benefits", "grid"), S("contents", "steps"), ...TAIL_B],
   ],
   objection: [
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "objections", variant: "cards" }, { type: "contents", variant: "steps" }, { type: "guarantee", variant: "seal" }, { type: "how", variant: "line" }, { type: "price", variant: "box" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
-    [{ type: "hero", variant: "bold" }, { type: "facts", variant: "strip" }, { type: "objections", variant: "cards" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "problem", variant: "cards" }, { type: "objections", variant: "cards" }, { type: "contents", variant: "steps" }, { type: "how", variant: "line" }, { type: "price", variant: "dark" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
+    [H("split"), S("objections", "cards"), S("contents", "steps"), S("benefits", "grid"), ...TAIL_A],
+    [H("bold"), S("objections", "cards"), S("contents", "steps"), ...TAIL_B],
   ],
   local: [
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "problem", variant: "cards" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "how", variant: "line" }, { type: "bonus", variant: "card" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
-    [{ type: "hero", variant: "bold" }, { type: "facts", variant: "strip" }, { type: "benefits", variant: "grid" }, { type: "contents", variant: "steps" }, { type: "price", variant: "box" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }],
-    [{ type: "hero", variant: "split" }, { type: "facts", variant: "strip" }, { type: "problem", variant: "cards" }, { type: "beforeAfter", variant: "columns" }, { type: "contents", variant: "steps" }, { type: "how", variant: "line" }, { type: "price", variant: "dark" }, { type: "guarantee", variant: "seal" }, { type: "faq", variant: "accordion" }, { type: "ctaband", variant: "photo" }],
+    [H("split"), S("problem", "cards"), S("beforeAfter", "columns"), S("contents", "steps"), ...TAIL_A],
+    [H("bold"), S("benefits", "grid"), S("contents", "steps"), ...TAIL_B],
   ],
 };
 
 /** Thèmes conseillés par angle (l'ordre compte : le premier est le choix par défaut). */
 const ANGLE_THEMES: Record<Angle, string[]> = {
-  pain: ["minuit", "citron", "nuit", "braise"],
-  gain: ["lavande", "aurore", "aube", "ciel"],
-  demo: ["aurore", "encre", "studio", "atelier"],
-  proof: ["foret", "ardoise", "marine", "papier"],
-  objection: ["corail", "lilas", "menthe", "coton"],
-  local: ["orangine", "solaire", "wax", "savane"],
+  pain: ["minuit", "nuit", "studio"],
+  gain: ["aurore", "aube", "lavande"],
+  demo: ["studio", "encre", "atelier"],
+  proof: ["ardoise", "foret", "marine"],
+  objection: ["papier", "corail", "menthe"],
+  local: ["orangine", "wax", "sable"],
 };
 
-const RECIPE_NAMES = ["A", "B", "C"];
+const RECIPE_NAMES = ["A", "B"];
 
 /** Catalogue des modèles fournis par Maketia : chaque angle × ses thèmes × ses recettes. */
 export const TEMPLATES: Template[] = (Object.keys(RECIPES) as Angle[]).flatMap((angle) =>
   ANGLE_THEMES[angle].flatMap((themeId) =>
     // Le premier thème de chaque angle et la recette A (page complète) donnent le modèle par défaut.
-    [0, 1, 2].map((i) => ({
+    RECIPE_NAMES.map((_, i) => ({
       sections: RECIPES[angle][i],
       i,
     })).map(({ sections, i }) => ({
