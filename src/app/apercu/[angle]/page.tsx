@@ -25,7 +25,8 @@ export default async function Apercu({
   if (!ex) return notFound();
   const t = (sp.modele && templateById(sp.modele)) || pickTemplate(angle as Angle, 0);
   const design = { ...designFromTemplate(t), heroImage: sp.photo === "1" ? photoExemple(angle as Angle) : null };
-  const w = Math.min(1600, Math.max(320, Number(sp.w) || 0)) || null;
+  const n = Number(sp.w);
+  const w = n > 0 ? Math.min(1600, Math.max(320, n)) : null;
   const page = <PageRenderer content={ex.content} design={design} product={EXEMPLE_PRODUIT} />;
   return w ? (
     <div id="apercu" style={{ width: w, margin: "0 auto" }}>{page}</div>

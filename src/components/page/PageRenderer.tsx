@@ -380,8 +380,8 @@ function renderSection(s: SectionSpec, x: Ctx): ReactNode {
             <div className="pg-cb">
               <h2 className="pg-h2">Prêt à commencer ?</h2>
               <T as="p" className="pg-cb-text" path="promise" value={c.promise} />
-              <CtaButton c={c} cta={x.cta} price product={product} />
-              <p className="pg-cb-note"><Icon name="lock" /> Paiement sécurisé · accès envoyé par e-mail</p>
+              <CtaButton c={c} cta={x.cta} product={product} />
+              <p className="pg-cb-note"><Icon name="lock" /> {nbsp(formatXof(product.priceXof))} · paiement sécurisé · accès par e-mail</p>
             </div>
           </div>
         </section>
@@ -415,7 +415,7 @@ function ModuleText({ i, value }: { i: number; value: string }) {
 
 function splitModule(t: string): [string, string] {
   const m = t.match(/^((?:Jour|Module|Partie|Leçon|Chapitre|Étape|Semaine)\s*\d+)\s*[:·–-]\s*(.+)$/i);
-  return m ? [m[1], m[2]] : ["", t];
+  return m ? [m[1], m[2].charAt(0).toUpperCase() + m[2].slice(1)] : ["", t];
 }
 
 function HOW(product: RenderProduct) {
