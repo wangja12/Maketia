@@ -15,7 +15,8 @@ jobs:
     if: ${{ vars.MAKETIA_URL != '' }}
     steps:
       - name: Relance des paiements non terminés (toutes les 15 minutes)
-        run: curl -fsS -H "Authorization: Bearer ${{ secrets.MAKETIA_CRON_SECRET }}" "${{ vars.MAKETIA_URL }}/api/cron/recovery"
+        run: |
+          curl -fsS -H "Authorization: Bearer ${{ secrets.MAKETIA_CRON_SECRET }}" "${{ vars.MAKETIA_URL }}/api/cron/recovery"
       - name: Optimisation (au début de chaque heure)
         run: |
           if [ "$(date -u +%M)" -lt 15 ]; then

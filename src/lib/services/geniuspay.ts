@@ -4,17 +4,20 @@ export { verifyGeniusPayWebhook } from "../core/geniuspay-signature.ts";
 
 /**
  * GeniusPay (Abidjan) : page de paiement hébergée Wave, Orange Money, MTN, Moov et carte, en FCFA.
- * Documentation : pay.genius.ci/docs/api et pay.genius.ci/docs/payout-api.
+ * GeniusPay a changé d'adresse en décembre 2026 : l'ancienne base pay.genius.ci est remplacée par geniuspay.ci.
+ * GENIUSPAY_BASE_URL permet de la changer sans toucher au code.
  */
 
-const API = "https://pay.genius.ci/api/v1/merchant";
+function apiBase(): string {
+  return `${(process.env.GENIUSPAY_BASE_URL || "https://geniuspay.ci").replace(/\/$/, "")}/api/v1/merchant`;
+}
 
 export function geniusPayEnabled(): boolean {
   return !!(process.env.GENIUSPAY_API_KEY && process.env.GENIUSPAY_SECRET_KEY);
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
+  const res = await fetch(`${apiBase()}${path}`, {
     ...init,
     headers: {
       "X-API-Key": env("GENIUSPAY_API_KEY"),
@@ -83,7 +86,7 @@ export async function geniusPayPayout(p: {
   idempotencyKey: string;
 }): Promise<{ reference: string; status: string; fees: number | null }> {
   const provider = { wave: "wave", orange: "orange_money", mtn: "mtn_money", moov: "moov_money" }[p.operator];
-  const res = await fetch(`${API}/payouts`, {
+  const res = await fetch(`${apiBase()}/payouts`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${envOptional("GENIUSPAY_PAYOUT_TOKEN") ?? env("GENIUSPAY_SECRET_KEY")}`,
