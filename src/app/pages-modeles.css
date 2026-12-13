@@ -108,7 +108,7 @@
 .pg-offer-guarantee { margin: 0; display: flex; align-items: center; gap: 8px; font-size: .88rem; font-weight: 600; color: var(--pg-muted); }
 .pg-offer-guarantee .pg-ico { color: var(--pg-ink); }
 .pg-price-box { width: 100%; display: grid; justify-items: center; }
-.pg-price-box .pg-btn-buy { max-width: none; }
+.pg-price-box .pg-btn-buy { max-width: none; width: 100%; padding-left: 16px; padding-right: 16px; }
 .pg-pay-logos { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; justify-content: center; }
 .pg-pay-logo { flex: none; width: 44px; height: 28px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #e5e5e2; border-radius: 4px; padding: 0; }
 .pg-pay-logo img { width: auto; height: auto; max-width: 34px; max-height: 18px; object-fit: contain; }
@@ -259,6 +259,7 @@
 .pg-band .pg-over, .pg-band .pg-h2 { color: var(--pg-accent-text); }
 .pg-ctaband .pg-btn { background: var(--pg-accent-text); color: var(--pg-accent); box-shadow: none; }
 .pg-ctaband .pg-h2 { max-width: 22em; }
+.pg-band-price { margin: 0; font-size: 1.1rem; }
 .pg-band .pg-offer { color: var(--pg-text); border-top-color: var(--pg-accent-text); }
 
 /* Offre en deux colonnes */

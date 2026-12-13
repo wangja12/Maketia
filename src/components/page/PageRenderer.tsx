@@ -483,8 +483,9 @@ function renderSection(s: SectionSpec, x: Ctx, tint: boolean): ReactNode {
       return (
         <section className="pg-sec pg-band pg-ctaband">
           <div className="pg-wrap pg-center-col">
-            <p className="pg-over">{product.title}</p>
-            <T as="h2" className="pg-h2" path="promise" value={c.promise} />
+            {/* Rappel court : le nom et le prix, sans répéter une phrase déjà lue plus haut. */}
+            <h2 className="pg-h2">{product.title}</h2>
+            <p className="pg-band-price"><b>{nbsp(formatXof(product.priceXof))}</b></p>
             <BuyButton c={c} cta={x.cta} />
           </div>
         </section>
