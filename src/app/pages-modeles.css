@@ -54,7 +54,7 @@
 /* Logos de paiement */
 .pg-pay-logos { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; justify-content: center; }
 .pg-pay-logo { flex: 0 1 44px; min-width: 0; height: 28px; display: grid; place-items: center; background: #fff; border: 1px solid #e5e5e2; border-radius: 4px; padding: 4px 5px; }
-.pg-pay-logo img { max-height: 100%; width: auto; object-fit: contain; }
+.pg-pay-logo img { height: 100%; width: 100%; max-width: 100%; object-fit: contain; }
 
 /* Héros */
 .pg-hero { padding: 28px 20px 40px; }
@@ -220,6 +220,11 @@
   .pg-hero-split .pg-hero-visual { grid-area: visual; margin: 0; }
   .pg-hero-split .pg-hero-photo, .pg-hero-split .pg-stage { aspect-ratio: 4 / 4.4; }
   .pg-hero-split .pg-cover { width: 52%; }
+  /* Titre à gauche, liste à droite, comme une page éditoriale */
+  .pg-problem .pg-wrap, .pg-benefits .pg-wrap, .pg-faq .pg-wrap, .pg-objections .pg-wrap {
+    display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); column-gap: 64px; align-items: start; }
+  .pg-problem .pg-head, .pg-benefits .pg-head, .pg-faq .pg-head, .pg-objections .pg-head { margin: 0; position: sticky; top: 24px; }
+  .pg-objections .pg-qa { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) { .pg-btn, .pg-faq-chev { transition: none; } }

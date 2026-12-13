@@ -121,7 +121,7 @@ export const THEMES: Theme[] = [
  *  Sur téléphone, seul le premier bloc « pourquoi » s'affiche (voir PageRenderer). */
 const H = (variant: string): SectionSpec => ({ type: "hero", variant });
 const S = (type: SectionType, variant: string): SectionSpec => ({ type, variant });
-const TAIL_A = [S("price", "box"), S("guarantee", "seal"), S("faq", "accordion"), S("ctaband", "photo")];
+const TAIL_A = [S("price", "box"), S("faq", "accordion"), S("ctaband", "photo")];
 const TAIL_B = [S("price", "dark"), S("faq", "accordion")];
 const RECIPES: Record<Angle, SectionSpec[][]> = {
   pain: [

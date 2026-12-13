@@ -423,7 +423,7 @@ function Offer({ x, dark }: { x: Ctx; dark: boolean }) {
           ))}
         </ul>
         <div className="pg-price-box">{checkout ?? <CtaButton c={c} cta={cta} />}</div>
-        <p className="pg-offer-note"><LockSimple {...ICO} className="pg-ico" weight="bold" />Wave, Orange Money, MTN, Moov ou carte bancaire</p>
+        <p className="pg-offer-note"><LockSimple {...ICO} className="pg-ico" weight="bold" />Wave, Orange Money, MTN, Moov ou carte</p>
         <PayLogos />
         {days && (
           <p className="pg-offer-guarantee">
