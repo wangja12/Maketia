@@ -107,7 +107,7 @@ export function PageRenderer({
             onBuy={cta}
             values={{
               titre: product.title,
-              prix: formatXof(product.priceXof),
+              prix: nbsp(formatXof(product.priceXof)),
               bouton: content.cta,
               imageHaut: design.heroImage,
               imagePresentation: design.aboutImage,
