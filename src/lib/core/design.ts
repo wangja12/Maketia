@@ -222,7 +222,7 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   facts: "Engagements",
   how: "Comment ça marche",
   pay: "Moyens de paiement",
-  ctaband: "Appel au milieu",
+  ctaband: "Rappel d’achat",
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
