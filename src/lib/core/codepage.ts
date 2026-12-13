@@ -103,10 +103,9 @@ var a=t.closest("a[href]");if(!a)return;var h=a.getAttribute("href")||"";
 e.preventDefault();
 if(h.charAt(0)==="#"&&h.length>1){var el=document.getElementById(decodeURIComponent(h.slice(1)));if(el)P({maketia:"defiler",y:Math.round(el.getBoundingClientRect().top+window.scrollY)});}
 },true);
-var H=function(){P({maketia:"hauteur",value:Math.ceil(document.documentElement.scrollHeight)})};
+var H=function(){var b=document.body;if(b)P({maketia:"hauteur",value:Math.ceil(Math.max(b.scrollHeight,b.getBoundingClientRect().height))})};
+document.addEventListener("DOMContentLoaded",function(){H();if(window.ResizeObserver)new ResizeObserver(H).observe(document.body);});
 addEventListener("load",H);
-if(window.ResizeObserver)new ResizeObserver(H).observe(document.documentElement);
-document.addEventListener("DOMContentLoaded",H);
 })();`;
 
 /** Document complet affiché dans le cadre isolé. */
@@ -116,7 +115,7 @@ export function sandboxDocument(html: string, values: CodeValues, origin: string
     "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\">" +
     `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(codeCsp(origin))}">` +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    "<style>html,body{margin:0}</style>" +
+    "<style>html,body{margin:0}body{display:flow-root}</style>" +
     `<script>${BRIDGE}</script>` +
     `</head><body>${body}</body></html>`
   );
