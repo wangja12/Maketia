@@ -6,12 +6,10 @@ import { currentUser } from "@/lib/auth/index.ts";
 import { one, q } from "@/lib/db/index.ts";
 import { parsePriceXof, requireText, normalizePhone } from "@/lib/core/validation.ts";
 import { uniqueSlug } from "@/lib/core/slug.ts";
-import { evenWeights } from "@/lib/core/abtest.ts";
 import { ANGLE_LIST, auditContent, type SalesPageContent } from "@/lib/core/salespage.ts";
-import { designFromTemplate, pickTemplate } from "@/lib/core/design.ts";
 import { encryptSecret } from "@/lib/core/cryptobox.ts";
-import { generateSalesPage, GenerationError } from "@/lib/services/ai.ts";
-import { loadBrief } from "@/lib/services/brief.ts";
+import { GenerationError } from "@/lib/services/ai.ts";
+import { writePages, DEFAULT_ANGLES } from "@/lib/services/pages-gen.ts";
 import { decideProposal } from "@/lib/services/proposals.ts";
 import { connectPayout } from "@/lib/services/payout-setup.ts";
 import { env } from "@/lib/env.ts";
@@ -61,7 +59,15 @@ export async function createProduct(fd: FormData) {
   if (type === "course") {
     await q`insert into course_modules (product_id, title, position) values (${row.id}, 'Module 1', 0)`;
   }
-  redirect(productPath(row.id));
+  // Trois pages écrites tout de suite (problème, transformation, démonstration), en test à parts égales.
+  let pagesOk = true;
+  try {
+    await writePages(row.id, DEFAULT_ANGLES);
+  } catch (e) {
+    console.error("[produit] pages automatiques", e);
+    pagesOk = false;
+  }
+  redirect(`${productPath(row.id)}${pagesOk ? "?pages=ok" : "?pages=erreur"}`);
 }
 
 export async function updateProduct(fd: FormData) {
@@ -171,31 +177,11 @@ export async function generateVariants(fd: FormData): Promise<void> {
   const angles = ANGLE_LIST.filter((a) => fd.get(`angle_${a}`) === "on");
   if (angles.length === 0) throw new Error("Choisis au moins un angle.");
   if (angles.length > 6) throw new Error("Six pages au maximum.");
-  const brief = await loadBrief(productId);
-
-  let pages: SalesPageContent[];
   try {
-    pages = await Promise.all(angles.map((a) => generateSalesPage(brief, a)));
+    await writePages(productId, angles);
   } catch (e) {
     if (e instanceof GenerationError) throw new Error(e.message);
     throw e;
-  }
-
-  // Les nouvelles variantes remplacent les anciennes en test ; les anciennes sont mises en pause, pas supprimées.
-  await q`update page_variants set status = 'paused', weight = 0 where product_id = ${productId} and status in ('active', 'winner')`;
-  const existing = await q<{ label: string }>`select label from page_variants where product_id = ${productId}`;
-  const used = new Set(existing.map((v) => v.label));
-  const weights = evenWeights(angles.length);
-  const salt = Math.floor(Math.random() * 1000);
-  for (const [i, angle] of angles.entries()) {
-    const design = designFromTemplate(pickTemplate(angle, salt + i));
-    let label = String.fromCharCode(65 + i);
-    for (let c = 65; used.has(label) && c < 91; c++) label = String.fromCharCode(c);
-    used.add(label);
-    const status = angles.length === 1 ? "winner" : "active";
-    await q`
-      insert into page_variants (product_id, label, angle, content, design, status, weight)
-      values (${productId}, ${label}, ${angle}, ${JSON.stringify(pages[i])}::jsonb, ${JSON.stringify(design)}::jsonb, ${status}, ${weights[i]})`;
   }
   revalidatePath(productPath(productId));
 }

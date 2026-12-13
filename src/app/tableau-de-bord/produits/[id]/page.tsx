@@ -23,7 +23,8 @@ import { FileUploader } from "./FileUploader.tsx";
 import { storageDriver } from "@/lib/storage.ts";
 import { LessonUploader } from "./LessonUploader.tsx";
 
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pages?: string }> }) {
+  const sp = await searchParams;
   const { id } = await params;
   const user = await currentUser();
   if (!user) return notFound();
@@ -94,6 +95,12 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
       <section className="card">
         <h2>Pages de vente</h2>
+        {sp.pages === "ok" && variants.length > 0 && (
+          <p className="notice">Tes {variants.length} premières pages sont écrites et en test à parts égales. Ouvre-les pour les relire.</p>
+        )}
+        {sp.pages === "erreur" && (
+          <p className="error">L'IA n'a pas pu écrire tes pages cette fois. Choisis tes angles ci-dessous et relance l'écriture.</p>
+        )}
         <p className="small muted">
           Choisis de une à six pages. Chaque angle touche une émotion différente et reçoit son propre modèle visuel. Un seul lien répartit
           les visiteurs entre les pages, et une personne qui revient retrouve la même.

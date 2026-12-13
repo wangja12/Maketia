@@ -25,7 +25,8 @@ export default function NewProduct() {
         <label htmlFor="bonus">4. Y a-t-il un bonus ? (facultatif)</label>
         <textarea id="bonus" name="bonus" />
         <p className="small muted">5. Le prix : c'est celui indiqué plus haut.</p>
-        <button type="submit">Créer le produit</button>
+        <p className="small muted">En créant le produit, l'IA écrit tout de suite 3 pages de vente (problème, transformation, démonstration), mises en test à parts égales. Ça prend quelques secondes.</p>
+        <button type="submit">Créer le produit et écrire mes pages</button>
       </form>
     </div>
   );
