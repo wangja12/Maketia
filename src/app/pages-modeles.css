@@ -265,6 +265,7 @@
 .pg-split { display: grid; gap: 32px; align-items: start; }
 .pg-split-text .pg-offer-list { margin-top: 16px; }
 .pg-split-visual { margin-top: 24px; }
+.pg-split-lead { margin-top: 12px; }
 .apercu-capture .pg-sticky { display: none; }
 
 @container (min-width: 760px) {

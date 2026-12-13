@@ -525,15 +525,12 @@ function Offer({ x, tint, variant }: { x: Ctx; tint: boolean; variant: string })
           <div className="pg-split">
             <div className="pg-split-text">
               <T as="h3" className="pg-h3" path="promise" value={c.promise} />
-              {/* Pas la liste du contenu ici : elle est déjà plus haut sur la page. L'image du créateur, sinon ce qu'il y gagne. */}
-              {x.design.aboutImage || x.design.heroImage ? (
-                <ProductImage src={x.design.aboutImage || x.design.heroImage} alt={product.title} slot="about" className="pg-split-visual" />
+              {/* Rien de déjà vu plus haut : ni la liste du contenu, ni une photo répétée. La 3e image du créateur
+                  si la foire aux questions ne l'affiche pas, sinon la phrase d'accroche. */}
+              {splitImage(x.design) ? (
+                <ProductImage src={splitImage(x.design)} alt={product.title} slot="faq" className="pg-split-visual" />
               ) : (
-                <ul className="pg-offer-list">
-                  {c.benefits.slice(0, 4).map((t, i) => (
-                    <li key={i}><FaCheck {...ICO} className="pg-li-ico" /><span>{t}</span></li>
-                  ))}
-                </ul>
+                <T as="p" className="pg-lead pg-split-lead" path="subheadline" value={c.subheadline} />
               )}
             </div>
             {box}
@@ -550,6 +547,12 @@ function Offer({ x, tint, variant }: { x: Ctx; tint: boolean; variant: string })
       </div>
     </section>
   );
+}
+
+function splitImage(d: PageDesign): string | null {
+  const faq = d.sections.find((s) => s.type === "faq");
+  const faqShowsImage = !!faq && !faq.hidden && faq.variant !== "columns";
+  return !faqShowsImage && d.faqImage ? d.faqImage : null;
 }
 
 function lowerFirst(s: string): string {
