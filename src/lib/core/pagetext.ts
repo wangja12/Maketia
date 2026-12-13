@@ -6,18 +6,26 @@ import type { SalesPageContent } from "./salespage.ts";
 /** Coupe un titre en deux : la partie principale et les derniers mots à mettre en valeur. */
 export function splitAccent(title: string): [string, string] {
   const t = title.trim();
+  const isWord = (w: string) => /[\p{L}\p{N}]/u.test(w);
+  const count = (x: string) => x.split(/\s+/).filter(isWord).length;
   const words = t.split(/\s+/);
-  if (words.length < 4) return [t, ""];
+  if (words.filter(isWord).length < 4) return [t, ""];
+  // Une question suivie d'une courte relance : « … ? Parlons-en. » met la relance en valeur.
+  const q = t.match(/^(.+[?!…])\s+([^?!…]+)$/u);
+  if (q && count(q[2]) >= 1 && count(q[2]) <= 4) return [q[1].trim(), q[2].trim()];
   for (const sep of [" : ", ", "]) {
     const at = t.lastIndexOf(sep);
     if (at > 0) {
       const tail = t.slice(at + sep.length).trim();
-      const n = tail.split(/\s+/).length;
+      const n = count(tail);
       if (n >= 2 && n <= 6) return [t.slice(0, at + sep.length).trim(), tail];
     }
   }
-  const take = words.length >= 7 ? 3 : 2;
-  return [words.slice(0, -take).join(" "), words.slice(-take).join(" ")];
+  const take = words.filter(isWord).length >= 7 ? 3 : 2;
+  let cut = words.length - take;
+  // Pas de ponctuation seule en tête de la partie mise en valeur.
+  while (cut < words.length - 1 && !isWord(words[cut])) cut++;
+  return [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
 }
 
 /** Chiffres clés tirés uniquement du produit lui-même : jamais de résultat ni de nombre d'acheteurs inventé. */

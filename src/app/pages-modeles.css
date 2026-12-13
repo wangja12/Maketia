@@ -383,3 +383,5 @@
 .pg-ardoise .pg-hero, .pg-sable .pg-hero { border-bottom: 1px solid var(--pg-border); }
 
 @media (prefers-reduced-motion: reduce) { .pg-btn { transition: none; } .pg-btn:hover { transform: none; } }
+
+.pg-nowrap{white-space:nowrap}

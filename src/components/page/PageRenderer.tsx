@@ -84,7 +84,7 @@ export function PageRenderer({
       ))}
       <div className="pg-sticky">
         <button type="button" className="pg-btn" onClick={cta}>
-          {content.cta} · {formatXof(product.priceXof)}
+          {content.cta} · <span className="pg-nowrap">{formatXof(product.priceXof)}</span>
         </button>
       </div>
     </div>

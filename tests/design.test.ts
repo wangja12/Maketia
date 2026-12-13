@@ -88,3 +88,12 @@ test("chiffres clés : seulement des faits du produit", async () => {
   assert.equal(f[0].big, String(c.contents.length));
   assert.ok(f.some((x) => x.big === "7 jours"));
 });
+
+test("splitAccent ne met jamais une ponctuation seule en valeur", async () => {
+  const { splitAccent } = await import("../src/lib/core/pagetext.ts");
+  const [a, b] = splitAccent("« Excel, ce n'est pas pour moi » ? Parlons-en.");
+  assert.equal(b, "Parlons-en.");
+  assert.equal(`${a} ${b}`, "« Excel, ce n'est pas pour moi » ? Parlons-en.");
+  const [, c] = splitAccent("Marre de perdre des heures sur un tableau Excel ?");
+  assert.equal(c, "tableau Excel ?");
+});
