@@ -15,12 +15,13 @@ export default function Privacy() {
       <p>
         Cette politique explique comment <V v={E.nom} hint="nom de l'éditeur" /> traite les données personnelles sur Maketia, conformément
         à la loi n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel. L'autorité de contrôle est l'ARTCI
-        (Autorité de Régulation des Télécommunications/TIC de Côte d'Ivoire). Récépissé de déclaration :{" "}
-        <V v={E.declarationArtci} hint="numéro ARTCI" />.
+        (Autorité de Régulation des Télécommunications/TIC de Côte d'Ivoire).
+        {E.declarationArtci ? <> Référence ARTCI : {E.declarationArtci}.</> : null}
       </p>
       <h2>Responsable du traitement</h2>
       <p>
-        <V v={E.nom} hint="nom" />, <V v={E.adresse} hint="adresse" />, <V v={E.email} hint="e-mail de contact" />.
+        <V v={E.nom} hint="nom et prénoms" />, {E.adresse ?? <><V v={E.ville} hint="ville" />, Côte d'Ivoire</>}, joignable à{" "}
+        <V v={E.email} hint="e-mail de contact" />.
       </p>
       <h2>Données collectées et pourquoi</h2>
       <ul>
@@ -40,8 +41,8 @@ export default function Privacy() {
       <p>
         Certains prestataires sont situés hors de Côte d'Ivoire : hébergement (Vercel, États-Unis), base de données (Neon), stockage des
         fichiers (Vercel Blob), vidéo (Mux), envoi des e-mails (Resend), rédaction des pages par l'IA (Google, API Gemini), alertes (Telegram).
-        Le paiement est traité par GeniusPay. Ces transferts sont encadrés comme le prévoit la loi n° 2013-450 et font l'objet de
-        l'autorisation de l'ARTCI lorsqu'elle est requise.
+        Le paiement est traité par GeniusPay. Comme le prévoit la loi n° 2013-450, ces transferts sont soumis à l'autorisation préalable
+        de l'ARTCI.
       </p>
       <h2 id="cookies">Cookies et mesure d'audience</h2>
       <ul>

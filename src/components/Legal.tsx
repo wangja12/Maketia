@@ -3,9 +3,14 @@ import { SiteFooter } from "./SiteFooter.tsx";
 import { SiteHeader } from "./landing/SiteHeader.tsx";
 import { MISE_A_JOUR } from "@/lib/legal.ts";
 
-/** Valeur à compléter : surlignée tant qu'elle manque. */
+/** Valeur obligatoire : surlignée « À compléter » tant qu'elle manque. */
 export function V({ v, hint }: { v: string | null; hint: string }) {
-  return v ? <>{v}</> : <mark className="todo">[À compléter : {hint}]</mark>;
+  return v ? <>{v}</> : <mark className="todo">À compléter : {hint}</mark>;
+}
+
+/** Ligne facultative : n'apparaît pas tant que la valeur manque. */
+export function Opt({ label, v }: { label: string; v: string | null }) {
+  return v ? <li>{label} : {v}</li> : null;
 }
 
 export function LegalPage({ title, children }: { title: string; children?: ReactNode }) {

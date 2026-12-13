@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { LegalPage, V } from "@/components/Legal.tsx";
-import { EDITEUR as E, HEBERGEUR as H } from "@/lib/legal.ts";
+import { LegalPage, Opt, V } from "@/components/Legal.tsx";
+import { EDITEUR as E, HEBERGEUR as H, enNomPropre } from "@/lib/legal.ts";
 
 export const metadata = {
   title: "Mentions légales",
@@ -17,15 +17,17 @@ export default function MentionsLegales() {
       </p>
       <h2>Éditeur du site</h2>
       <ul>
-        <li>Nom ou raison sociale : <V v={E.nom} hint="nom de la société ou ton nom" /></li>
-        <li>Forme juridique : <V v={E.forme} hint="SARL, SAS, entreprise individuelle…" /></li>
-        <li>Capital social : <V v={E.capital} hint="montant, si société" /></li>
-        <li>RCCM : <V v={E.rccm} hint="numéro au registre du commerce" /></li>
-        <li>Numéro de compte contribuable : <V v={E.ncc} hint="NCC" /></li>
-        <li>Siège : <V v={E.adresse} hint="adresse complète" /></li>
-        <li>E-mail : <V v={E.email} hint="adresse de contact" /></li>
-        <li>Téléphone : <V v={E.telephone} hint="numéro de contact" /></li>
-        <li>Directeur de la publication : <V v={E.directeurPublication} hint="nom et prénom" /></li>
+        <li>
+          {enNomPropre() ? "Éditeur (personne physique)" : "Raison sociale"} : <V v={E.nom} hint="nom et prénoms" />
+        </li>
+        <Opt label="Forme juridique" v={E.forme} />
+        <Opt label="Capital social" v={E.capital} />
+        <Opt label="RCCM" v={E.rccm} />
+        <Opt label="Numéro de compte contribuable" v={E.ncc} />
+        {E.adresse ? <li>Siège : {E.adresse}</li> : <li>Ville : <V v={E.ville} hint="ville" />, Côte d'Ivoire</li>}
+        <li>E-mail : <V v={E.email} hint="e-mail de contact" /></li>
+        <Opt label="Téléphone" v={E.telephone} />
+        <li>Directeur de la publication : <V v={E.directeurPublication ?? E.nom} hint="nom et prénoms" /></li>
       </ul>
       <h2>Hébergeur</h2>
       <p>
@@ -34,7 +36,7 @@ export default function MentionsLegales() {
       <h2>Données personnelles</h2>
       <p>
         Le traitement des données personnelles est décrit dans la <Link href="/confidentialite">politique de confidentialité</Link>.
-        Déclaration auprès de l'ARTCI : <V v={E.declarationArtci} hint="numéro du récépissé" />.
+        {E.declarationArtci ? <> Référence ARTCI : {E.declarationArtci}.</> : null}
       </p>
       <h2>Propriété intellectuelle</h2>
       <p>

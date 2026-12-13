@@ -1,18 +1,28 @@
 // Informations de l'éditeur du site, reprises dans les mentions légales, les CGU et la politique de confidentialité.
-// Chaque valeur à null s'affiche « À compléter » en surligné jusqu'à ce qu'elle soit remplie.
+//
+// Lancement en nom propre (personne physique, sans société pour l'instant) : seuls trois champs sont à remplir.
+// Tant qu'ils valent null, ils s'affichent « À compléter » en surligné.
+// Les champs facultatifs (société, RCCM, NCC, etc.) restent masqués tant qu'ils valent null.
 
 export const EDITEUR = {
-  nom: null as string | null, // Nom de la société, ou ton nom si tu exerces en nom propre
-  forme: null as string | null, // Ex. : SARL, SAS, entreprise individuelle
+  // ── À remplir avant l'ouverture publique ──
+  nom: null as string | null, // Nom et prénoms de l'éditeur, aussi directeur de la publication
+  email: null as string | null, // Adresse e-mail de contact publique
+  ville: "Abidjan" as string | null, // Ville de résidence
+
+  // ── Facultatif : affiché seulement une fois renseigné ──
+  forme: null as string | null, // Ex. : entreprenant, entreprise individuelle, SARL, SASU
   capital: null as string | null, // Ex. : 1 000 000 FCFA (si société)
   rccm: null as string | null, // Numéro au registre du commerce (RCCM)
   ncc: null as string | null, // Numéro de compte contribuable (NCC)
-  adresse: null as string | null, // Adresse complète du siège
-  email: null as string | null, // Adresse de contact
+  adresse: null as string | null, // Adresse complète du siège (si société)
   telephone: null as string | null,
-  directeurPublication: null as string | null, // Personne responsable du contenu du site
-  declarationArtci: null as string | null, // Numéro du récépissé de déclaration à l'ARTCI
+  directeurPublication: null as string | null, // Si différent de l'éditeur
+  declarationArtci: null as string | null, // Numéro de l'autorisation ou du récépissé ARTCI
 };
+
+/** Vrai tant que l'éditeur n'a pas déclaré de société. */
+export const enNomPropre = () => !EDITEUR.forme && !EDITEUR.rccm;
 
 export const HEBERGEUR = {
   nom: "Vercel Inc.",
