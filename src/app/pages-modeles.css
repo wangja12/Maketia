@@ -109,8 +109,8 @@
 .pg-price-box { width: 100%; display: grid; justify-items: center; }
 .pg-price-box .pg-btn-buy { max-width: none; }
 .pg-pay-logos { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; justify-content: center; }
-.pg-pay-logo { flex: 0 1 44px; min-width: 0; height: 28px; overflow: hidden; display: grid; place-items: center; background: #fff; border: 1px solid #e5e5e2; border-radius: 4px; padding: 4px 5px; }
-.pg-pay-logo img { width: auto; height: auto; max-width: 100%; max-height: 18px; object-fit: contain; }
+.pg-pay-logo { flex: none; width: 44px; height: 28px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #e5e5e2; border-radius: 4px; padding: 0; }
+.pg-pay-logo img { width: auto; height: auto; max-width: 34px; max-height: 18px; object-fit: contain; }
 /* Le logo Wave est un rond plein : plus petit pour avoir le même poids visuel que les autres */
 .pg-pay-logo img[alt="Wave"] { width: 18px; height: 18px; border-radius: 50%; }
 
