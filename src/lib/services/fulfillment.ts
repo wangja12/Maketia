@@ -25,12 +25,20 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     title: string;
     type: string;
     commission_bps: number;
+    kind: string;
+    delivers_access: boolean;
+    buyer_phone: string | null;
+    upsell_title: string | null;
+    parent_reference: string | null;
   }>`
     select o.id, o.status, o.amount_xof, o.product_id, o.creator_id, o.buyer_email, o.buyer_name, o.bump_included, o.discount_id,
-           p.title, p.type, c.commission_bps
+           p.title, p.type, c.commission_bps, o.kind, o.delivers_access, o.buyer_phone,
+           pp.upsell_title, po.reference as parent_reference
     from orders o
     join products p on p.id = o.product_id
     join profiles c on c.id = o.creator_id
+    left join orders po on po.id = o.parent_order_id
+    left join products pp on pp.id = po.product_id
     where o.reference = ${reference}`;
   if (!order) return "unknown";
   if (order.status === "paid") return "already";
@@ -48,11 +56,33 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     returning id`;
   if (!updated.length) return "already";
 
-  await q`
-    insert into access_grants (order_id, product_id, buyer_email, includes_bump)
-    values (${order.id}, ${order.product_id}, ${order.buyer_email}, ${order.bump_included})
-    on conflict (order_id) do nothing`;
+  if (order.delivers_access) {
+    await q`
+      insert into access_grants (order_id, product_id, buyer_email, includes_bump)
+      values (${order.id}, ${order.product_id}, ${order.buyer_email}, ${order.bump_included})
+      on conflict (order_id) do nothing`;
+  }
   if (order.discount_id) await q`update discounts set used_at = now() where id = ${order.discount_id}`;
+
+  // Offre après paiement livrée par le créateur lui-même : on lui transmet les coordonnées de l'acheteur.
+  if (order.kind === "upsell" && !order.delivers_access) {
+    const offer = order.upsell_title ?? "ton offre";
+    const contact = [order.buyer_name, order.buyer_email, order.buyer_phone].filter(Boolean).join(" · ");
+    await Promise.allSettled([
+      sendMail({
+        to: order.buyer_email,
+        subject: `C'est payé : ${offer}`,
+        text: `Bonjour${order.buyer_name ? " " + order.buyer_name : ""},\n\nTon paiement pour « ${offer} » (${formatXof(order.amount_xof)}) est bien reçu. Le créateur va te contacter à cette adresse pour la suite.\n\nTon reçu : ${siteUrl()}/merci/${reference}`,
+      }),
+      notifyCreator(
+        order.creator_id,
+        "sale",
+        `Offre après achat vendue : ${offer}`,
+        `${saleAlert({ productTitle: offer, amount: order.amount_xof, bump: false, channel: channelLabel(paid.channel) })}\nÀ contacter pour livrer : ${contact}`,
+      ),
+    ]);
+    return "done";
+  }
 
   const product = { title: order.title, type: order.type };
   const title = product?.title ?? "ton achat";

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { formatXof } from "@/lib/core/money.ts";
 import { acceptOffers, proposeOffers } from "../../pages-actions.ts";
 
@@ -9,11 +9,14 @@ export function OffersPanel({
   productId,
   productPrice,
   current,
+  otherProducts,
 }: {
   productId: string;
   productPrice: number;
-  current: { remainingPain: string | null; bump: Offer | null; upsell: Offer | null };
+  current: { remainingPain: string | null; bump: Offer | null; upsell: Offer | null; upsellProductId: string | null };
+  otherProducts: { id: string; title: string }[];
 }) {
+  const [upsellProductId, setUpsellProductId] = useState<string>(current.upsellProductId ?? "");
   const [pain, setPain] = useState(current.remainingPain ?? "");
   const [bump, setBump] = useState<Offer | null>(current.bump);
   const [upsell, setUpsell] = useState<Offer | null>(current.upsell);
@@ -32,12 +35,16 @@ export function OffersPanel({
   }
   function accept() {
     start(async () => {
-      const r = await acceptOffers({ productId, remainingPain: pain, bump, upsell });
-      setMsg(r.ok ? { ok: true, text: "Offres enregistrées. L'ajout au paiement apparaît sur tes pages." } : { ok: false, text: r.error });
+      const r = await acceptOffers({ productId, remainingPain: pain, bump, upsell, upsellProductId: upsellProductId || null });
+      setMsg(
+        r.ok
+          ? { ok: true, text: "Offres enregistrées. L'ajout apparaît au paiement, et l'offre après achat sur la page de remerciement." }
+          : { ok: false, text: r.error },
+      );
     });
   }
 
-  const box = (label: string, o: Offer | null, set: (o: Offer | null) => void, note: string) => (
+  const box = (label: string, o: Offer | null, set: (o: Offer | null) => void, note: string, extra?: ReactNode) => (
     <div className="mq-card">
       <span className="mq-tag">{label}</span>
       {o ? (
@@ -48,6 +55,7 @@ export function OffersPanel({
           <textarea rows={2} value={o.pitch} onChange={(e) => set({ ...o, pitch: e.target.value })} />
           <label className="small">Prix (FCFA)</label>
           <input type="number" min={100} step={500} value={o.priceXof} onChange={(e) => set({ ...o, priceXof: Number(e.target.value) || 0 })} />
+          {extra}
           <p className="small muted">{note}</p>
           <button type="button" className="secondary" onClick={() => set(null)}>Retirer cette offre</button>
         </>
@@ -66,7 +74,21 @@ export function OffersPanel({
       )}
       <div className="mq-offer">
         {box("Au paiement · case à cocher", bump, setBump, bump ? `Panier avec l'ajout : ${formatXof(productPrice + bump.priceXof)}` : "")}
-        {box("Juste après le paiement", upsell, setUpsell, "Enregistrée maintenant, affichée après le paiement dans une prochaine version.")}
+        {box(
+          "Juste après le paiement",
+          upsell,
+          setUpsell,
+          "Affichée sur la page de remerciement, une seule fois, avec les coordonnées de l'acheteur déjà remplies.",
+          <>
+            <label className="small" htmlFor="upsell-delivery">Ce que l'acheteur reçoit</label>
+            <select id="upsell-delivery" value={upsellProductId} onChange={(e) => setUpsellProductId(e.target.value)}>
+              <option value="">Un service que je livre moi-même (je reçois ses coordonnées)</option>
+              {otherProducts.map((p) => (
+                <option key={p.id} value={p.id}>L'accès à mon produit « {p.title} »</option>
+              ))}
+            </select>
+          </>,
+        )}
       </div>
       <div className="row" style={{ marginTop: 12 }}>
         <button type="button" className="secondary" disabled={pending} onClick={propose}>{pending ? "L'IA réfléchit…" : "Proposer avec l'IA"}</button>

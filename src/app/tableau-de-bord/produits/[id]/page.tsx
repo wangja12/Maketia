@@ -41,6 +41,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     upsell_title: string | null;
     upsell_description: string | null;
     upsell_price_xof: number | null;
+    upsell_product_id: string | null;
     offer_pain: string | null;
     coaching_offer_url: string | null;
     autopilot: boolean;
@@ -48,6 +49,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     download_max: number;
   }>`select * from products where id = ${id} and creator_id = ${user.id}`;
   if (!product) return notFound();
+
+  const otherProducts = await q<{ id: string; title: string }>`
+    select id, title from products where creator_id = ${user.id} and id <> ${id} order by created_at desc limit 50`;
 
   const [files, modules, lessons, variants, metrics] = await Promise.all([
     q<{ id: string; filename: string; size_bytes: string | number | null; is_bump: boolean }>`
@@ -184,7 +188,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             remainingPain: product.offer_pain,
             bump: product.bump_title && product.bump_price_xof != null ? { title: product.bump_title, pitch: product.bump_description ?? "", priceXof: product.bump_price_xof } : null,
             upsell: product.upsell_title && product.upsell_price_xof != null ? { title: product.upsell_title, pitch: product.upsell_description ?? "", priceXof: product.upsell_price_xof } : null,
+            upsellProductId: product.upsell_product_id,
           }}
+          otherProducts={otherProducts}
         />
       </section>
 

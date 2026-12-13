@@ -279,3 +279,18 @@
 .editor-blocks li { flex-wrap: wrap; }
 .editor-blocks .editor-block-name { flex-basis: 100%; }
 .editor-blocks select { flex: 1; min-width: 0; }
+.pg-price-box .pg-recap { margin: 0 0 14px; padding: 10px 14px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: var(--pg-radius); text-align: left; font-size: 15px; }
+.pg-recap div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.pg-recap dt { font-weight: 400; }
+.pg-recap dd { margin: 0; white-space: nowrap; }
+.pg-recap .pg-recap-total { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); margin-top: 4px; padding-top: 7px; font-weight: 700; }
+.mq-sub { margin: 26px 0 12px; font-size: 1.1rem; }
+.mq-buyer .pg-price-box { --pg-accent: #0073ba; --pg-radius: 10px; color: var(--text); padding: 0; background: none; box-shadow: none; }
+.mq-buyer .pg-bump { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; padding: 14px; border: 2px dashed #0073ba; border-radius: 10px; background: #f0f8ff; cursor: pointer; text-align: left; }
+.mq-buyer .pg-bump input { width: auto; margin: 4px 0 0; flex: none; }
+.mq-buyer .pg-recap { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px; }
+.mq-fake-btn { display: block; text-align: center; background: #0073ba; color: #fff; padding: 14px; border-radius: 10px; font-weight: 600; }
+.mq-thanks { margin: 0 0 4px !important; color: var(--text) !important; }
+.mq-buyer .upsell { margin: 12px 0 0; padding: 18px 14px; }
+.mq-buyer .upsell h2 { font-size: 20px; }
+.mq-buyer .upsell p { color: var(--text); }

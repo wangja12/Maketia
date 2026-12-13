@@ -167,7 +167,6 @@ function Checkout(props: {
 
   return (
     <form onSubmit={submit}>
-      {total !== product.priceXof && <p className="small">Total avec l'ajout : <b>{formatXof(total)}</b></p>}
       {props.initialCode && <p className="small">Code {props.initialCode} : la réduction sera appliquée s'il est encore valable.</p>}
       <label htmlFor="name">Ton nom</label>
       <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
@@ -183,10 +182,22 @@ function Checkout(props: {
           {product.bump.description && <span className="small muted"> {product.bump.description}</span>}
         </label>
       )}
+      {product.bump && <OrderRecap price={product.priceXof} bump={bump ? product.bump : null} />}
       <button className="pg-btn pg-btn-lg" type="submit" disabled={busy || props.disabled}>{busy ? "Redirection vers le paiement…" : props.cta}</button>
       <p className="small">Paiement sécurisé : Wave, Orange Money, MTN, Moov ou carte bancaire.</p>
       <PaymentLogos />
       {error && <p className="error" role="alert">{error}</p>}
     </form>
+  );
+}
+
+/** Récapitulatif du panier, mis à jour quand l'acheteur coche l'ajout. */
+export function OrderRecap({ price, bump }: { price: number; bump: { title: string; priceXof: number } | null }) {
+  return (
+    <dl className="pg-recap" aria-live="polite">
+      <div><dt>Produit</dt><dd>{formatXof(price)}</dd></div>
+      {bump && <div><dt>{bump.title}</dt><dd>+ {formatXof(bump.priceXof)}</dd></div>}
+      <div className="pg-recap-total"><dt>Total</dt><dd>{formatXof(price + (bump ? bump.priceXof : 0))}</dd></div>
+    </dl>
   );
 }

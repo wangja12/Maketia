@@ -287,3 +287,19 @@ create table if not exists rate_events (
 ;
 create index if not exists rate_events_lookup_idx on rate_events (bucket, key_hash, created_at)
 ;
+-- Offre après paiement (upsell) : commande liée à la commande d'origine --------------------------
+alter table products add column if not exists upsell_product_id uuid references products(id) on delete set null
+;
+alter table orders add column if not exists kind text not null default 'main'
+;
+alter table orders drop constraint if exists orders_kind_check
+;
+alter table orders add constraint orders_kind_check check (kind in ('main','upsell'))
+;
+alter table orders add column if not exists parent_order_id uuid references orders(id) on delete set null
+;
+-- false : l'offre est un service livré par le créateur (pas d'accès automatique à un produit)
+alter table orders add column if not exists delivers_access boolean not null default true
+;
+create index if not exists orders_parent_idx on orders (parent_order_id)
+;

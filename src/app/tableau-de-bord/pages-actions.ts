@@ -85,8 +85,23 @@ export async function proposeOffers(productId: string): Promise<{ ok: true; idea
 const OfferSchema = z.object({ title: z.string().min(2).max(90), pitch: z.string().max(300), priceXof: z.number().int().min(100).max(5_000_000) });
 
 /** Le créateur valide les offres (éventuellement modifiées) : rien n'est mis en ligne sans ce clic. */
-export async function acceptOffers(input: { productId: string; remainingPain: string; bump: unknown; upsell: unknown }): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function acceptOffers(input: {
+  productId: string;
+  remainingPain: string;
+  bump: unknown;
+  upsell: unknown;
+  upsellProductId?: string | null;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
   await ownProduct(input.productId);
+  // Le produit livré par l'offre après achat doit appartenir au même créateur et être un autre produit.
+  let upsellProductId: string | null = null;
+  if (input.upsellProductId) {
+    const user = await currentUser();
+    const row = await one<{ id: string }>`
+      select id from products where id::text = ${input.upsellProductId} and creator_id = ${user!.id} and id <> ${input.productId}`;
+    if (!row) return { ok: false, error: "Le produit choisi pour l'offre après achat est introuvable." };
+    upsellProductId = row.id;
+  }
   const bump = OfferSchema.nullable().safeParse(input.bump);
   const upsell = OfferSchema.nullable().safeParse(input.upsell);
   if (!bump.success || !upsell.success) return { ok: false, error: "Vérifie les titres et les prix des offres." };
@@ -98,6 +113,7 @@ export async function acceptOffers(input: { productId: string; remainingPain: st
       upsell_title = ${upsell.data?.title ?? null},
       upsell_description = ${upsell.data?.pitch ?? null},
       upsell_price_xof = ${upsell.data?.priceXof ?? null},
+      upsell_product_id = ${upsell.data ? upsellProductId : null},
       offer_pain = ${input.remainingPain.slice(0, 400) || null},
       updated_at = now()
     where id = ${input.productId}`;

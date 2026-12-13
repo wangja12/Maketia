@@ -324,3 +324,12 @@ mark.todo { background: #fff4c2; color: #6b4e00; padding: 1px 6px; border-radius
   .editor-block-name { flex-basis: 100%; }
   input, textarea, select { font-size: 16px; } /* évite le zoom automatique sur iPhone */
 }
+
+/* Offre après paiement (page de remerciement) */
+.upsell { margin: 22px 0; padding: 22px 20px; border: 2px solid var(--accent); border-radius: 14px; background: #f3faff; text-align: center; }
+.upsell h2 { margin: 6px 0 8px; font-size: 24px; line-height: 1.25; }
+.upsell p { margin: 0 0 10px; }
+.upsell-tag { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent-dark); background: #e0f1ff; padding: 4px 10px; border-radius: 999px; }
+.upsell-price { font-size: 28px; font-weight: 700; color: var(--text); }
+.upsell-yes { display: block; width: 100%; margin: 6px 0 10px; }
+.upsell-no { display: block; width: 100%; text-align: center; margin: 0 auto 8px; color: var(--muted); text-decoration: underline; font-size: 15px; }

@@ -4,6 +4,7 @@ import { one, q } from "@/lib/db/index.ts";
 import { confirmPayment } from "@/lib/services/orders.ts";
 import { downloadLink } from "@/lib/services/downloads.ts";
 import { formatXof } from "@/lib/core/money.ts";
+import { UpsellOffer } from "@/components/UpsellOffer.tsx";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Merci pour ton achat", robots: { index: false, follow: false } };
@@ -25,9 +26,21 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
     type: "file" | "course";
     slug: string;
     download_ttl_hours: number;
+    kind: string;
+    delivers_access: boolean;
+    upsell_title: string | null;
+    upsell_description: string | null;
+    upsell_price_xof: number | null;
+    parent_reference: string | null;
+    parent_upsell_title: string | null;
   }>`
-    select o.id, o.status, o.amount_xof, o.buyer_email, o.product_id, p.title, p.type, p.slug, p.download_ttl_hours
-    from orders o join products p on p.id = o.product_id
+    select o.id, o.status, o.amount_xof, o.buyer_email, o.product_id, p.title, p.type, p.slug, p.download_ttl_hours,
+           o.kind, o.delivers_access, p.upsell_title, p.upsell_description, p.upsell_price_xof,
+           po.reference as parent_reference, pp.upsell_title as parent_upsell_title
+    from orders o
+    join products p on p.id = o.product_id
+    left join orders po on po.id = o.parent_order_id
+    left join products pp on pp.id = po.product_id
     where o.reference = ${reference}`;
   if (!order) return notFound();
 
@@ -57,6 +70,30 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
     );
   }
 
+  // Offre après paiement livrée par le créateur (service) : pas de fichier, le créateur prend contact.
+  if (order.kind === "upsell" && !order.delivers_access) {
+    return (
+      <main className="container narrow">
+        <h1>Merci, c'est ajouté.</h1>
+        <p>
+          Ton paiement de {formatXof(order.amount_xof)} pour « {order.parent_upsell_title ?? "l'offre"} » est confirmé. Le créateur va te
+          contacter à {order.buyer_email} pour la suite.
+        </p>
+        {order.parent_reference && (
+          <Link className="button secondary" href={`/merci/${order.parent_reference}`}>Revenir à mon premier achat</Link>
+        )}
+      </main>
+    );
+  }
+
+  // Offre après paiement : affichée une fois le premier achat payé, tant qu'elle n'a pas été prise.
+  let upsell: { title: string; pitch: string | null; priceXof: number } | null = null;
+  if (order.kind === "main" && order.upsell_title && order.upsell_price_xof != null) {
+    const taken = await one<{ n: number }>`
+      select count(*)::int as n from orders where parent_order_id = ${order.id} and status = 'paid'`;
+    if (!taken || taken.n === 0) upsell = { title: order.upsell_title, pitch: order.upsell_description, priceXof: order.upsell_price_xof };
+  }
+
   const grant = await one<{ id: string; includes_bump: boolean }>`
     select id, includes_bump from access_grants where order_id = ${order.id} and not revoked`;
   const files = grant
@@ -74,6 +111,10 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       <p>
         Tu as acheté « {product.title} » pour {formatXof(order.amount_xof)}. Une copie de cet accès a été envoyée à {order.buyer_email}.
       </p>
+      {upsell && <UpsellOffer reference={reference} offer={upsell} />}
+      {order.kind === "upsell" && order.parent_reference && (
+        <p><Link href={`/merci/${order.parent_reference}`}>Revenir à mon premier achat</Link></p>
+      )}
       {product.type === "course" && (
         <div className="card">
           <p>Ta formation t'attend dans ton espace. Connecte-toi avec {order.buyer_email} pour y accéder, sur n'importe quel appareil.</p>
