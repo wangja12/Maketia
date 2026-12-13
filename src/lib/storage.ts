@@ -22,13 +22,13 @@ export function storageDriver(): StorageDriver {
 }
 
 function root(): string {
-  return path.resolve(process.env.STORAGE_DIR || "/data/fichiers");
+  return path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR || "/data/fichiers");
 }
 
 /** Chemin absolu sur le disque, refusé s'il sort du dossier de stockage. */
 export function diskPath(pathname: string): string {
   const r = root();
-  const full = path.resolve(r, pathname);
+  const full = path.resolve(/* turbopackIgnore: true */ r, pathname);
   if (!full.startsWith(r + path.sep)) throw new Error("Chemin de fichier invalide.");
   return full;
 }
