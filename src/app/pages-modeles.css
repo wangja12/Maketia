@@ -161,10 +161,11 @@
   .pg-hero { padding-top: 80px; padding-bottom: 80px; }
   .pg-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; row-gap: 14px; text-align: left; justify-items: start; align-items: center;
     grid-template-areas: "over visual" "title visual" "cta visual"; grid-template-rows: auto auto 1fr; }
-  .pg-hero-over { grid-area: over; align-self: end; }
-  .pg-hero .pg-h1 { grid-area: title; }
-  .pg-hero-cta { grid-area: cta; justify-items: start; align-self: start; margin-top: 16px; }
-  .pg-hero-visual { grid-area: visual; margin: 0; }
+  /* Zones nommées seulement dans la grille du héros en deux colonnes (le héros centré a sa propre colonne). */
+  .pg-hero-grid .pg-hero-over { grid-area: over; align-self: end; }
+  .pg-hero-grid .pg-h1 { grid-area: title; }
+  .pg-hero-grid .pg-hero-cta { grid-area: cta; justify-items: start; align-self: start; margin-top: 16px; }
+  .pg-hero-grid .pg-hero-visual { grid-area: visual; margin: 0; }
   .pg-btn-buy { width: auto; }
   .pg-img-hero img { max-height: 460px; }
   .pg-img-about img, .pg-img-faq img { max-height: 380px; }

@@ -566,10 +566,11 @@ const PAY_LOGOS = [
 ];
 
 function PayLogos() {
+  const eager = useContext(EagerCtx);
   return (
     <div className="pg-pay-logos">
       {PAY_LOGOS.map((l) => (
-        <span key={l.alt} className="pg-pay-logo"><img src={l.src} alt={l.alt} loading="lazy" decoding="async" /></span>
+        <span key={l.alt} className="pg-pay-logo"><img src={l.src} alt={l.alt} loading={eager ? "eager" : "lazy"} decoding="async" /></span>
       ))}
     </div>
   );
