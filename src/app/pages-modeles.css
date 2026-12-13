@@ -265,7 +265,7 @@
 /* Offre en deux colonnes */
 .pg-split { display: grid; gap: 32px; align-items: start; }
 .pg-split-text .pg-offer-list { margin-top: 16px; }
-.pg-split-visual { margin-top: 24px; }
+.pg-split-visual { margin: 0; }
 .pg-split-lead { margin-top: 12px; }
 .apercu-capture .pg-sticky { display: none; }
 
@@ -279,6 +279,7 @@
   .pg-qa-grid { grid-template-columns: 1fr 1fr; column-gap: 48px; row-gap: 32px; }
   .pg-split { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 64px; }
   .pg-offer-split .pg-offer { margin: 0; }
+  .pg-offer-split .pg-split { align-items: center; }
 }
 
 @media (prefers-reduced-motion: reduce) { .pg-btn, .pg-faq-chev { transition: none; } }

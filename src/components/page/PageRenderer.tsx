@@ -518,22 +518,16 @@ function Offer({ x, tint, variant }: { x: Ctx; tint: boolean; variant: string })
       {!checkout && <PayLogos />}
     </div>
   );
-  if (variant === "split") {
+  // Deux colonnes seulement avec une image à montrer à côté de l'offre (une image que la page n'affiche pas déjà).
+  // Sinon, l'offre seule : aucune phrase ni liste déjà lue plus haut n'est répétée.
+  const side = variant === "split" ? splitImage(x.design) : null;
+  if (side) {
     return (
       <section className={`pg-sec${tint ? " pg-tint" : ""} pg-offer-sec pg-offer-split`} id="pg-commande">
         <div className="pg-wrap">
           <Head over={product.title} title={`Obtiens ${product.title}`} />
           <div className="pg-split">
-            <div className="pg-split-text">
-              <T as="h3" className="pg-h3" path="promise" value={c.promise} />
-              {/* Rien de déjà vu plus haut : ni la liste du contenu, ni une photo répétée. La 3e image du créateur
-                  si la foire aux questions ne l'affiche pas, sinon la phrase d'accroche. */}
-              {splitImage(x.design) ? (
-                <ProductImage src={splitImage(x.design)} alt={product.title} slot="faq" className="pg-split-visual" />
-              ) : (
-                <T as="p" className="pg-lead pg-split-lead" path="subheadline" value={c.subheadline} />
-              )}
-            </div>
+            <ProductImage src={side} alt={product.title} slot="faq" className="pg-split-visual" />
             {box}
           </div>
         </div>
