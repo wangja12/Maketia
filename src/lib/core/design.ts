@@ -114,53 +114,32 @@ export const THEMES: Theme[] = [
   { id: "solaire", name: "Solaire", mood: "chaleur d'ici", dark: false, bg: "#fffaf3", surface: "#ffffff", text: "#2b1608", muted: "#6e5240", border: "#efe0cf", accent: "#b4410e", accentText: "#ffffff", headFont: "serif", headUpper: false, radius: 6, pattern: "none", accentWords: "serif" },
 ];
 
-/** Recettes de sections par angle. Pages de produit courtes :
- *  A : héros sur deux colonnes, puis le bloc « pourquoi » de l'angle, le contenu, l'offre, les questions
- *      (sur grand écran seulement : un deuxième argument, la promesse, la garantie, un dernier appel).
- *  B : la plus courte, héros centré, prix sur fond sombre.
- *  Sur téléphone, seul le premier bloc « pourquoi » s'affiche (voir PageRenderer). */
-const H = (variant: string): SectionSpec => ({ type: "hero", variant });
-const S = (type: SectionType, variant: string): SectionSpec => ({ type, variant });
-const TAIL_A = [S("price", "box"), S("faq", "accordion"), S("ctaband", "photo")];
-const TAIL_B = [S("price", "dark"), S("faq", "accordion")];
+/** Une seule structure pour tous les angles, d'après la page de référence choisie par Wang-Ja :
+ *  haut de page, bandeau d'engagements, présentation et contenu, questions, gains, offre.
+ *  L'angle change les textes ; le thème change la couleur. */
+const RECIPE: SectionSpec[] = [
+  { type: "hero", variant: "split" },
+  { type: "facts", variant: "strip" },
+  { type: "contents", variant: "steps" },
+  { type: "faq", variant: "accordion" },
+  { type: "benefits", variant: "grid" },
+  { type: "price", variant: "box" },
+];
 const RECIPES: Record<Angle, SectionSpec[][]> = {
-  pain: [
-    [H("split"), S("problem", "cards"), S("promise", "banner"), S("contents", "steps"), S("benefits", "grid"), ...TAIL_A],
-    [H("bold"), S("problem", "cards"), S("contents", "steps"), ...TAIL_B],
-  ],
-  gain: [
-    [H("split"), S("benefits", "grid"), S("beforeAfter", "columns"), S("contents", "steps"), ...TAIL_A],
-    [H("bold"), S("benefits", "grid"), S("contents", "steps"), ...TAIL_B],
-  ],
-  demo: [
-    [H("split"), S("contents", "steps"), S("benefits", "grid"), S("promise", "quote"), ...TAIL_A],
-    [H("bold"), S("contents", "steps"), S("benefits", "grid"), ...TAIL_B],
-  ],
-  proof: [
-    [H("split"), S("benefits", "grid"), S("promise", "quote"), S("contents", "steps"), ...TAIL_A],
-    [H("bold"), S("benefits", "grid"), S("contents", "steps"), ...TAIL_B],
-  ],
-  objection: [
-    [H("split"), S("objections", "cards"), S("contents", "steps"), S("benefits", "grid"), ...TAIL_A],
-    [H("bold"), S("objections", "cards"), S("contents", "steps"), ...TAIL_B],
-  ],
-  local: [
-    [H("split"), S("problem", "cards"), S("beforeAfter", "columns"), S("contents", "steps"), ...TAIL_A],
-    [H("bold"), S("benefits", "grid"), S("contents", "steps"), ...TAIL_B],
-  ],
+  pain: [RECIPE], gain: [RECIPE], demo: [RECIPE], proof: [RECIPE], objection: [RECIPE], local: [RECIPE],
 };
 
 /** Thèmes conseillés par angle (l'ordre compte : le premier est le choix par défaut). */
 const ANGLE_THEMES: Record<Angle, string[]> = {
-  pain: ["minuit", "nuit", "studio"],
-  gain: ["aurore", "aube", "lavande"],
-  demo: ["studio", "encre", "atelier"],
-  proof: ["ardoise", "foret", "marine"],
-  objection: ["papier", "corail", "menthe"],
+  pain: ["corail", "nuit", "studio"],
+  gain: ["aurore", "lavande", "aube"],
+  demo: ["atelier", "studio", "encre"],
+  proof: ["foret", "ardoise", "marine"],
+  objection: ["papier", "menthe", "coton"],
   local: ["orangine", "wax", "sable"],
 };
 
-const RECIPE_NAMES = ["A", "B"];
+const RECIPE_NAMES = ["A"];
 
 /** Catalogue des modèles fournis par Maketia : chaque angle × ses thèmes × ses recettes. */
 export const TEMPLATES: Template[] = (Object.keys(RECIPES) as Angle[]).flatMap((angle) =>
@@ -225,14 +204,14 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   problem: "Douleurs",
   promise: "Promesse",
   beforeAfter: "Avant / après",
-  benefits: "Bénéfices",
-  contents: "Contenu",
+  benefits: "Ce que tu y gagnes",
+  contents: "Présentation et contenu",
   objections: "Objections",
   bonus: "Bonus",
   guarantee: "Garantie",
   price: "Prix et paiement",
   faq: "Questions",
-  facts: "Chiffres clés",
+  facts: "Engagements",
   how: "Comment ça marche",
   pay: "Moyens de paiement",
   ctaband: "Dernier appel",

@@ -5,8 +5,7 @@
 import { createContext, createElement, useContext, type CSSProperties, type ReactNode } from "react";
 import { formatXof } from "@/lib/core/money.ts";
 import type { SalesPageContent } from "@/lib/core/salespage.ts";
-import { splitAccent } from "@/lib/core/pagetext.ts";
-import { ArrowRight, CaretDown, Check, FilePdf, LockSimple, PlayCircle, ShieldCheck, X } from "@phosphor-icons/react";
+import { CaretDown, Check, CheckCircle, Clock, DeviceMobile, EnvelopeSimple, LockSimple, PlayCircle, ShieldCheck, ShoppingCartSimple, TrendUp } from "@phosphor-icons/react";
 import { themeById, themeVars, type PageDesign, type SectionSpec, type SectionType } from "@/lib/core/design.ts";
 
 export interface RenderProduct {
@@ -54,19 +53,16 @@ function T({ path, value, as = "span", className }: { path: string; value: strin
    Structure de page de vente : héros, preuves concrètes, douleur,
 
 /* ------------------------------------------------------------------
-   Page de produit (guide ou formation), pensée téléphone d'abord.
-   Sur téléphone, la page reste courte : héros, un seul bloc « pourquoi »,
-   le contenu, l'offre, trois questions. Les blocs en plus (deuxième
-   argument, promesse, garantie détaillée, dernier appel) ne s'affichent
-   qu'à partir de 760 px de large.
+   Page de produit sur le modèle choisi par Wang-Ja (13 déc. 2026) :
+   barre de couleur, héros (sur-titre, grand titre en capitales, bouton
+   pilule, grande image du produit à droite), bandeau de 3 garanties,
+   « C'est quoi » (texte à gauche, image à droite), questions en accordéon
+   avec image à droite, 3 colonnes, offre, pied de page de couleur.
+   Fonds qui alternent : teinte très pâle de la couleur, puis blanc.
+   Sur téléphone, tout s'empile : titre, image, bouton.
    ------------------------------------------------------------------ */
 
-/** Blocs « pourquoi acheter » : un seul sur téléphone, le premier de la recette. */
-const STORY: ReadonlySet<SectionType> = new Set(["problem", "benefits", "beforeAfter", "objections"]);
-/** Blocs réservés aux grands écrans. */
-const WIDE: ReadonlySet<SectionType> = new Set(["promise", "guarantee", "ctaband"]);
-/** Blocs repris ailleurs (faits dans le héros, déroulé et bonus dans l'offre) : plus affichés seuls. */
-const FOLDED: ReadonlySet<SectionType> = new Set(["facts", "pay", "how", "bonus"]);
+const SHOWN: ReadonlySet<SectionType> = new Set(["hero", "facts", "contents", "faq", "benefits", "price"]);
 
 export function PageRenderer({
   content,
@@ -87,25 +83,35 @@ export function PageRenderer({
 }) {
   const theme = themeById(design.themeId);
   const style = themeVars(design) as unknown as CSSProperties;
-  const visible = design.sections.filter((s) => (!s.hidden || edit) && !FOLDED.has(s.type));
-  const firstStory = visible.find((s) => STORY.has(s.type))?.type;
-  const cta = () => onCta?.();
+  const visible = design.sections.filter((s) => (!s.hidden || edit) && SHOWN.has(s.type));
+  const cta = () => {
+    if (onCta) onCta();
+    else if (typeof document !== "undefined") document.getElementById("pg-commande")?.scrollIntoView({ behavior: "smooth" });
+  };
   const ctx: Ctx = { c: content, product, design, cta, checkout };
+  const has = (t: SectionType) => visible.some((s) => s.type === t);
 
   const page = (
-    <div
-      className={`pg pg-${theme.id} pg-head-${theme.headFont} pg-accent-${theme.accentWords ?? "none"}${theme.dark ? " pg-dark" : ""}`}
-      style={style}
-    >
+    <div className={`pg pg-${theme.id}${theme.dark ? " pg-dark" : ""}`} style={style}>
       {notice}
-      {visible.map((s) => {
-        const wide = WIDE.has(s.type) || (STORY.has(s.type) && s.type !== firstStory);
-        return (
-          <Section key={s.type} spec={s} edit={edit}>
-            {renderSection(s, { ...ctx, wide })}
-          </Section>
-        );
-      })}
+      <nav className="pg-nav" aria-label="Sur cette page">
+        <div className="pg-wrap pg-nav-in">
+          <span className="pg-nav-name">{product.title}</span>
+          <span className="pg-nav-links">
+            {has("contents") && <a href="#pg-contenu">Contenu</a>}
+            {has("faq") && <a href="#pg-questions">Questions</a>}
+            <a href="#pg-commande" className="pg-nav-buy">Acheter</a>
+          </span>
+        </div>
+      </nav>
+      {visible.map((s) => (
+        <Section key={s.type} spec={s} edit={edit}>
+          {renderSection(s, ctx)}
+        </Section>
+      ))}
+      <footer className="pg-foot">
+        <div className="pg-wrap">© {new Date().getFullYear()} {product.title} · Paiement sécurisé par Maketia</div>
+      </footer>
       <div className="pg-sticky">
         <div className="pg-sticky-in">
           <span className="pg-sticky-price">
@@ -128,7 +134,6 @@ interface Ctx {
   design: PageDesign;
   cta: () => void;
   checkout?: ReactNode;
-  wide?: boolean;
 }
 
 function nbsp(s: string): string {
@@ -149,290 +154,185 @@ function Section({ spec, edit, children }: { spec: SectionSpec; edit?: EditApi; 
   );
 }
 
-function Sec({ type, wide, children, id, dark }: { type: string; wide?: boolean; children: ReactNode; id?: string; dark?: boolean }) {
-  return (
-    <section className={`pg-sec pg-${type}${wide ? " pg-wide-only" : ""}${dark ? " pg-sec-dark" : ""}`} id={id}>
-      <div className="pg-wrap">{children}</div>
-    </section>
-  );
-}
+const ICO = { "aria-hidden": true, focusable: "false" } as const;
 
-function Head({ eyebrow, title, sub }: { eyebrow?: string; title: string; sub?: string }) {
+/** Sur-titre de couleur et titre en capitales, centrés. */
+function Head({ over, title }: { over: string; title: string }) {
   return (
     <header className="pg-head">
-      {eyebrow && <p className="pg-eyebrow">{eyebrow}</p>}
+      <p className="pg-over">{over}</p>
       <h2 className="pg-h2">{title}</h2>
-      {sub && <p className="pg-lead">{sub}</p>}
     </header>
   );
 }
 
-const ICO = { "aria-hidden": true, focusable: "false" } as const;
-
-function CtaButton({ c, cta }: { c: SalesPageContent; cta: () => void }) {
+function BuyButton({ c, cta }: { c: SalesPageContent; cta: () => void }) {
   return (
-    <button type="button" className="pg-btn pg-btn-lg" onClick={cta}>
+    <button type="button" className="pg-btn pg-btn-buy" onClick={cta}>
       <T path="cta" value={c.cta} />
-      <ArrowRight {...ICO} className="pg-ico" weight="bold" />
+      <ShoppingCartSimple {...ICO} className="pg-ico" weight="bold" />
     </button>
   );
 }
 
 function renderSection(s: SectionSpec, x: Ctx): ReactNode {
-  const { c, product, wide } = x;
+  const { c, product, design } = x;
+  const course = product.type === "course";
   switch (s.type) {
     case "hero":
-      return <Hero variant={s.variant} x={x} />;
-
-    case "problem":
-      if (!c.problem.length) return null;
       return (
-        <Sec type="problem" wide={wide}>
-          <Head eyebrow="Le problème" title="Tu te reconnais ?" />
-          <ul className="pg-list pg-list-x">
-            {c.problem.map((p, i) => (
-              <li key={i}>
-                <X {...ICO} className="pg-li-ico" weight="bold" />
-                <T path={`problem.${i}`} value={p} />
-              </li>
-            ))}
-          </ul>
-        </Sec>
-      );
-
-    case "benefits":
-      if (!c.benefits.length) return null;
-      return (
-        <Sec type="benefits" wide={wide}>
-          <Head eyebrow="Ce que ça change" title="Ce que tu y gagnes" />
-          <ul className="pg-list pg-list-check">
-            {c.benefits.map((b, i) => (
-              <li key={i}>
-                <Check {...ICO} className="pg-li-ico" weight="bold" />
-                <T path={`benefits.${i}`} value={b} />
-              </li>
-            ))}
-          </ul>
-        </Sec>
-      );
-
-    case "beforeAfter": {
-      const before = c.before?.length ? c.before : c.problem.slice(0, 3);
-      const after = c.after?.length ? c.after : c.benefits.slice(0, 3);
-      const bp = c.before?.length ? "before" : "problem";
-      const ap = c.after?.length ? "after" : "benefits";
-      return (
-        <Sec type="beforeAfter" wide={wide}>
-          <Head eyebrow="Ce qui change" title={product.type === "course" ? "Avant, et après la formation" : "Avant, et après le guide"} />
-          <div className="pg-ba">
-            <div className="pg-ba-col">
-              <p className="pg-ba-label">Avant</p>
-              <ul className="pg-list pg-list-x">
-                {before.map((t, i) => (
-                  <li key={i}><X {...ICO} className="pg-li-ico" weight="bold" /><T path={`${bp}.${i}`} value={t} /></li>
-                ))}
-              </ul>
+        <header className="pg-sec pg-tint pg-hero">
+          <div className="pg-wrap pg-hero-grid">
+            <p className="pg-over pg-hero-over">{product.title}</p>
+            <Headline value={c.headline} />
+            <div className="pg-hero-visual">
+              {design.heroImage ? (
+                <img className="pg-hero-img" src={design.heroImage} alt={product.title} decoding="async" />
+              ) : (
+                <Mockup product={product} pose="hero" />
+              )}
             </div>
-            <div className="pg-ba-col pg-ba-after">
-              <p className="pg-ba-label">Après</p>
-              <ul className="pg-list pg-list-check">
-                {after.map((t, i) => (
-                  <li key={i}><Check {...ICO} className="pg-li-ico" weight="bold" /><T path={`${ap}.${i}`} value={t} /></li>
-                ))}
-              </ul>
+            <div className="pg-hero-cta">
+              <BuyButton c={c} cta={x.cta} />
+              <p className="pg-hero-price"><b>{nbsp(formatXof(product.priceXof))}</b> en une seule fois</p>
             </div>
           </div>
-        </Sec>
+        </header>
       );
-    }
 
-    case "objections": {
-      const items = c.objections?.length ? c.objections : c.faq;
-      const base = c.objections?.length ? "objections" : "faq";
-      if (!items.length) return null;
+    case "facts": {
+      const days = c.guarantee.match(/(\d{1,3})\s*jours?/i)?.[1];
+      const items = [
+        { Ico: LockSimple, t: "Paiement 100 % sécurisé" },
+        { Ico: EnvelopeSimple, t: course ? "Accès envoyé par e-mail" : "Lien envoyé par e-mail" },
+        days ? { Ico: ShieldCheck, t: `Remboursé sous ${days} jours` } : { Ico: DeviceMobile, t: "Lisible sur téléphone" },
+      ];
       return (
-        <Sec type="objections" wide={wide}>
-          <Head eyebrow="Tes doutes" title="Tu hésites encore ?" />
-          <dl className="pg-qa">
-            {items.slice(0, 4).map((o, i) => (
-              <div key={i} className="pg-qa-item">
-                <T as="dt" path={`${base}.${i}.q`} value={o.q} />
-                <T as="dd" path={`${base}.${i}.a`} value={o.a} />
+        <section className="pg-sec pg-trust" aria-label="Nos engagements">
+          <div className="pg-wrap pg-trust-row">
+            {items.map(({ Ico, t }, i) => (
+              <div key={i} className="pg-trust-item">
+                <Ico {...ICO} className="pg-trust-ico" weight="light" />
+                <span>{t}</span>
               </div>
             ))}
-          </dl>
-        </Sec>
+          </div>
+        </section>
       );
     }
 
-    case "promise":
-      return (
-        <Sec type="promise" wide={wide}>
-          <p className="pg-eyebrow">{product.type === "course" ? "La formation" : "Le guide"}</p>
-          <T as="p" className="pg-promise-text" path="promise" value={c.promise} />
-        </Sec>
-      );
-
     case "contents":
-      if (!c.contents.length) return null;
       return (
-        <Sec type="contents" id="pg-contenu">
-          <Head
-            eyebrow={product.type === "course" ? "Le programme" : "Le contenu"}
-            title={product.type === "course" ? "Ce que tu vas apprendre" : "Ce que tu reçois"}
-          />
-          <ol className="pg-modules">
-            {c.contents.map((b, i) => (
-              <li key={i} className="pg-module">
-                <span className="pg-module-n">{String(i + 1).padStart(2, "0")}</span>
-                <ModuleText i={i} value={b} />
-              </li>
-            ))}
-          </ol>
-        </Sec>
-      );
-
-    case "guarantee":
-      if (!c.guarantee) return null;
-      return (
-        <Sec type="guarantee" wide={wide}>
-          <div className="pg-guarantee-row">
-            <ShieldCheck {...ICO} className="pg-guarantee-ico" weight="duotone" />
-            <div>
-              <h2 className="pg-h3">{guaranteeTitle(c.guarantee)}</h2>
-              <T as="p" path="guarantee" value={c.guarantee} />
+        <section className="pg-sec pg-tint pg-about" id="pg-contenu">
+          <div className="pg-wrap">
+            <Head over={product.title} title={`C'est quoi, ${product.title} ?`} />
+            <div className="pg-two">
+              <div className="pg-two-text">
+                <T as="h3" className="pg-h3" path="promise" value={c.promise} />
+                <T as="p" path="subheadline" value={c.subheadline} />
+                {c.contents.length > 0 && (
+                  <>
+                    <p className="pg-about-list-title">{course ? "Au programme :" : "Dans le guide :"}</p>
+                    <ol className="pg-about-list">
+                      {c.contents.map((b, i) => (
+                        <li key={i}><T path={`contents.${i}`} value={b} /></li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </div>
+              <div className="pg-two-visual">
+                <Mockup product={product} pose="side" />
+              </div>
             </div>
           </div>
-        </Sec>
+        </section>
       );
-
-    case "price":
-      return <Offer x={x} dark={s.variant === "dark"} />;
 
     case "faq":
       if (!c.faq.length) return null;
       return (
-        <Sec type="faq">
-          <Head eyebrow="Questions" title="Avant de commander" />
-          <div className="pg-faq-list">
-            {c.faq.slice(0, 5).map((f, i) => (
-              <details key={i} className="pg-faq-item">
-                <summary>
-                  <T path={`faq.${i}.q`} value={f.q} />
-                  <CaretDown {...ICO} className="pg-faq-chev" weight="bold" />
-                </summary>
-                <T as="p" path={`faq.${i}.a`} value={f.a} />
-              </details>
-            ))}
+        <section className="pg-sec pg-faq" id="pg-questions">
+          <div className="pg-wrap">
+            <Head over={product.title} title="Tes questions" />
+            <div className="pg-two">
+              <div className="pg-faq-list">
+                {c.faq.map((f, i) => (
+                  <details key={i} className="pg-faq-item" open={i === 0}>
+                    <summary>
+                      <T path={`faq.${i}.q`} value={f.q} />
+                      <CaretDown {...ICO} className="pg-faq-chev" weight="bold" />
+                    </summary>
+                    <T as="p" path={`faq.${i}.a`} value={f.a} />
+                  </details>
+                ))}
+              </div>
+              <div className="pg-two-visual">
+                <Mockup product={product} pose="pack" />
+              </div>
+            </div>
           </div>
-        </Sec>
+        </section>
       );
 
-    case "ctaband":
+    case "benefits": {
+      const items = c.benefits.slice(0, 3);
+      if (!items.length) return null;
+      const icons = [TrendUp, Clock, CheckCircle];
       return (
-        <Sec type="ctaband" wide={wide}>
-          <div className="pg-cb">
-            <h2 className="pg-h2">{product.title}</h2>
-            <p className="pg-cb-price">{nbsp(formatXof(product.priceXof))} · paiement unique</p>
-            <CtaButton c={c} cta={x.cta} />
+        <section className="pg-sec pg-tint pg-gains">
+          <div className="pg-wrap">
+            <Head over={product.title} title="Ce que tu y gagnes" />
+            <ul className="pg-cols">
+              {items.map((b, i) => {
+                const Ico = icons[i % icons.length];
+                return (
+                  <li key={i}>
+                    <span className="pg-col-ico"><Ico {...ICO} className="pg-ico" weight="regular" /></span>
+                    <T as="p" path={`benefits.${i}`} value={b} />
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-        </Sec>
+        </section>
       );
+    }
+
+    case "price":
+      return <Offer x={x} />;
 
     default:
       return null;
   }
 }
 
-function guaranteeTitle(g: string): string {
-  const d = g.match(/(\d{1,3})\s*jours?/i)?.[1];
-  return d ? `Satisfait ou remboursé ${d} jours` : "Ta garantie";
-}
-
-/** « Jour 1 : saisir une liste » devient une petite étiquette et un titre ; en édition, le texte reste entier. */
-function ModuleText({ i, value }: { i: number; value: string }) {
-  const ed = useContext(EditCtx);
-  const [lead, rest] = ed ? ["", value] : splitModule(value);
-  return (
-    <span className="pg-module-txt">
-      {lead && <small>{lead}</small>}
-      <T path={`contents.${i}`} value={rest} />
-    </span>
-  );
-}
-
-function splitModule(t: string): [string, string] {
-  const m = t.match(/^((?:Jour|Module|Partie|Leçon|Chapitre|Étape|Semaine)\s*\d+)\s*[:·–-]\s*(.+)$/i);
-  return m ? [m[1], m[2].charAt(0).toUpperCase() + m[2].slice(1)] : ["", t];
-}
-
-function Hero({ variant, x }: { variant: string; x: Ctx }) {
-  const { c, product, design, cta } = x;
-  const centered = ["bold", "question", "banner", "stage"].includes(variant);
-  const image = design.heroImage ?? null;
-  const n = c.contents.length;
-  const kind = product.type === "course" ? "Formation vidéo" : "Guide PDF";
-  const parts = n ? ` · ${n} ${product.type === "course" ? "leçons" : "parties"}` : "";
-  const KindIcon = product.type === "course" ? PlayCircle : FilePdf;
-  return (
-    <header className={`pg-hero ${centered ? "pg-hero-center" : "pg-hero-split"}`}>
-      <div className="pg-wrap pg-hero-grid">
-        <p className="pg-kicker"><KindIcon {...ICO} className="pg-ico" weight="duotone" />{kind}{parts}</p>
-        <Headline value={c.headline} />
-        <T as="p" className="pg-sub" path="subheadline" value={c.subheadline} />
-        <div className="pg-hero-visual">
-          {image ? (
-            <figure className="pg-hero-photo"><img src={image} alt="" decoding="async" /></figure>
-          ) : (
-            <Cover product={product} />
-          )}
-        </div>
-        <div className="pg-hero-cta">
-          <CtaButton c={c} cta={cta} />
-          <p className="pg-hero-meta">
-            <b>{nbsp(formatXof(product.priceXof))}</b>
-            <span>Paiement unique · accès immédiat</span>
-          </p>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function Offer({ x, dark }: { x: Ctx; dark: boolean }) {
+function Offer({ x }: { x: Ctx }) {
   const { c, product, cta, checkout } = x;
+  const course = product.type === "course";
   const days = c.guarantee.match(/(\d{1,3})\s*jours?/i)?.[1];
   const items = [
-    product.type === "course"
-      ? `La formation complète, ${c.contents.length} leçons`
-      : `Le guide complet, ${c.contents.length} parties`,
+    course ? `La formation complète, ${c.contents.length} leçons` : `Le guide complet, ${c.contents.length} parties`,
     ...(c.bonus ? [`En bonus : ${lowerFirst(c.bonus)}`] : []),
-    product.type === "course" ? "Ton accès envoyé par e-mail après le paiement" : "Ton lien de téléchargement envoyé par e-mail",
+    course ? "Ton accès envoyé par e-mail après le paiement" : "Ton lien de téléchargement envoyé par e-mail",
   ];
   return (
-    <Sec type="price" id="pg-commande" dark={dark}>
-      <div className="pg-offer">
-        <div className="pg-offer-top">
-          <p className="pg-offer-name">{product.title}</p>
+    <section className="pg-sec pg-offer-sec" id="pg-commande">
+      <div className="pg-wrap">
+        <Head over="Paiement unique" title={`Obtiens ${product.title}`} />
+        <div className="pg-offer">
           <p className="pg-offer-price">{nbsp(formatXof(product.priceXof))}</p>
-          <p className="pg-offer-once">Paiement unique, sans abonnement</p>
+          <ul className="pg-offer-list">
+            {items.map((t, i) => (
+              <li key={i}><Check {...ICO} className="pg-li-ico" weight="bold" /><span>{t}</span></li>
+            ))}
+          </ul>
+          <div className="pg-price-box">{checkout ?? <BuyButton c={c} cta={cta} />}</div>
+          <PayLogos />
+          {days && <p className="pg-offer-guarantee"><ShieldCheck {...ICO} className="pg-ico" weight="regular" />Satisfait ou remboursé pendant {days} jours</p>}
         </div>
-        <ul className="pg-list pg-list-check pg-offer-list">
-          {items.map((t, i) => (
-            <li key={i}><Check {...ICO} className="pg-li-ico" weight="bold" /><span>{t}</span></li>
-          ))}
-        </ul>
-        <div className="pg-price-box">{checkout ?? <CtaButton c={c} cta={cta} />}</div>
-        <p className="pg-offer-note"><LockSimple {...ICO} className="pg-ico" weight="bold" />Wave, Orange Money, MTN, Moov ou carte</p>
-        <PayLogos />
-        {days && (
-          <p className="pg-offer-guarantee">
-            <ShieldCheck {...ICO} className="pg-ico" weight="duotone" />
-            <span><b>Satisfait ou remboursé {days} jours.</b> Un message suffit.</span>
-          </p>
-        )}
       </div>
-    </Sec>
+    </section>
   );
 }
 
@@ -459,47 +359,57 @@ function PayLogos() {
   );
 }
 
-/** Grand titre : la fin est mise en valeur (italique à empattement ou couleur) selon le thème. */
+/** Grand titre en capitales. */
 function Headline({ value }: { value: string }) {
-  const ed = useContext(EditCtx);
-  if (ed) return <T as="h1" className="pg-h1" path="headline" value={value} />;
-  const [lead, accent] = splitAccent(value);
-  return (
-    <h1 className="pg-h1">
-      {lead}
-      {accent && (
-        <>
-          {" "}
-          <em className="pg-accent-words">{accent}</em>
-        </>
-      )}
-    </h1>
-  );
+  return <T as="h1" className="pg-h1" path="headline" value={value} />;
 }
 
-/** Visuel du produit quand le vendeur n'a pas mis d'image : couverture de guide ou écran de formation. */
-export function Cover({ product }: { product: RenderProduct }) {
+/** Maquette du produit dessinée en CSS, sans fond (comme un produit détouré) :
+ *  livre en relief pour un guide, écran pour une formation. Trois poses selon l'endroit de la page. */
+export function Mockup({ product, pose }: { product: RenderProduct; pose: "hero" | "side" | "pack" }) {
   if (product.type === "course") {
     return (
-      <div className="pg-stage">
-        <div className="pg-video" role="img" aria-label={`Aperçu de la formation « ${product.title} »`}>
-          <PlayCircle {...ICO} className="pg-video-play" weight="fill" />
-          <span className="pg-video-title">{product.title}</span>
-          <span className="pg-video-bar"><span /></span>
+      <div className={`pg-mock pg-mock-${pose}`} role="img" aria-label={`Aperçu de la formation « ${product.title} »`}>
+        <div className="pg-laptop">
+          <div className="pg-laptop-screen">
+            <PlayCircle {...ICO} className="pg-laptop-play" weight="fill" />
+            <span className="pg-laptop-title">{product.title}</span>
+            <span className="pg-laptop-bar"><span /></span>
+          </div>
+          <div className="pg-laptop-base" />
         </div>
+        {pose === "pack" && (
+          <div className="pg-phone-mock">
+            <PlayCircle {...ICO} className="pg-ico" weight="fill" />
+          </div>
+        )}
       </div>
     );
   }
   return (
-    <div className="pg-stage">
-      <div className="pg-cover" role="img" aria-label={`Couverture du guide « ${product.title} »`}>
-        <span className="pg-cover-kicker">Guide pratique</span>
-        <span className="pg-cover-title">{product.title}</span>
-        <span className="pg-cover-foot">PDF</span>
-      </div>
+    <div className={`pg-mock pg-mock-${pose}`} role="img" aria-label={`Couverture du guide « ${product.title} »`}>
+      {pose === "pack" && <Book title={product.title} back />}
+      <Book title={product.title} />
     </div>
   );
 }
+
+function Book({ title, back }: { title: string; back?: boolean }) {
+  return (
+    <div className={`pg-book${back ? " pg-book-back" : ""}`}>
+      <div className="pg-book-spine" />
+      <div className="pg-book-face">
+        <span className="pg-book-title">{title}</span>
+        <span className="pg-book-rule" />
+        <span className="pg-book-foot">Guide pratique</span>
+      </div>
+      <div className="pg-book-pages" />
+    </div>
+  );
+}
+
+/** Ancien nom gardé pour les imports existants. */
+export const Cover = ({ product }: { product: RenderProduct }) => <Mockup product={product} pose="side" />;
 
 export function setContentPath(c: SalesPageContent, path: string, value: string): SalesPageContent {
   const next = structuredClone(c) as unknown as Record<string, unknown>;
