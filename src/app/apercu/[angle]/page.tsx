@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageRenderer } from "@/components/page/PageRenderer.tsx";
+import { ExitOffer } from "@/components/ExitOffer.tsx";
 import { LENGTHS, designFromTemplate, pickTemplate, templateById, type PageLength } from "@/lib/core/design.ts";
 import { ANGLE_LIST, type Angle } from "@/lib/core/salespage.ts";
 import { EXEMPLES, EXEMPLE_PRODUIT, photoExemple } from "@/lib/demo/exemples.ts";
@@ -16,7 +17,7 @@ export default async function Apercu({
   searchParams,
 }: {
   params: Promise<{ angle: string }>;
-  searchParams: Promise<{ modele?: string; w?: string; photo?: string; code?: string; capture?: string; blocs?: string; longueur?: string; prix?: string }>;
+  searchParams: Promise<{ modele?: string; w?: string; photo?: string; code?: string; capture?: string; blocs?: string; longueur?: string; prix?: string; depart?: string }>;
 }) {
   if (process.env.VERCEL_ENV === "production") notFound();
   const { angle } = await params;
@@ -72,6 +73,15 @@ export default async function Apercu({
   const cap = sp.capture === "1";
   const page = <PageRenderer content={content} design={design} product={product} codeHtml={codeHtml} eagerImages={cap} />;
   const cls = cap ? "apercu-capture" : undefined;
+  // ?depart=1 : la fenêtre de l'offre de départ, ouverte d'emblée.
+  if (sp.depart === "1") {
+    return (
+      <div id="apercu" className={cls} style={w ? { width: w, margin: "0 auto" } : undefined}>
+        {page}
+        <ExitOffer productId="apercu" openNow offer={{ title: "Exemple d'offre de départ", pitch: "Exemple : le sous-titre de la page du produit proposé.", priceXof: 1500, href: "#" }} />
+      </div>
+    );
+  }
   return w ? (
     <div id="apercu" className={cls} style={{ width: w, margin: "0 auto" }}>{page}</div>
   ) : (

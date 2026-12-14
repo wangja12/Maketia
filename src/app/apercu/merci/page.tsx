@@ -1,12 +1,12 @@
 // Aperçu interne de la page de remerciement après paiement (données d'exemple). 404 en production.
-// ?type=course pour une formation ; ?offre=1 pour afficher l'offre après achat.
+// ?type=course pour une formation ; ?offre=1 pour afficher l'offre après achat ; ?maketia=1 pour l'offre Maketia (après celle du créateur).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MerciPaid } from "../../merci/[reference]/MerciPaid.tsx";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-export default async function ApercuMerci({ searchParams }: { searchParams: Promise<{ type?: string; offre?: string }> }) {
+export default async function ApercuMerci({ searchParams }: { searchParams: Promise<{ type?: string; offre?: string; maketia?: string }> }) {
   if (process.env.VERCEL_ENV === "production") notFound();
   const sp = await searchParams;
   const course = sp.type === "course";
@@ -27,6 +27,7 @@ export default async function ApercuMerci({ searchParams }: { searchParams: Prom
             ]
       }
       upsell={sp.offre === "1" ? { title: "Le pack de 30 modèles prêts à remplir", pitch: "Caisse, stock, dépenses, factures : à ouvrir et utiliser tout de suite.", priceXof: 3000 } : null}
+      maketiaOffer={sp.maketia === "1" ? { productId: "apercu", title: "Exemple d'offre Maketia", pitch: "Exemple : le texte de la page du produit Maketia s'affiche ici.", priceXof: 2000 } : null}
       parentReference={null}
     />
   );

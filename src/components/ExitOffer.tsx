@@ -10,14 +10,14 @@ export type ExitOfferData = { title: string; pitch: string | null; priceXof: num
  * Ordinateur : la souris quitte la page par le haut. Téléphone : le visiteur a lu une bonne partie de la page
  * puis remonte d'un coup vers le haut. Jamais pendant le paiement, jamais avant 15 secondes de lecture.
  */
-export function ExitOffer({ productId, offer, disabled }: { productId: string; offer: ExitOfferData; disabled?: boolean }) {
-  const [open, setOpen] = useState(false);
+export function ExitOffer({ productId, offer, disabled, openNow }: { productId: string; offer: ExitOfferData; disabled?: boolean; openNow?: boolean }) {
+  const [open, setOpen] = useState(!!openNow);
   const shown = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const key = `mk_depart_${productId}`;
 
   useEffect(() => {
-    if (disabled) return;
+    if (disabled || openNow) return;
     try {
       const last = Number(window.localStorage.getItem(key) ?? 0);
       if (Date.now() - last < 7 * 86_400_000) return;
@@ -57,7 +57,7 @@ export function ExitOffer({ productId, offer, disabled }: { productId: string; o
       document.removeEventListener("mouseout", onMouseOut);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [disabled, key]);
+  }, [disabled, openNow, key]);
 
   useEffect(() => {
     if (!open) return;
