@@ -558,3 +558,41 @@ section[id], [id="questions"] { scroll-margin-top: 84px; }
   .marquee-track { animation: none; }
 }
 
+
+/* ---------- Ambiance apaisante (14/12) ----------
+   Rien d'ajouté ni de déplacé : seules les couleurs et les titres changent.
+   Fond crème chaud au lieu du gris froid, nuances de jaune douces pour les surfaces,
+   boutons encre, violet du logo gardé en petite touche. Contrastes vérifiés (AA). */
+:root {
+  --soft: #fbf8f1;
+  --border: #eee8da;
+  --field: #e0d9c8;
+  --cream: #fffbef;
+  --butter: #fff1bf;
+  --honey: #ffe38a;
+  --sun: #f2c230;
+  --amber-ink: #8a5d00;
+  --tint-blue: #e6efff;
+  --tint-blue-ink: #1f4fa8;
+  --tint-lilac: #efe9ff;
+  --tint-lilac-ink: #5a3fb0;
+  --notice-bg: #fffaeb;
+  --notice-border: #f3e2a8;
+}
+.header-wrap { background: var(--cream); }
+.hero { background: radial-gradient(70% 55% at 50% 12%, rgba(255, 227, 138, .45) 0%, rgba(255, 241, 191, 0) 70%), linear-gradient(var(--cream), var(--soft)); }
+.hero h1, .why h2, .cta-box h2, .pricing-page h1, .compare h2, .faq-page h2, .auth-card h1 {
+  font-family: var(--font-reading), Georgia, "Times New Roman", serif; font-weight: 500; letter-spacing: -0.5px; color: var(--text);
+}
+.hero h1 .mark { background: linear-gradient(transparent 60%, var(--honey) 60%); }
+.nocard svg { color: var(--amber-ink); }
+.points svg { background: var(--butter); color: var(--amber-ink); }
+.why .card2 { border-color: var(--border); }
+.why .avatar-icon { border-radius: 14px; background: var(--butter); color: var(--amber-ink); }
+.why .card2:nth-child(2) .avatar-icon { background: var(--tint-blue); color: var(--tint-blue-ink); }
+.why .card2:nth-child(3) .avatar-icon { background: var(--tint-lilac); color: var(--tint-lilac-ink); }
+.why .dots i { background: #ffe9a3; opacity: 1; }
+.why .dots i:nth-child(2) { background: #f9d567; }
+.why .dots i:nth-child(3) { background: var(--sun); }
+.cta-box { background: radial-gradient(60% 70% at 50% 50%, rgba(255, 227, 138, .5) 0%, rgba(255, 241, 191, 0) 75%), var(--cream); }
+.marquee-item { box-shadow: 0 10px 30px rgba(138, 93, 0, .08); }
