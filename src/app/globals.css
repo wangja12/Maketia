@@ -233,9 +233,9 @@ details.faq p { color: var(--muted); font-size: 17px; line-height: 28px; margin:
 }
 
 /* Logos des moyens de paiement */
-.pay-logos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
-.pay-logo { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
-.pay-logo img { display: block; height: 22px; width: auto; }
+.pay-logos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.pay-logo { display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 7px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.pay-logo img { display: block; height: 14px; width: auto; }
 .pay-logo b { font-size: 14px; font-weight: 600; color: var(--text); }
 
 /* ---------- Confort sur téléphone et accessibilité ---------- */
