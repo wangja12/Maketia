@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { one, q } from "@/lib/db/index.ts";
 import { currentUser } from "@/lib/auth/index.ts";
 import { SalesPage, type PublicProduct, type PublicVariant } from "@/components/SalesPage.tsx";
+import { pageExtras } from "@/lib/services/page-extras.ts";
 
 async function load(slug: string) {
   const product = await one<{
@@ -71,7 +72,9 @@ export default async function PublicProductPage({
       codeHtml: v.custom_html,
     }));
 
+  const extras = await pageExtras(product.id);
   const publicProduct: PublicProduct = {
+    ...extras,
     id: product.id,
     title: product.title,
     type: product.type,

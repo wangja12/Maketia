@@ -347,3 +347,26 @@ create table if not exists lesson_subtitles (
   unique (lesson_id, language_code)
 )
 ;
+-- Extrait gratuit d'un produit (téléchargeable par tout visiteur de la page publiée) -----------------------
+alter table products add column if not exists sample_path text
+;
+alter table products add column if not exists sample_filename text
+;
+alter table products add column if not exists sample_size bigint
+;
+-- Avis d'acheteurs vérifiés : un avis par commande payée, écrit depuis l'espace acheteur ----------------------
+create table if not exists reviews (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null unique references orders(id) on delete cascade,
+  product_id uuid not null references products(id) on delete cascade,
+  rating smallint not null check (rating between 1 and 5),
+  body text not null check (char_length(body) between 1 and 800),
+  display_name text not null check (char_length(display_name) between 1 and 60),
+  -- published : visible sur la page ; hidden : masqué par le créateur (il reste compté dans son tableau de bord).
+  status text not null default 'published' check (status in ('published','hidden')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+)
+;
+create index if not exists reviews_product_idx on reviews (product_id, status, created_at desc)
+;

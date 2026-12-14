@@ -16,6 +16,8 @@ import {
   deleteFile,
   deleteSubtitles,
   generateVariants,
+  removeSample,
+  setReviewStatus,
   setProductStatus,
   setVariantStatus,
   updateProduct,
@@ -25,6 +27,8 @@ import { SUBTITLE_LANGS, langName } from "@/lib/core/subtitles.ts";
 import { FileUploader } from "./FileUploader.tsx";
 import { storageDriver } from "@/lib/storage.ts";
 import { LessonUploader } from "./LessonUploader.tsx";
+import { pageExtras } from "@/lib/services/page-extras.ts";
+import { humanSize } from "@/lib/core/reviews.ts";
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pages?: string }> }) {
   const sp = await searchParams;
@@ -51,13 +55,16 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     autopilot: boolean;
     download_ttl_hours: number;
     download_max: number;
+    sample_path: string | null;
+    sample_filename: string | null;
+    sample_size: string | number | null;
   }>`select * from products where id = ${id} and creator_id = ${user.id}`;
   if (!product) return notFound();
 
   const otherProducts = await q<{ id: string; title: string }>`
     select id, title from products where creator_id = ${user.id} and id <> ${id} order by created_at desc limit 50`;
 
-  const [files, modules, lessons, variants, metrics] = await Promise.all([
+  const [files, modules, lessons, variants, metrics, extras, reviews] = await Promise.all([
     q<{ id: string; filename: string; size_bytes: string | number | null; is_bump: boolean }>`
       select id, filename, size_bytes, is_bump from product_files where product_id = ${id} order by created_at`,
     q<{ id: string; title: string; position: number }>`
@@ -67,6 +74,11 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     q<{ id: string; label: string; angle: string; status: string; weight: number; content: unknown; design: unknown; custom_html: string | null; created_by: string }>`
       select id, label, angle, status, weight, content, design, custom_html, created_by from page_variants where product_id = ${id} order by label`,
     productMetrics(id),
+    pageExtras(id),
+    q<{ id: string; rating: number; body: string; display_name: string; status: string; created_at: unknown; order_status: string }>`
+      select r.id, r.rating, r.body, r.display_name, r.status, r.created_at, o.status as order_status
+      from reviews r join orders o on o.id = r.order_id
+      where r.product_id = ${id} order by r.created_at desc limit 100`,
   ]);
   const subtitles = product.type === "course"
     ? await q<{ lesson_id: string; language_code: string; status: string }>`
@@ -166,7 +178,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                   <div className="phone">
                     <div className="phone-screen">
                       <div className="phone-notch"><span /></div>
-                      <PageRenderer content={v.content as SalesPageContent} design={design} product={{ title: product.title, type: product.type, priceXof: product.price_xof }} codeHtml={v.custom_html} />
+                      <PageRenderer content={v.content as SalesPageContent} design={design} product={{ title: product.title, type: product.type, priceXof: product.price_xof, ...extras }} codeHtml={v.custom_html} />
                     </div>
                   </div>
                   <div className="row">
@@ -289,6 +301,58 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           </form>
         </section>
       )}
+
+      <section className="card">
+        <h2>Extrait gratuit</h2>
+        <p className="small muted">
+          Un petit morceau de ton produit (quelques pages, une courte vidéo) que tout visiteur peut télécharger avant d'acheter. Il apparaît
+          sur ta page dans le bloc « Extrait gratuit ». Les fichiers vendus ne sont jamais montrés.
+        </p>
+        {product.sample_path ? (
+          <div className="row">
+            <span>{product.sample_filename}</span>
+            <span className="small muted">{humanSize(Number(product.sample_size ?? 0))}</span>
+            {product.status === "published" && <a href={`/api/extrait/${product.slug}`} target="_blank" rel="noreferrer">Tester le lien</a>}
+            <form action={removeSample}><input type="hidden" name="product_id" value={id} /><button className="secondary" type="submit">Retirer</button></form>
+          </div>
+        ) : (
+          <p className="small">Aucun extrait pour l'instant.</p>
+        )}
+        <FileUploader productId={id} userId={user.id} sample driver={storageDriver()} />
+        <p className="small muted">50 Mo au maximum. Envoyer un nouveau fichier remplace l'ancien.</p>
+      </section>
+
+      <section className="card">
+        <h2>Avis d'acheteurs vérifiés</h2>
+        <p className="small muted">
+          Seules les personnes qui ont payé ce produit peuvent laisser un avis, depuis leur espace « Mes achats ». Tu ne peux pas écrire ni
+          modifier un avis ; tu peux en masquer un, par exemple s'il est injurieux. Un avis d'une commande remboursée disparaît de la page.
+        </p>
+        {reviews.length === 0 ? (
+          <p className="small">Pas encore d'avis.</p>
+        ) : (
+          <ul className="review-admin">
+            {reviews.map((r) => (
+              <li key={r.id} className="row" style={{ alignItems: "flex-start", opacity: r.status === "hidden" || r.order_status !== "paid" ? 0.55 : 1 }}>
+                <div style={{ flex: 1 }}>
+                  <b>{"★".repeat(Number(r.rating))}{"☆".repeat(5 - Number(r.rating))}</b> {r.display_name}
+                  {r.status === "hidden" && <span className="small muted"> · masqué</span>}
+                  {r.order_status !== "paid" && <span className="small muted"> · commande remboursée</span>}
+                  <p className="small" style={{ margin: "4px 0 0", whiteSpace: "pre-line" }}>{r.body}</p>
+                </div>
+                {r.order_status === "paid" && (
+                  <form action={setReviewStatus}>
+                    <input type="hidden" name="product_id" value={id} />
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="status" value={r.status === "hidden" ? "published" : "hidden"} />
+                    <button className="secondary" type="submit">{r.status === "hidden" ? "Remettre" : "Masquer"}</button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="card">
         <h2>Réglages du produit</h2>

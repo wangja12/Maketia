@@ -18,4 +18,8 @@ export const ContentSchema = z.object({
   before: z.array(line).max(6).optional(),
   after: z.array(line).max(6).optional(),
   objections: z.array(qa).max(8).optional(),
+  forWho: z.array(line).max(6).optional(),
+  notForWho: z.array(line).max(6).optional(),
+  creatorName: z.string().max(80).optional(),
+  creatorBio: z.string().max(1200).optional(),
 });

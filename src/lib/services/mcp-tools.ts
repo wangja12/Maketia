@@ -35,6 +35,7 @@ const DesignInput = z
   .object({
     templateId: z.string().max(60).optional(),
     themeId: z.string().max(60).optional(),
+    longueur: z.enum(["auto", "court", "moyen", "long"]).optional(),
   })
   .strict();
 
@@ -92,7 +93,7 @@ const Schemas = {
     .object({
       produit_id: Uuid,
       page_id: Uuid,
-      emplacement: z.enum(["haut", "presentation", "questions"]),
+      emplacement: z.enum(["haut", "presentation", "questions", "createur"]),
       url: z.string().url().max(2000).nullable().optional(),
       base64: z.string().max(B64_MAX).optional(),
       nom: z.string().max(120).optional(),
@@ -143,7 +144,7 @@ const META: Record<ToolName, Omit<ToolDef, "name" | "inputSchema">> = {
   image_page: {
     title: "Mettre une image sur une page",
     description:
-      "Place une image à un emplacement de la page (haut, presentation, questions). Donne soit url (adresse https d'une image), soit base64 (fichier JPEG, PNG, WebP, GIF ou AVIF de 3 Mo au plus) avec son nom. url null retire l'image.",
+      "Place une image à un emplacement de la page (haut, presentation, questions, createur = photo du créateur). Donne soit url (adresse https d'une image), soit base64 (fichier JPEG, PNG, WebP, GIF ou AVIF de 3 Mo au plus) avec son nom. url null retire l'image.",
     annotations: { ...W, idempotentHint: true },
   },
   ajouter_fichier: {
@@ -245,8 +246,9 @@ function applyDesign(base: PageDesign, input: z.infer<typeof DesignInput> | unde
   if (input.templateId) {
     const t = TEMPLATES.find((x) => x.id === input.templateId);
     if (!t) throw new ToolError(`Modèle inconnu : ${input.templateId}. Voir guide_des_pages.`);
-    next = { ...designFromTemplate(t), themeId: base.themeId, accent: base.accent, heroImage: base.heroImage, aboutImage: base.aboutImage, faqImage: base.faqImage };
+    next = { ...designFromTemplate(t), themeId: base.themeId, accent: base.accent, heroImage: base.heroImage, aboutImage: base.aboutImage, faqImage: base.faqImage, creatorImage: base.creatorImage, length: base.length };
   }
+  if (input.longueur) next.length = input.longueur;
   if (input.themeId) {
     if (!(PALETTE_IDS as readonly string[]).includes(input.themeId)) throw new ToolError(`Couleur inconnue : ${input.themeId}. Voir guide_des_pages.`);
     next.themeId = input.themeId;
@@ -357,7 +359,7 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
       const content = a.contenu as SalesPageContent;
       checkContent(content);
       if (a.html != null) checkHtml(a.html);
-      const design = applyDesign(designFromTemplate(pickTemplate(a.angle, Math.floor(Math.random() * 1000))), a.design, a.angle);
+      const design = applyDesign({ ...designFromTemplate(pickTemplate(a.angle, Math.floor(Math.random() * 1000))), length: "auto" }, a.design, a.angle);
       const label = nextLabel(new Set(existing.map((e) => e.label)));
       const row = await one<{ id: string }>`
         insert into page_variants (product_id, label, angle, content, design, custom_html, status, weight, created_by)
@@ -495,7 +497,7 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
         src = imageUrl(a.url);
         if (!src) throw new ToolError("L'adresse de l'image doit commencer par https://.");
       }
-      const key = a.emplacement === "haut" ? "heroImage" : a.emplacement === "presentation" ? "aboutImage" : "faqImage";
+      const key = a.emplacement === "haut" ? "heroImage" : a.emplacement === "presentation" ? "aboutImage" : a.emplacement === "createur" ? "creatorImage" : "faqImage";
       const base = v.design ? parseDesign(v.design, v.angle) : designFromTemplate(pickTemplate(v.angle));
       const design = parseDesign({ ...base, [key]: src }, v.angle);
       await q`update page_variants set design = ${JSON.stringify(design)}::jsonb where id = ${v.id}`;
@@ -590,7 +592,7 @@ function guide(site: string) {
     modeles: TEMPLATES.map((t) => ({ templateId: t.id, mise_en_page: t.name, style: t.style, angle: t.angle, sections: t.sections.map((x) => `${x.type}:${x.variant}`) })),
     couleurs: PALETTE_IDS.map((id) => ({ themeId: id, nom: themeById(id).name, couleur: themeById(id).accent })),
     note_couleurs: "Cinq couleurs sobres seulement : un modèle est une mise en page, pas une couleur.",
-    sections_affichees: ["hero", "problem", "beforeAfter", "contents", "benefits", "objections", "faq", "ctaband", "price"].map((s) => ({ type: s, nom: SECTION_LABELS[s as keyof typeof SECTION_LABELS] })),
+    sections_affichees: ["hero", "problem", "beforeAfter", "fit", "contents", "sample", "benefits", "objections", "faq", "ctaband", "creator", "reviews", "price"].map((s) => ({ type: s, nom: SECTION_LABELS[s as keyof typeof SECTION_LABELS] })),
     contenu: {
       headline: "Grand titre, 140 caractères au plus.",
       subheadline: "Une à deux phrases sous le titre.",
@@ -602,7 +604,13 @@ function guide(site: string) {
       guarantee: "Ce que le créateur garantit vraiment (peut rester vide).",
       faq: "Au moins 3 questions : [{ q, a }].",
       cta: "Texte du bouton d'achat, 80 caractères au plus.",
+      forWho: "Facultatif : 2 à 6 phrases « c'est pour toi si… », tirées de ce que le créateur a décrit.",
+      notForWho: "Facultatif : 1 à 6 phrases honnêtes « ce n'est pas pour toi si… ».",
+      creatorName: "Facultatif : nom public du créateur (sinon celui de son profil).",
+      creatorBio: "Facultatif : présentation du créateur, uniquement avec ses propres mots ; ne l'invente jamais.",
     },
+    longueur: "design.longueur : auto (selon le prix : moins de 5 000 FCFA courte, jusqu'à 25 000 moyenne, au-delà longue), court, moyen ou long.",
+    blocs_automatiques: "L'extrait gratuit vient du fichier « extrait » du produit (tableau de bord) ; les avis viennent seulement d'acheteurs qui ont payé. Ces blocs n'apparaissent que s'ils existent.",
     interdits: [
       "témoignages ou avis de clients",
       "nombre de clients, d'élèves ou d'acheteurs",

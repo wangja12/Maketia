@@ -25,7 +25,8 @@ export async function writePages(productId: string, angles: Angle[]): Promise<vo
   const weights = evenWeights(angles.length);
   const salt = Math.floor(Math.random() * 1000);
   for (const [i, angle] of angles.entries()) {
-    const design = designFromTemplate(pickTemplate(angle, salt + i));
+    // Nouvelle page : longueur choisie selon le prix (le créateur peut la changer dans l'éditeur).
+    const design = { ...designFromTemplate(pickTemplate(angle, salt + i)), length: "auto" as const };
     let label = String.fromCharCode(65 + i);
     for (let c = 65; used.has(label) && c < 91; c++) label = String.fromCharCode(c);
     used.add(label);

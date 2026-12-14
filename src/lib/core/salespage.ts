@@ -53,6 +53,12 @@ export interface SalesPageContent {
   after?: string[];
   /** Doutes du lecteur et réponses franches. */
   objections?: { q: string; a: string }[];
+  /** À qui le produit s'adresse, et à qui il ne s'adresse pas (honnêteté = confiance). */
+  forWho?: string[];
+  notForWho?: string[];
+  /** Présentation du créateur, écrite par lui : l'IA ne l'invente jamais. */
+  creatorName?: string;
+  creatorBio?: string;
 }
 
 export interface ProductBrief {
@@ -94,6 +100,9 @@ export function auditContent(c: SalesPageContent): string[] {
     ...(c.before ?? []),
     ...(c.after ?? []),
     ...(c.objections ?? []).flatMap((f) => [f.q, f.a]),
+    ...(c.forWho ?? []),
+    ...(c.notForWho ?? []),
+    // La présentation du créateur est écrite par lui-même, sous sa responsabilité : pas contrôlée ici.
   ];
   const issues = new Set<string>();
   for (const t of texts) for (const f of FORBIDDEN) if (f.re.test(t)) issues.add(f.why);
@@ -138,7 +147,7 @@ export function userPrompt(brief: ProductBrief, angle: Angle, hookOnly = false):
   lines.push(
     hookOnly
       ? "Écris uniquement une nouvelle accroche : un titre (headline) et un sous-titre (subheadline) plus forts que les précédents. Remplis les autres champs avec ceux fournis."
-      : "Écris la page de vente complète : titre, sous-titre, 3 à 5 points de douleur, la promesse, 4 à 6 bénéfices, le contenu, le bonus s'il existe (sinon null), une garantie honnête, 4 à 6 questions de FAQ, le texte du bouton d'achat, 3 phrases « avant » et 3 phrases « après » (la situation du lecteur avant et après le produit), et 3 à 5 objections avec leur réponse.",
+      : "Écris la page de vente complète : titre, sous-titre, 3 à 5 points de douleur, la promesse, 4 à 6 bénéfices, le contenu, le bonus s'il existe (sinon null), une garantie honnête, 4 à 6 questions de FAQ, le texte du bouton d'achat, 3 phrases « avant » et 3 phrases « après » (la situation du lecteur avant et après le produit), 3 à 5 objections avec leur réponse, puis 3 phrases « c'est pour toi si » (forWho) et 2 ou 3 phrases honnêtes « ce n'est pas pour toi si » (notForWho), tirées seulement de ce que le créateur a décrit.",
   );
   return lines.join("\n");
 }

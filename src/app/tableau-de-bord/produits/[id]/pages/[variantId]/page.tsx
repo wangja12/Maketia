@@ -6,6 +6,7 @@ import { one } from "@/lib/db/index.ts";
 import { ANGLES, type Angle, type SalesPageContent } from "@/lib/core/salespage.ts";
 import { defaultDesign, parseDesign } from "@/lib/core/design.ts";
 import { EditorClient } from "./EditorClient.tsx";
+import { pageExtras } from "@/lib/services/page-extras.ts";
 import { removeCustomCode } from "../../../../pages-actions.ts";
 
 export default async function EditPagePage({ params }: { params: Promise<{ id: string; variantId: string }> }) {
@@ -18,6 +19,7 @@ export default async function EditPagePage({ params }: { params: Promise<{ id: s
     where v.id = ${variantId} and p.id = ${id} and p.creator_id = ${user.id}`;
   if (!row) return notFound();
   const design = row.design ? parseDesign(row.design, row.angle) : defaultDesign(row.angle);
+  const extras = await pageExtras(id);
   return (
     <>
       <p><Link href={`/tableau-de-bord/produits/${id}`}>← {row.title}</Link></p>
@@ -42,7 +44,7 @@ export default async function EditPagePage({ params }: { params: Promise<{ id: s
         variantId={variantId}
         userId={user.id}
         driver={storageDriver()}
-        product={{ title: row.title, type: row.type, priceXof: row.price_xof }}
+        product={{ title: row.title, type: row.type, priceXof: row.price_xof, ...extras }}
         angle={row.angle}
         content={row.content}
         design={design}

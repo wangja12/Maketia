@@ -27,6 +27,11 @@ export async function saveVariantPage(input: { productId: string; variantId: str
   const parsed = ContentSchema.safeParse(input.content);
   if (!parsed.success) return { ok: false, error: "Un texte est vide ou trop long." };
   const content = parsed.data as SalesPageContent;
+  // Lignes vides laissées dans l'éditeur (« pour qui », « pas pour qui ») : retirées.
+  if (content.forWho) content.forWho = content.forWho.map((v) => v.trim()).filter(Boolean);
+  if (content.notForWho) content.notForWho = content.notForWho.map((v) => v.trim()).filter(Boolean);
+  if (content.creatorName !== undefined) content.creatorName = content.creatorName.trim();
+  if (content.creatorBio !== undefined) content.creatorBio = content.creatorBio.trim();
   const issues = [...validateShape(content), ...auditContent(content)];
   if (issues.length) return { ok: false, error: `À corriger avant d'enregistrer : ${issues.join(", ")}.` };
   const design = parseDesign(input.design, angle);

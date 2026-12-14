@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TEMPLATES, THEMES, parseDesign, pickTemplate, defaultDesign, contrastText, templateById } from "../src/lib/core/design.ts";
+import { TEMPLATES, THEMES, parseDesign, pickTemplate, defaultDesign, contrastText, templateById, designFromTemplate, effectiveLength, keptAtLength } from "../src/lib/core/design.ts";
 import { ANGLE_LIST, auditContent } from "../src/lib/core/salespage.ts";
 import { EXEMPLES } from "../src/lib/demo/exemples.ts";
 
@@ -43,12 +43,13 @@ test("parseDesign nettoie un design reçu de l'extérieur", () => {
   assert.equal(d.themeId, defaultDesign("gain").themeId);
   assert.equal(d.accent, null);
   assert.equal(d.heroImage, null);
-  assert.deepEqual(d.sections.map((s) => s.type), ["hero", "faq", "price"]);
-  assert.equal(d.sections[1].variant, "accordion");
+  const EXTRA = new Set(["fit", "sample", "creator", "reviews"]);
+  assert.deepEqual(d.sections.map((s) => s.type).filter((t) => !EXTRA.has(t)), ["hero", "faq", "price"]);
+  assert.equal(d.sections.find((s) => s.type === "faq")!.variant, "accordion");
   const ok = parseDesign({ themeId: "wax", accent: "#123456", heroImage: "https://exemple.ci/a.jpg", sections: [{ type: "price", variant: "box" }, { type: "hero", variant: "split", hidden: true }] });
   assert.equal(ok.accent, "#123456");
   assert.equal(ok.heroImage, "https://exemple.ci/a.jpg");
-  assert.equal(ok.sections[1].hidden, true);
+  assert.equal(ok.sections.find((s) => s.type === "hero")!.hidden, true);
 });
 
 test("contraste du texte sur la couleur choisie", () => {
@@ -131,4 +132,34 @@ test("le style suit le modèle et se vérifie à la lecture", async () => {
   // Cinéma : fond sombre et texte clair, quelle que soit la couleur choisie.
   const j = themeVars(designFromTemplate(templateById("gain-j")!));
   assert.equal(j["--pg-bg"], "#0c0d10");
+});
+
+test("blocs ajoutés : pour qui, extrait, créateur et avis, à leur place", () => {
+  const d = designFromTemplate(templateById("pain-a")!);
+  const types = d.sections.map((s) => s.type);
+  for (const t of ["fit", "sample", "creator", "reviews"]) assert.equal(types.filter((x) => x === t).length, 1, t);
+  // L'avis et la présentation passent juste avant l'offre ; l'extrait suit le contenu.
+  assert.equal(types.indexOf("reviews"), types.indexOf("price") - 1);
+  assert.ok(types.indexOf("creator") < types.indexOf("reviews"));
+  assert.equal(types.indexOf("sample"), types.indexOf("contents") + 1);
+  // Les modèles eux-mêmes ne changent pas : les blocs s'ajoutent seulement au design d'une page.
+  assert.ok(!templateById("pain-a")!.sections.some((s) => s.type === "fit"));
+});
+
+test("longueur de page selon le prix", () => {
+  assert.equal(effectiveLength(undefined, 1000), "long");
+  assert.equal(effectiveLength("auto", 3000), "court");
+  assert.equal(effectiveLength("auto", 5000), "moyen");
+  assert.equal(effectiveLength("auto", 24999), "moyen");
+  assert.equal(effectiveLength("auto", 25000), "long");
+  assert.equal(effectiveLength("court", 90000), "court");
+  // Ce qui aide à décider reste toujours, même sur une page courte.
+  for (const t of ["hero", "contents", "benefits", "faq", "price", "reviews"] as const) assert.ok(keptAtLength(t, "court", 1000), t);
+  assert.ok(!keptAtLength("problem", "court", 1000));
+  assert.ok(keptAtLength("problem", "moyen", 1000));
+  assert.ok(!keptAtLength("objections", "auto", 10000));
+  assert.ok(keptAtLength("objections", "auto", 30000));
+  const p = parseDesign({ length: "auto", sections: [{ type: "hero", variant: "split" }, { type: "price", variant: "box" }] });
+  assert.equal(p.length, "auto");
+  assert.equal(parseDesign({ length: "infini", sections: [] }).length, undefined);
 });

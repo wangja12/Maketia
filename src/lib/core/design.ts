@@ -19,7 +19,12 @@ export type SectionType =
   | "facts"
   | "how"
   | "pay"
-  | "ctaband";
+  | "ctaband"
+  // Ajouts du 14 déc. 2026 (validés par Wang-Ja) : chaque bloc n'apparaît que s'il a un vrai contenu.
+  | "fit"
+  | "creator"
+  | "sample"
+  | "reviews";
 
 export interface SectionSpec {
   type: SectionType;
@@ -92,7 +97,70 @@ export interface PageDesign {
   heroImage?: string | null;
   aboutImage?: string | null;
   faqImage?: string | null;
+  /** Photo du créateur, pour le bloc « Qui a créé ce produit ». */
+  creatorImage?: string | null;
+  /** Longueur de la page : « auto » suit le prix ; absent = toutes les sections (pages enregistrées avant). */
+  length?: PageLength;
   sections: SectionSpec[];
+}
+
+/** Longueur de page. Recherche CXL : plus le prix est élevé, plus l'acheteur a besoin d'informations avant de payer. */
+export const LENGTHS = ["auto", "court", "moyen", "long"] as const;
+export type PageLength = (typeof LENGTHS)[number];
+export const LENGTH_LABELS: Record<PageLength, string> = {
+  auto: "Selon le prix",
+  court: "Courte",
+  moyen: "Moyenne",
+  long: "Longue",
+};
+/** Seuils de la longueur automatique, en FCFA. */
+export const LENGTH_THRESHOLDS = { moyen: 5000, long: 25000 } as const;
+
+/** Longueur réelle d'une page, d'après le réglage et le prix. */
+export function effectiveLength(length: PageLength | undefined, priceXof: number): Exclude<PageLength, "auto"> {
+  if (!length) return "long";
+  if (length !== "auto") return length;
+  if (priceXof >= LENGTH_THRESHOLDS.long) return "long";
+  if (priceXof >= LENGTH_THRESHOLDS.moyen) return "moyen";
+  return "court";
+}
+
+/** Sections gardées pour chaque longueur. Ce qui aide à décider (contenu, gains, avis, questions, prix) reste toujours. */
+const SECTION_TIER: Record<SectionType, 0 | 1 | 2> = {
+  hero: 0, benefits: 0, contents: 0, price: 0, faq: 0, reviews: 0, pay: 0,
+  problem: 1, fit: 1, sample: 1, creator: 1, promise: 1, facts: 1, how: 1, bonus: 1, guarantee: 1,
+  beforeAfter: 2, objections: 2, ctaband: 2,
+};
+const TIER_OF: Record<Exclude<PageLength, "auto">, number> = { court: 0, moyen: 1, long: 2 };
+
+/** La section est-elle gardée à cette longueur de page ? */
+export function keptAtLength(type: SectionType, length: PageLength | undefined, priceXof: number): boolean {
+  return SECTION_TIER[type] <= TIER_OF[effectiveLength(length, priceXof)];
+}
+
+/** Ajoute les blocs « pour qui », « extrait », « créateur » et « avis » à une liste qui ne les a pas encore,
+ *  à leur place logique. Ils restent invisibles tant qu'ils n'ont pas de contenu. */
+export function withExtraSections(sections: SectionSpec[]): SectionSpec[] {
+  const out = [...sections];
+  const has = (t: SectionType) => out.some((s) => s.type === t);
+  const at = (t: SectionType) => out.findIndex((s) => s.type === t);
+  const insertAfter = (spec: SectionSpec, after: SectionType[]) => {
+    for (const t of after) {
+      const i = at(t);
+      if (i >= 0) return void out.splice(i + 1, 0, spec);
+    }
+    out.splice(Math.min(1, out.length), 0, spec);
+  };
+  const insertBefore = (spec: SectionSpec, before: SectionType) => {
+    const i = at(before);
+    if (i >= 0) out.splice(i, 0, spec);
+    else out.push(spec);
+  };
+  if (!has("fit")) insertAfter({ type: "fit", variant: "columns" }, ["problem", "beforeAfter", "hero"]);
+  if (!has("sample")) insertAfter({ type: "sample", variant: "card" }, ["contents", "benefits", "hero"]);
+  if (!has("creator")) insertBefore({ type: "creator", variant: "card" }, "price");
+  if (!has("reviews")) insertBefore({ type: "reviews", variant: "list" }, "price");
+  return out;
 }
 
 export const EMOTIONS: Record<Angle, { emotion: string; promise: string }> = {
@@ -209,7 +277,7 @@ export function pickTemplate(angle: Angle, _salt = 0): Template {
 }
 
 export function designFromTemplate(t: Template): PageDesign {
-  return { v: 1, templateId: t.id, themeId: t.themeId, style: t.style, accent: null, sections: t.sections.map((s) => ({ ...s })) };
+  return { v: 1, templateId: t.id, themeId: t.themeId, style: t.style, accent: null, sections: withExtraSections(t.sections.map((s) => ({ ...s }))) };
 }
 
 export function defaultDesign(angle: Angle): PageDesign {
@@ -232,6 +300,10 @@ const SECTION_VARIANTS: Record<SectionType, string[]> = {
   how: ["line"],
   pay: ["strip"],
   ctaband: ["photo"],
+  fit: ["columns", "list"],
+  creator: ["card", "letter"],
+  sample: ["card", "band"],
+  reviews: ["list", "grid"],
 };
 
 export const SECTION_LABELS: Record<SectionType, string> = {
@@ -250,6 +322,10 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   how: "Comment ça marche",
   pay: "Moyens de paiement",
   ctaband: "Rappel d’achat",
+  fit: "Pour qui, pas pour qui",
+  creator: "Qui a créé ce produit",
+  sample: "Extrait gratuit",
+  reviews: "Avis d'acheteurs vérifiés",
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -265,6 +341,8 @@ export function parseDesign(input: unknown, fallbackAngle: Angle = "pain"): Page
   const heroImage = imageUrl(d.heroImage);
   const aboutImage = imageUrl(d.aboutImage);
   const faqImage = imageUrl(d.faqImage);
+  const creatorImage = imageUrl(d.creatorImage);
+  const length = (LENGTHS as readonly string[]).includes(d.length as string) ? (d.length as PageLength) : undefined;
   const seen = new Set<SectionType>();
   const sections: SectionSpec[] = [];
   for (const s of Array.isArray(d.sections) ? d.sections.slice(0, 20) : []) {
@@ -275,7 +353,11 @@ export function parseDesign(input: unknown, fallbackAngle: Angle = "pain"): Page
     sections.push({ type, variant, hidden: !!s.hidden });
   }
   if (!seen.has("price")) sections.push({ type: "price", variant: "box" });
-  return { v: 1, templateId, themeId, style, accent, heroImage, aboutImage, faqImage, sections: sections.length > 1 ? sections : base.sections };
+  return {
+    v: 1, templateId, themeId, style, accent, heroImage, aboutImage, faqImage, creatorImage,
+    ...(length ? { length } : {}),
+    sections: sections.length > 1 ? withExtraSections(sections) : base.sections,
+  };
 }
 
 /** Adresse d'image acceptée : https, ou image envoyée sur Maketia (servie par /api/images). */

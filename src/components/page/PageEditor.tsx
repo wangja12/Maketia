@@ -6,7 +6,11 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Angle, SalesPageContent } from "@/lib/core/salespage.ts";
 import { ANGLES } from "@/lib/core/salespage.ts";
 import {
+  LENGTHS,
+  LENGTH_LABELS,
+  LENGTH_THRESHOLDS,
   SECTION_LABELS,
+  effectiveLength,
   PALETTE_IDS,
   TEMPLATES,
   designFromTemplate,
@@ -57,6 +61,8 @@ const VARIANT_LABELS: Record<string, string> = {
   ps: "P.S.",
   syllabus: "Programme",
 };
+/* Variantes des blocs ajoutés le 14 déc. 2026 (« list », « card », « letter », « columns » existent déjà). */
+VARIANT_LABELS.band = "Bande de couleur";
 
 function getPath(c: SalesPageContent, path: string): string {
   let cur: unknown = c;
@@ -92,6 +98,14 @@ function fieldsFor(type: SectionType, c: SalesPageContent): { path: string; labe
     case "how": return [];
     case "pay": return [];
     case "ctaband": return [{ path: "promise", label: "Phrase" }, { path: "cta", label: "Bouton" }];
+    case "fit": return [
+      ...(c.forWho ?? []).map((_, i) => ({ path: `forWho.${i}`, label: `C'est pour toi si… ${i + 1}` })),
+      ...(c.notForWho ?? []).map((_, i) => ({ path: `notForWho.${i}`, label: `Ce n'est pas pour toi si… ${i + 1}` })),
+    ];
+    case "creator": return [{ path: "creatorName", label: "Ton nom" }, { path: "creatorBio", label: "Ta présentation" }];
+    // L'extrait est un fichier du produit ; les avis viennent des acheteurs : rien à écrire ici.
+    case "sample": return [];
+    case "reviews": return [];
   }
 }
 
@@ -122,6 +136,11 @@ export function PageEditor({
     ...initialContent,
     before: initialContent.before?.length ? initialContent.before : initialContent.problem.slice(0, 3),
     after: initialContent.after?.length ? initialContent.after : initialContent.benefits.slice(0, 3),
+    // Lignes prêtes à remplir : elles restent invisibles sur la page tant qu'elles sont vides.
+    forWho: initialContent.forWho?.length ? initialContent.forWho : ["", "", ""],
+    notForWho: initialContent.notForWho?.length ? initialContent.notForWho : ["", ""],
+    creatorName: initialContent.creatorName ?? product.creatorName ?? "",
+    creatorBio: initialContent.creatorBio ?? "",
   }));
   const [design, setDesign] = useState<PageDesign>(initialDesign);
   const [selected, setSelected] = useState<SectionType | null>("hero");
@@ -187,6 +206,10 @@ export function PageEditor({
     [s[i], s[j]] = [s[j], s[i]];
     changeDesign({ ...design, sections: s });
   }
+  function addLine(key: "forWho" | "notForWho") {
+    setContent((c) => ({ ...c, [key]: [...(c[key] ?? []), ""].slice(0, 6) }));
+    setDirty(true);
+  }
   function patchSection(i: number, patch: Partial<PageDesign["sections"][number]>) {
     changeDesign({ ...design, sections: design.sections.map((s, k) => (k === i ? { ...s, ...patch } : s)) });
   }
@@ -231,7 +254,7 @@ export function PageEditor({
             value={design.templateId}
             onChange={(e) => {
               const t = templateById(e.target.value);
-              if (t) changeDesign({ ...designFromTemplate(t), themeId: design.themeId, accent: design.accent, heroImage: design.heroImage, aboutImage: design.aboutImage, faqImage: design.faqImage });
+              if (t) changeDesign({ ...designFromTemplate(t), themeId: design.themeId, accent: design.accent, heroImage: design.heroImage, aboutImage: design.aboutImage, faqImage: design.faqImage, creatorImage: design.creatorImage, length: design.length });
             }}
           >
             {groups.mine.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -270,6 +293,25 @@ export function PageEditor({
           <ImageField label="Haut de page" value={design.heroImage ?? null} upload={uploadImage} onChange={(v) => changeDesign({ ...design, heroImage: v })} />
           <ImageField label="Présentation" value={design.aboutImage ?? null} upload={uploadImage} onChange={(v) => changeDesign({ ...design, aboutImage: v })} />
           <ImageField label="Questions (sur ordinateur)" value={design.faqImage ?? null} upload={uploadImage} onChange={(v) => changeDesign({ ...design, faqImage: v })} />
+          <ImageField label="Ta photo (bloc « Qui a créé ce produit »)" value={design.creatorImage ?? null} upload={uploadImage} onChange={(v) => changeDesign({ ...design, creatorImage: v })} />
+        </div>
+
+        <div className="editor-group">
+          <p className="editor-label">Longueur de la page</p>
+          <select
+            value={design.length ?? "long"}
+            onChange={(e) => changeDesign({ ...design, length: e.target.value as PageDesign["length"] })}
+            aria-label="Longueur de la page"
+          >
+            {LENGTHS.map((l) => <option key={l} value={l}>{LENGTH_LABELS[l]}</option>)}
+          </select>
+          <p className="small muted">
+            {design.length === "auto"
+              ? `À ${product.priceXof.toLocaleString("fr-FR")} FCFA, ta page est ${LENGTH_LABELS[effectiveLength("auto", product.priceXof)].toLowerCase()}. `
+              : ""}
+            Petit prix, page courte ; gros prix, page longue : moins de {LENGTH_THRESHOLDS.moyen.toLocaleString("fr-FR")} FCFA courte, jusqu'à{" "}
+            {LENGTH_THRESHOLDS.long.toLocaleString("fr-FR")} FCFA moyenne, au-delà longue. Les blocs coupés restent grisés ici.
+          </p>
         </div>
 
         <div className="editor-group">
@@ -307,16 +349,25 @@ export function PageEditor({
                     ? "Les quatre étapes décrivent le vrai parcours d'achat sur Maketia : bouton, paiement, e-mail, accès."
                     : selected === "pay"
                       ? "Les logos des moyens de paiement acceptés : Wave, Orange Money, MTN, Moov, Visa et Mastercard."
-                      : "Ce bloc n'a pas de texte pour ce produit."}
+                      : selected === "sample"
+                        ? product.sampleUrl
+                          ? "Ton extrait est en ligne. Pour le changer, va dans la page du produit, rubrique « Extrait gratuit »."
+                          : "Ajoute un extrait dans la page du produit, rubrique « Extrait gratuit ». Sans extrait, ce bloc n'apparaît pas."
+                        : selected === "reviews"
+                          ? "Les avis sont écrits par tes acheteurs, depuis leur espace « Mes achats ». Ce bloc apparaît dès le premier avis."
+                          : "Ce bloc n'a pas de texte pour ce produit."}
               </p>
             )}
             {fields.map((f) => (
               <div key={f.path} className="editor-field">
                 <div className="editor-field-head">
                   <label htmlFor={`f-${f.path}`}>{f.label}</label>
-                  <button type="button" className="ai-btn" onClick={() => setAiPath(aiPath === f.path ? null : f.path)}>✦ Demander à l'IA</button>
+                  {/* La présentation du créateur vient de lui : l'IA ne l'écrit pas. */}
+                  {!f.path.startsWith("creator") && (
+                    <button type="button" className="ai-btn" onClick={() => setAiPath(aiPath === f.path ? null : f.path)}>✦ Demander à l'IA</button>
+                  )}
                 </div>
-                <textarea id={`f-${f.path}`} rows={f.path.endsWith(".a") || f.path === "subheadline" ? 3 : 2} value={getPath(content, f.path)} onChange={(e) => change(f.path, e.target.value)} />
+                <textarea id={`f-${f.path}`} rows={f.path.endsWith(".a") || f.path === "subheadline" ? 3 : f.path === "creatorBio" ? 6 : 2} value={getPath(content, f.path)} onChange={(e) => change(f.path, e.target.value)} />
                 {aiPath === f.path && (
                   <div className="ai-box">
                     <input
@@ -331,6 +382,14 @@ export function PageEditor({
                 )}
               </div>
             ))}
+            {selected === "fit" && (
+              <div className="row">
+                <button type="button" className="secondary" onClick={() => addLine("forWho")}>+ Pour toi si…</button>
+                <button type="button" className="secondary" onClick={() => addLine("notForWho")}>+ Pas pour toi si…</button>
+              </div>
+            )}
+            {selected === "fit" && <p className="small muted">Une ligne laissée vide n'apparaît pas sur la page.</p>}
+            {selected === "creator" && <p className="small muted">Écris toi-même ta présentation : ton parcours, pourquoi tu as créé ce produit. Sans présentation, ce bloc n'apparaît pas.</p>}
           </div>
         )}
 

@@ -6,14 +6,30 @@ import { createContext, createElement, useContext, type CSSProperties, type Reac
 import { formatXof } from "@/lib/core/money.ts";
 import type { SalesPageContent } from "@/lib/core/salespage.ts";
 // Icônes Font Awesome 6 Free, style plein (« solid »), choisies par Wang-Ja.
-import { FaArrowTrendUp, FaCartShopping, FaCheck, FaChevronDown, FaCircleCheck, FaClock, FaImage, FaXmark } from "react-icons/fa6";
+import { FaArrowTrendUp, FaCartShopping, FaCheck, FaChevronDown, FaCircleCheck, FaClock, FaDownload, FaImage, FaStar, FaXmark } from "react-icons/fa6";
 import { CodeFrame } from "./CodeFrame.tsx";
-import { themeById, themeVars, type PageDesign, type SectionSpec, type SectionType } from "@/lib/core/design.ts";
+import { keptAtLength, themeById, themeVars, type PageDesign, type SectionSpec, type SectionType } from "@/lib/core/design.ts";
+
+/** Avis laissé par une personne qui a payé ce produit (jamais écrit par le créateur ni par l'IA). */
+export interface PublicReview {
+  name: string;
+  rating: number;
+  body: string;
+  /** Date au format ISO. */
+  date: string;
+}
 
 export interface RenderProduct {
   title: string;
   type: "file" | "course";
   priceXof: number;
+  /** Nom public du créateur (profil), utilisé si la page n'en donne pas d'autre. */
+  creatorName?: string | null;
+  /** Lien de l'extrait gratuit, s'il existe, et sa description (« PDF, 1,2 Mo »). */
+  sampleUrl?: string | null;
+  sampleLabel?: string | null;
+  /** Avis publiés d'acheteurs vérifiés. */
+  reviews?: PublicReview[];
 }
 
 interface EditApi {
@@ -66,11 +82,17 @@ function T({ path, value, as = "span", className }: { path: string; value: strin
    Sur téléphone, tout s'empile : titre, image, bouton.
    ------------------------------------------------------------------ */
 
-const SHOWN: ReadonlySet<SectionType> = new Set(["hero", "problem", "beforeAfter", "contents", "benefits", "objections", "faq", "ctaband", "price"]);
+const SHOWN: ReadonlySet<SectionType> = new Set(["hero", "problem", "beforeAfter", "contents", "benefits", "objections", "faq", "ctaband", "price", "fit", "creator", "sample", "reviews"]);
+
+const filled = (xs: string[] | undefined) => (xs ?? []).filter((v) => v.trim());
 
 /** Une section sans texte n'est pas affichée (sauf dans l'éditeur, pour pouvoir la remplir). */
-function hasContent(t: SectionType, c: SalesPageContent): boolean {
+function hasContent(t: SectionType, c: SalesPageContent, product: RenderProduct): boolean {
   switch (t) {
+    case "fit": return filled(c.forWho).length > 0;
+    case "creator": return !!c.creatorBio?.trim();
+    case "sample": return !!product.sampleUrl;
+    case "reviews": return (product.reviews?.length ?? 0) > 0;
     case "problem": return c.problem.length > 0;
     case "beforeAfter": return (c.before?.length ?? 0) > 0 && (c.after?.length ?? 0) > 0;
     case "benefits": return c.benefits.length > 0;
@@ -104,7 +126,10 @@ export function PageRenderer({
 }) {
   const theme = themeById(design.themeId);
   const style = themeVars(design) as unknown as CSSProperties;
-  const visible = design.sections.filter((s) => (!s.hidden || edit) && SHOWN.has(s.type) && (hasContent(s.type, content) || !!edit));
+  // Longueur de page : une section coupée par la longueur choisie reste visible (grisée) dans l'éditeur.
+  const visible = design.sections
+    .map((s) => (keptAtLength(s.type, design.length, product.priceXof) ? s : { ...s, hidden: true }))
+    .filter((s) => (!s.hidden || edit) && SHOWN.has(s.type) && (hasContent(s.type, content, product) || !!edit));
   const cta = () => {
     if (onCta) onCta();
     else if (typeof document !== "undefined") document.getElementById("pg-commande")?.scrollIntoView({ behavior: "smooth" });
@@ -368,6 +393,112 @@ function renderSection(s: SectionSpec, x: Ctx, tint: boolean): ReactNode {
               </div>
               <ProductImage src={design.aboutImage} alt={product.title} slot="about" className="pg-two-visual" />
             </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "fit": {
+      const yes = c.forWho ?? [];
+      const no = c.notForWho ?? [];
+      const item = (key: "forWho" | "notForWho", v: string, i: number, ok: boolean) =>
+        !v.trim() && !x.edit ? null : (
+          <li key={i}>
+            {ok ? <FaCheck {...ICO} className="pg-li-ico" /> : <FaXmark {...ICO} className="pg-li-ico pg-li-no" />}
+            <T path={`${key}.${i}`} value={v} />
+          </li>
+        );
+      return (
+        <section className={`pg-sec${bg} pg-fit pg-fit-${s.variant}`}>
+          <div className="pg-wrap">
+            <Head over={product.title} title="Est-ce pour toi ?" />
+            <div className={`pg-fit-grid${filled(no).length || x.edit ? "" : " pg-fit-solo"}`}>
+              <div className="pg-fit-col pg-fit-yes">
+                <p className="pg-fit-title">C'est pour toi si…</p>
+                <ul>{yes.map((v, i) => item("forWho", v, i, true))}</ul>
+              </div>
+              {(filled(no).length > 0 || x.edit) && (
+                <div className="pg-fit-col pg-fit-no">
+                  <p className="pg-fit-title">Ce n'est pas pour toi si…</p>
+                  <ul>{no.map((v, i) => item("notForWho", v, i, false))}</ul>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "creator": {
+      const name = c.creatorName?.trim() || product.creatorName?.trim() || "";
+      return (
+        <section className={`pg-sec${bg} pg-creator pg-creator-${s.variant}${design.creatorImage || x.edit ? "" : " pg-creator-noimg"}`}>
+          <div className="pg-wrap">
+            <div className="pg-creator-in">
+              <ProductImage src={design.creatorImage} alt={name || "Le créateur"} slot="creator" className="pg-creator-photo" />
+              <div className="pg-creator-text">
+                <p className="pg-over">Qui a créé {product.title}</p>
+                <T as="h2" className="pg-h2 pg-creator-name" path="creatorName" value={name || (x.edit ? "Ton nom" : "")} />
+                <T as="p" className="pg-creator-bio" path="creatorBio" value={c.creatorBio || (x.edit ? "Présente-toi en quelques phrases : ton parcours, pourquoi tu as créé ce produit." : "")} />
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "sample":
+      return (
+        <section className={`pg-sec${bg} pg-sample pg-sample-${s.variant}`}>
+          <div className="pg-wrap">
+            <div className="pg-sample-box">
+              <div className="pg-sample-text">
+                <p className="pg-over">Extrait gratuit</p>
+                <h2 className="pg-h2 pg-sample-title">Découvre un extrait avant d'acheter</h2>
+                {product.sampleLabel && <p className="pg-sample-meta">{product.sampleLabel}</p>}
+              </div>
+              {product.sampleUrl ? (
+                <a className="pg-btn pg-btn-sample" href={product.sampleUrl} rel="nofollow">
+                  <FaDownload {...ICO} className="pg-ico" />
+                  <span>Télécharger l'extrait</span>
+                </a>
+              ) : (
+                <p className="pg-sample-meta">Ajoute ton extrait dans la page du produit, rubrique « Extrait gratuit ».</p>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+
+    case "reviews": {
+      const list = product.reviews ?? [];
+      const avg = list.length ? list.reduce((t, r) => t + r.rating, 0) / list.length : 0;
+      return (
+        <section className={`pg-sec${bg} pg-reviews pg-reviews-${s.variant}`}>
+          <div className="pg-wrap">
+            <Head over={product.title} title="Avis d'acheteurs vérifiés" />
+            {list.length === 0 ? (
+              <p className="pg-reviews-empty">Les avis de tes acheteurs apparaîtront ici. Seules les personnes qui ont payé ce produit peuvent en laisser un.</p>
+            ) : (
+              <>
+                <p className="pg-reviews-sum">
+                  <Stars n={Math.round(avg)} />
+                  <b>{avg.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} sur 5</b>
+                  <span>· {list.length} avis</span>
+                </p>
+                <ul className="pg-review-list">
+                  {list.map((r, i) => (
+                    <li key={i} className="pg-review">
+                      <Stars n={r.rating} />
+                      <p className="pg-review-body">{r.body}</p>
+                      <p className="pg-review-by">
+                        {r.name} · Achat vérifié · {new Date(r.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
         </section>
       );
@@ -913,6 +1044,14 @@ const PAY_LOGOS = [
   { src: "/logos/paiement/mastercard.svg", alt: "Mastercard" },
 ];
 
+function Stars({ n }: { n: number }) {
+  return (
+    <span className="pg-stars" role="img" aria-label={`${n} étoile${n > 1 ? "s" : ""} sur 5`}>
+      {[1, 2, 3, 4, 5].map((k) => <FaStar key={k} {...ICO} className={k <= n ? "on" : ""} />)}
+    </span>
+  );
+}
+
 function PayLogos() {
   const eager = useContext(EagerCtx);
   return (
@@ -932,7 +1071,7 @@ function Headline({ value }: { value: string }) {
 /** Image choisie par le créateur (photo, couverture, capture, maquette : n'importe quel produit).
  *  Elle garde ses proportions, sans déformation ni recadrage. Sans image, rien n'est affiché sur la page publique ;
  *  dans l'éditeur, un emplacement vide neutre montre où elle ira. */
-function ProductImage({ src, alt, slot, className }: { src?: string | null; alt: string; slot: "hero" | "about" | "faq"; className: string }) {
+function ProductImage({ src, alt, slot, className }: { src?: string | null; alt: string; slot: "hero" | "about" | "faq" | "creator"; className: string }) {
   const ed = useContext(EditCtx);
   const eager = useContext(EagerCtx);
   if (src) {

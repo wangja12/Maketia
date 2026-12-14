@@ -362,3 +362,15 @@ button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decora
 .subs { margin: 6px 0 10px; }
 .subs summary { cursor: pointer; color: var(--accent); }
 .subs ul { padding-left: 0; list-style: none; }
+
+/* Avis d'acheteurs (espace « Mes achats ») */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.review-form { display: grid; gap: 8px; margin-top: 12px; max-width: 520px; }
+.review-form textarea, .review-form input:not([type="radio"]) { width: 100%; }
+.review-stars { border: 0; margin: 0; padding: 0; display: flex; gap: 4px; align-items: center; }
+.review-stars legend { margin-right: 8px; float: left; }
+.review-stars label { cursor: pointer; color: #c8c6c0; font-size: 1.4rem; line-height: 1; padding: 6px 2px; }
+.review-stars label.on { color: #1d3557; }
+.review-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.review-stars label:focus-within { outline: 2px solid #1d3557; outline-offset: 2px; border-radius: 4px; }
+.review-admin { list-style: none; padding: 0; display: grid; gap: 12px; }

@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
 import { upload } from "@vercel/blob/client";
-import { registerFile } from "../../actions.ts";
+import { registerFile, setSample } from "../../actions.ts";
 
 /** Envoi direct sur le serveur (mode disque), avec la progression. */
-function putToDisk(productId: string, file: File, onProgress: (p: number) => void): Promise<string> {
+function putToDisk(productId: string, file: File, onProgress: (p: number) => void, folder = ""): Promise<string> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("PUT", `/api/fichiers/disque?produit=${encodeURIComponent(productId)}&nom=${encodeURIComponent(file.name)}`);
+    xhr.open("PUT", `/api/fichiers/disque?produit=${encodeURIComponent(productId)}&nom=${encodeURIComponent(file.name)}${folder ? `&dossier=${folder}` : ""}`);
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress((e.loaded / e.total) * 100); };
     xhr.onload = () => {
       try {
@@ -24,7 +24,10 @@ function putToDisk(productId: string, file: File, onProgress: (p: number) => voi
 }
 
 /** Envoie le fichier dans le stockage privé, dans le dossier du créateur. */
-export function FileUploader({ productId, userId, isBump = false, driver = "blob" }: { productId: string; userId: string; isBump?: boolean; driver?: "blob" | "disk" }) {
+/** Taille maximale de l'extrait gratuit : il doit se télécharger vite, même sur une connexion mobile. */
+const SAMPLE_MAX_BYTES = 50 * 1024 * 1024;
+
+export function FileUploader({ productId, userId, isBump = false, sample = false, driver = "blob" }: { productId: string; userId: string; isBump?: boolean; sample?: boolean; driver?: "blob" | "disk" }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -32,16 +35,21 @@ export function FileUploader({ productId, userId, isBump = false, driver = "blob
     const input = e.target;
     const file = input.files?.[0];
     if (!file) return;
+    if (sample && file.size > SAMPLE_MAX_BYTES) {
+      setStatus("Extrait trop lourd : 50 Mo au maximum, pour qu'il se télécharge vite sur téléphone.");
+      input.value = "";
+      return;
+    }
     setBusy(true);
     setStatus(`Envoi de ${file.name}…`);
     const progress = (p: number) => setStatus(`Envoi de ${file.name}… ${Math.round(p)} %`);
     try {
       let storagePath: string;
       if (driver === "disk") {
-        storagePath = await putToDisk(productId, file, progress);
+        storagePath = await putToDisk(productId, file, progress, sample ? "extrait" : "");
       } else {
         const safeName = file.name.normalize("NFD").replace(/[^\w.\-]+/g, "_");
-        const blob = await upload(`produits/${userId}/${productId}/${safeName}`, file, {
+        const blob = await upload(`produits/${userId}/${productId}/${sample ? "extrait/" : ""}${safeName}`, file, {
           access: "private",
           handleUploadUrl: "/api/fichiers/upload",
           multipart: file.size > 50 * 1024 * 1024,
@@ -49,7 +57,8 @@ export function FileUploader({ productId, userId, isBump = false, driver = "blob
         });
         storagePath = blob.pathname;
       }
-      await registerFile({ productId, storagePath, filename: file.name, size: file.size, isBump });
+      if (sample) await setSample({ productId, storagePath, filename: file.name, size: file.size });
+      else await registerFile({ productId, storagePath, filename: file.name, size: file.size, isBump });
       setStatus(`${file.name} est en ligne.`);
       input.value = "";
     } catch (err) {

@@ -20,9 +20,12 @@ export async function PUT(req: Request) {
   if (!req.body) return Response.json({ error: "Fichier vide." }, { status: 400 });
 
   // « images » : image d'une page de vente (servie publiquement par /api/images), jamais un fichier vendu.
-  const isImage = url.searchParams.get("dossier") === "images";
+  const dossier = url.searchParams.get("dossier");
+  const isImage = dossier === "images";
   if (isImage && !/\.(jpe?g|png|webp|gif|avif)$/i.test(name)) return Response.json({ error: "Image attendue (jpg, png, webp, gif, avif)." }, { status: 400 });
-  const pathname = `produits/${user.id}/${productId}/${isImage ? "images/" : ""}${randomBytes(6).toString("hex")}-${name}`;
+  // « extrait » : extrait gratuit, téléchargeable par les visiteurs de la page (servi par /api/extrait).
+  const sub = isImage ? "images/" : dossier === "extrait" ? "extrait/" : "";
+  const pathname = `produits/${user.id}/${productId}/${sub}${randomBytes(6).toString("hex")}-${name}`;
   try {
     const size = await writeToDisk(pathname, req.body);
     return Response.json({ pathname, size });

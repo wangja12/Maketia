@@ -27,6 +27,8 @@ const SalesPageSchema = z.object({
   before: z.array(z.string()).optional(),
   after: z.array(z.string()).optional(),
   objections: z.array(z.object({ q: z.string(), a: z.string() })).optional(),
+  forWho: z.array(z.string()).optional(),
+  notForWho: z.array(z.string()).optional(),
 });
 
 const str = { type: "string" };
@@ -48,6 +50,8 @@ const RESPONSE_SCHEMA = {
     before: strList,
     after: strList,
     objections: { type: "array", items: { type: "object", properties: { q: str, a: str }, required: ["q", "a"] } },
+    forWho: strList,
+    notForWho: strList,
   },
   required: ["headline", "subheadline", "problem", "promise", "benefits", "contents", "bonus", "guarantee", "faq", "cta", "before", "after", "objections"],
 };

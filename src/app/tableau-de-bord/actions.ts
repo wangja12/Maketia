@@ -295,3 +295,53 @@ export async function deleteSubtitles(fd: FormData) {
   await removeSubtitles(user.id, str(fd, "lesson_id"), str(fd, "langue"));
   revalidatePath(productPath(str(fd, "product_id")));
 }
+
+/* ---------- Extrait gratuit ---------- */
+
+/** Enregistre l'extrait gratuit envoyé par le navigateur (un seul par produit ; l'ancien est supprimé). */
+export async function setSample(input: { productId: string; storagePath: string; filename: string; size: number }) {
+  const user = await requireOwnProduct(input.productId);
+  if (!input.storagePath.startsWith(`produits/${user.id}/${input.productId}/extrait/`)) throw new Error("Chemin de fichier invalide.");
+  const old = await one<{ sample_path: string | null }>`select sample_path from products where id = ${input.productId}`;
+  await q`
+    update products set sample_path = ${input.storagePath}, sample_filename = ${input.filename.slice(0, 200)},
+      sample_size = ${input.size}, updated_at = now()
+    where id = ${input.productId} and creator_id = ${user.id}`;
+  if (old?.sample_path && old.sample_path !== input.storagePath) {
+    try {
+      await removeStored(old.sample_path);
+    } catch (e) {
+      console.error("[extrait] suppression de l'ancien fichier", e);
+    }
+  }
+  revalidatePath(productPath(input.productId));
+}
+
+export async function removeSample(fd: FormData) {
+  const productId = str(fd, "product_id");
+  const user = await requireOwnProduct(productId);
+  const row = await one<{ sample_path: string | null }>`select sample_path from products where id = ${productId} and creator_id = ${user.id}`;
+  await q`update products set sample_path = null, sample_filename = null, sample_size = null, updated_at = now() where id = ${productId} and creator_id = ${user.id}`;
+  if (row?.sample_path) {
+    try {
+      await removeStored(row.sample_path);
+    } catch (e) {
+      console.error("[extrait] suppression du stockage", e);
+    }
+  }
+  revalidatePath(productPath(productId));
+}
+
+/* ---------- Avis d'acheteurs ---------- */
+
+/** Le créateur peut masquer un avis ou le remettre ; il ne peut ni l'écrire ni le modifier. */
+export async function setReviewStatus(fd: FormData) {
+  const productId = str(fd, "product_id");
+  const user = await requireOwnProduct(productId);
+  const status = str(fd, "status") === "hidden" ? "hidden" : "published";
+  await q`
+    update reviews r set status = ${status}, updated_at = now()
+    from products p
+    where r.id = ${str(fd, "id")} and r.product_id = p.id and p.id = ${productId} and p.creator_id = ${user.id}`;
+  revalidatePath(productPath(productId));
+}

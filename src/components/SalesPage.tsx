@@ -5,7 +5,7 @@ import { pickVariant } from "@/lib/core/abtest.ts";
 import { formatXof } from "@/lib/core/money.ts";
 import type { Angle, SalesPageContent } from "@/lib/core/salespage.ts";
 import { defaultDesign, parseDesign, type PageDesign } from "@/lib/core/design.ts";
-import { PageRenderer } from "./page/PageRenderer.tsx";
+import { PageRenderer, type RenderProduct } from "./page/PageRenderer.tsx";
 import { measureRefused } from "./ConsentBanner.tsx";
 import { Honeypot } from "./Honeypot.tsx";
 
@@ -21,11 +21,8 @@ export interface PublicVariant {
   codeHtml?: string | null;
 }
 
-export interface PublicProduct {
+export interface PublicProduct extends RenderProduct {
   id: string;
-  title: string;
-  type: "file" | "course";
-  priceXof: number;
   bump: { title: string; description: string | null; priceXof: number } | null;
 }
 
