@@ -8,6 +8,9 @@ import { clientIp, overLimit } from "@/lib/services/ratelimit.ts";
 import { attributionFor } from "@/lib/services/affiliation.ts";
 import { parseAdContext } from "@/lib/core/adtracking.ts";
 import { discountValid, type DiscountRow } from "@/lib/core/promo.ts";
+import { cleanPersonalName, parseCreation, parsePersonalization } from "@/lib/core/made-to-order.ts";
+import { verifyToken } from "@/lib/core/tokens.ts";
+import { env } from "@/lib/env.ts";
 
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
@@ -25,9 +28,27 @@ export async function POST(req: Request) {
   if (!isEmail(email)) return fail("Adresse e-mail invalide.");
   if (body.phone && !phone) return fail("Numéro de téléphone invalide.");
 
-  const product = await one<{ id: string; creator_id: string; title: string; price_xof: number; bump_price_xof: number | null; status: string }>`
-    select id, creator_id, title, price_xof, bump_price_xof, status from products where id::text = ${productId}`;
+  const product = await one<{ id: string; creator_id: string; title: string; price_xof: number; bump_price_xof: number | null; status: string; personalization: unknown; creation: unknown; creation_key_enc: string | null }>`
+    select id, creator_id, title, price_xof, bump_price_xof, status, personalization, creation, creation_key_enc from products where id::text = ${productId}`;
   if (!product || product.status !== "published") return fail("Produit indisponible.", 404);
+
+  // Produit personnalisé : le prénom à écrire dans le livre.
+  const personal = parsePersonalization(product.personalization);
+  let personalName: string | null = null;
+  if (personal) {
+    personalName = cleanPersonalName(body.personalName);
+    if (!personalName) return fail(`${personal.label} : écris un prénom (lettres seulement, 40 caractères au plus).`);
+  }
+  // Produit fait sur commande : le fichier joint juste avant (plan de maison…), vérifié par son jeton signé.
+  let input: { path: string; name: string } | null = null;
+  if (parseCreation(product.creation)) {
+    if (!product.creation_key_enc) return fail("Ce produit n'est pas encore prêt à être commandé. Le créateur doit terminer ses réglages.", 409);
+    const claims = typeof body.inputToken === "string"
+      ? await verifyToken<{ exp: number; k?: string; p?: string; path?: string; n?: string }>(body.inputToken, env("DOWNLOAD_TOKEN_SECRET"))
+      : null;
+    if (!claims || claims.k !== "input" || claims.p !== product.id || !claims.path || !claims.n) return fail("Joins ton fichier avant de payer.");
+    input = { path: claims.path, name: claims.n };
+  }
 
   const bump = body.bump === true && product.bump_price_xof != null;
   let amount = orderTotal(product.price_xof, product.bump_price_xof, bump);
@@ -64,11 +85,12 @@ export async function POST(req: Request) {
     await q`
       insert into orders (reference, product_id, creator_id, variant_id, visitor_id, buyer_email, buyer_name, buyer_phone,
                           amount_xof, bump_included, discount_id, payment_mode, payment_provider, source,
-                          affiliate_link_id, affiliate_bps, ad_context)
+                          affiliate_link_id, affiliate_bps, ad_context, personalization, creation_input_path, creation_input_name)
       values (${reference}, ${product.id}, ${product.creator_id},
               (select id from page_variants where id::text = ${variantId} and product_id = ${product.id}),
               ${visitorId}, ${email}, ${name}, ${phone}, ${amount}, ${bump}, ${discountId}, ${paymentMode}, ${provider}, ${source},
-              ${aff?.linkId ?? null}, ${aff?.bps ?? null}, ${adContext ? JSON.stringify(adContext) : null}::jsonb)`;
+              ${aff?.linkId ?? null}, ${aff?.bps ?? null}, ${adContext ? JSON.stringify(adContext) : null}::jsonb,
+              ${personalName}, ${input?.path ?? null}, ${input?.name ?? null})`;
   } catch (error) {
     console.error("[checkout]", error);
     return fail("Impossible de créer la commande.", 500);

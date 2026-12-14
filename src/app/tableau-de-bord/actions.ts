@@ -82,7 +82,10 @@ export async function updateProduct(fd: FormData) {
   const bumpPrice = str(fd, "bump_price");
   const title = requireText(fd.get("title"), "Titre", 120);
   const price = parsePriceXof(fd.get("price"));
+  // On garde ce que ce formulaire ne montre pas (appareils et fonctions d'une application).
+  const prev = await one<{ brief: Record<string, unknown> }>`select brief from products where id = ${id}`;
   const brief = {
+    ...(prev?.brief ?? {}),
     audience: requireText(fd.get("audience"), "Pour qui", 500),
     problem: requireText(fd.get("problem"), "Problème", 800),
     result: requireText(fd.get("result"), "Résultat", 800),

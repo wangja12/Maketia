@@ -1,4 +1,5 @@
 "use client";
+import { DemoVisit, OrderFile } from "./MadeToOrder.tsx";
 import { PaymentLogos } from "./PaymentLogos.tsx";
 import { ExitOffer, type ExitOfferData } from "./ExitOffer.tsx";
 import { AdPixels, adContextForCheckout, adTrack } from "./AdPixels.tsx";
@@ -27,6 +28,8 @@ export interface PublicVariant {
 export interface PublicProduct extends RenderProduct {
   id: string;
   bump: { title: string; description: string | null; priceXof: number } | null;
+  /** Ce que l'acheteur donne au paiement : prénom à écrire dans le livre, fichier pour un produit fait sur commande. */
+  ask?: { nameLabel: string | null; file: { label: string; kind: "visit_video" | "images" } | null } | null;
 }
 
 function visitorId(): string {
@@ -132,6 +135,8 @@ function Checkout(props: {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [personalName, setPersonalName] = useState("");
+  const [inputToken, setInputToken] = useState<string | null>(null);
   const [bump, setBump] = useState(false);
   const [hp, setHp] = useState("");
   const [busy, setBusy] = useState(false);
@@ -148,6 +153,10 @@ function Checkout(props: {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (props.disabled) return;
+    if (product.ask?.file && !inputToken) {
+      setError("Joins ton fichier avant de payer.");
+      return;
+    }
     setBusy(true);
     setError("");
     adTrack("checkout", { id: product.id, title: product.title, value: total });
@@ -164,6 +173,8 @@ function Checkout(props: {
         phone,
         bump,
         code: applied?.code ?? code.trim(),
+        personalName: product.ask?.nameLabel ? personalName : undefined,
+        inputToken: inputToken ?? undefined,
         site_web: hp,
         elapsedMs: Date.now() - shownAt.current,
         ads: adContextForCheckout(),
@@ -180,6 +191,14 @@ function Checkout(props: {
 
   return (
     <form onSubmit={submit}>
+      {product.ask?.file?.kind === "visit_video" && <DemoVisit />}
+      {product.ask?.nameLabel && (
+        <>
+          <label htmlFor="personal-name">{product.ask.nameLabel}</label>
+          <input id="personal-name" required maxLength={40} value={personalName} onChange={(e) => setPersonalName(e.target.value)} autoComplete="off" placeholder="Il sera écrit dans le livre" />
+        </>
+      )}
+      {product.ask?.file && <OrderFile productId={product.id} label={product.ask.file.label} onToken={setInputToken} />}
       <label htmlFor="name">Ton nom</label>
       <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
       <label htmlFor="email">Ton e-mail (ton accès y sera envoyé)</label>

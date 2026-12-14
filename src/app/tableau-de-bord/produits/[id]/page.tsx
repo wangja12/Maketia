@@ -37,6 +37,10 @@ import { maketiaReferralBps } from "@/lib/services/affiliation.ts";
 import { markCommissionPaid, setAffiliateBlocked, setMaketiaOffer, setPartnerRate } from "../../affiliation-actions.ts";
 import { endPromo } from "../../promo-actions.ts";
 import { PromoForm } from "./PromoForm.tsx";
+import { MadeToOrderPanel, type JobRow } from "./MadeToOrderPanel.tsx";
+import { parseCreation, parsePersonalization } from "@/lib/core/made-to-order.ts";
+import { countNameFields } from "@/lib/core/personalize.ts";
+import { readStoredBytes } from "@/lib/storage.ts";
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pages?: string }> }) {
   const sp = await searchParams;
@@ -79,8 +83,17 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     exit_offer: string;
     exit_product_id: string | null;
     pdf_watermark: boolean;
+    personalization: unknown;
+    creation: unknown;
+    creation_key_enc: string | null;
   }>`select * from products where id = ${id} and creator_id = ${user.id}`;
   if (!product) return notFound();
+  const personalization = parsePersonalization(product.personalization);
+  const creation = parseCreation(product.creation);
+  const creationJobs = await q<JobRow>`
+    select j.id, j.status, j.step, j.error, o.reference, o.buyer_email, j.created_at
+    from creation_jobs j join orders o on o.id = j.order_id where j.product_id = ${id}
+    order by (j.status = 'failed') desc, j.created_at desc limit 20`;
 
   const otherProducts = await q<{ id: string; title: string; price_xof: number; status: string }>`
     select id, title, price_xof, status from products where creator_id = ${user.id} and id <> ${id} order by created_at desc limit 50`;
@@ -523,6 +536,17 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </section>
       )}
 
+      {product.type === "file" && (
+        <MadeToOrderPanel
+          productId={id}
+          personalization={personalization}
+          creation={creation}
+          hasKey={!!product.creation_key_enc}
+          nameFields={personalization ? await nameFieldsIn(id) : null}
+          jobs={creationJobs}
+        />
+      )}
+
       <section className="card">
         <h2>Extrait gratuit</h2>
         <p className="small muted">
@@ -632,4 +656,17 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       </section>
     </>
   );
+}
+
+/** Nombre de champs « prenom » dans les PDF livrés (les 3 premiers, 20 Mo au plus chacun). */
+async function nameFieldsIn(productId: string): Promise<number | null> {
+  const rows = await q<{ storage_path: string; filename: string }>`
+    select storage_path, filename from product_files
+    where product_id = ${productId} and not is_bump and lower(filename) like '%.pdf' order by created_at limit 3`;
+  let total = 0;
+  for (const r of rows) {
+    const bytes = await readStoredBytes(r.storage_path, 20 * 1024 * 1024).catch(() => null);
+    if (bytes) total += await countNameFields(bytes);
+  }
+  return total;
 }

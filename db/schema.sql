@@ -553,3 +553,47 @@ create table if not exists file_reports (
   unique (file_id, order_id)
 )
 ;
+-- Livre personnalisé : champ demandé à l'acheteur au paiement (ex. prénom de l'enfant), écrit dans les PDF.
+alter table products add column if not exists personalization jsonb
+;
+alter table orders add column if not exists personalization text
+;
+-- Création automatique après paiement, avec la clé IA du créateur (visite vidéo depuis un plan, image…).
+alter table products add column if not exists creation jsonb
+;
+alter table products add column if not exists creation_key_enc text
+;
+alter table orders add column if not exists creation_input_path text
+;
+alter table orders add column if not exists creation_input_name text
+;
+create table if not exists creation_jobs (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null unique references orders(id) on delete cascade,
+  product_id uuid not null references products(id) on delete cascade,
+  status text not null default 'queued' check (status in ('queued','running','done','failed','delivered')),
+  step text not null default 'plan',
+  state jsonb not null default '{}'::jsonb,
+  attempts integer not null default 0,
+  error text,
+  locked_until timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  finished_at timestamptz
+)
+;
+create index if not exists creation_jobs_status_idx on creation_jobs (status, updated_at)
+;
+create table if not exists creation_files (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid not null references creation_jobs(id) on delete cascade,
+  storage_path text not null,
+  filename text not null,
+  mime text not null,
+  size_bytes bigint,
+  position integer not null default 0,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists creation_files_job_idx on creation_files (job_id, position)
+;

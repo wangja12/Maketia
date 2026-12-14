@@ -16,9 +16,12 @@ RUN npx next build
 FROM node:22-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 STORAGE_DIR=/data/fichiers STORAGE_DRIVER=disk DB_DRIVER=postgres
-RUN mkdir -p /data/fichiers && chown node:node /data/fichiers
+# ffmpeg monte les visites vidéo des produits faits sur commande.
+RUN apk add --no-cache ffmpeg && mkdir -p /data/fichiers && chown node:node /data/fichiers
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+# Images, logos et vidéos d'exemple : la sortie « standalone » de Next ne les copie pas d'elle-même.
+COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/scripts ./scripts
 COPY --from=build --chown=node:node /app/db ./db
 COPY --from=deps --chown=node:node /app/node_modules/postgres ./node_modules/postgres

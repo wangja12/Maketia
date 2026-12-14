@@ -5,6 +5,7 @@ import { downloadResponse, readStoredBytes, safeFileName } from "@/lib/storage.t
 import { isPdfName, watermarkLine, WATERMARK_MAX_BYTES } from "@/lib/core/watermark-text.ts";
 import { stampPdf } from "@/lib/services/watermark.ts";
 import { downloadAllowed } from "@/lib/core/file-kinds.ts";
+import { fillName } from "@/lib/core/personalize.ts";
 
 export async function GET(req: Request, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params;
@@ -24,9 +25,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
     buyer_name: string | null;
     reference: string;
     paid_at: string | Date | null;
+    personalization: string | null;
   }>`
     select f.id, f.storage_path, f.filename, f.scan_status, g.id as grant_id, p.download_max, p.pdf_watermark,
-           o.buyer_email, o.buyer_name, o.reference, o.paid_at,
+           o.buyer_email, o.buyer_name, o.reference, o.paid_at, o.personalization,
            (select count(*)::int from download_events d where d.grant_id = g.id and d.file_id = f.id) as used
     from access_grants g
     join product_files f on f.product_id = g.product_id
@@ -44,16 +46,34 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
 
   let response: Response | null = null;
   try {
-    // Filigrane au nom de l'acheteur (si le créateur l'a demandé) : ligne discrète en bas de chaque page.
-    if (file.pdf_watermark && isPdfName(file.filename)) {
-      const bytes = await readStoredBytes(file.storage_path, WATERMARK_MAX_BYTES);
-      const line = watermarkLine({ name: file.buyer_name, email: file.buyer_email, reference: file.reference, date: new Date(file.paid_at ?? Date.now()) });
-      const stamped = bytes ? await stampPdf(bytes, line) : null;
-      if (stamped) {
-        response = new Response(stamped as unknown as BodyInit, {
+    // Livre personnalisé (prénom écrit dans les champs « prenom ») puis filigrane au nom de l'acheteur, si le créateur l'a demandé.
+    const personal = !!file.personalization;
+    if ((personal || file.pdf_watermark) && isPdfName(file.filename)) {
+      let bytes: Uint8Array | null = await readStoredBytes(file.storage_path, WATERMARK_MAX_BYTES);
+      let changed = false;
+      if (bytes && personal) {
+        const filled = await fillName(bytes, file.personalization!).catch((e) => {
+          console.error("[download] prénom", e);
+          return null;
+        });
+        if (filled) {
+          bytes = filled;
+          changed = true;
+        }
+      }
+      if (bytes && file.pdf_watermark) {
+        const line = watermarkLine({ name: file.buyer_name, email: file.buyer_email, reference: file.reference, date: new Date(file.paid_at ?? Date.now()) });
+        const stamped = await stampPdf(bytes, line);
+        if (stamped) {
+          bytes = stamped;
+          changed = true;
+        }
+      }
+      if (bytes && changed) {
+        response = new Response(bytes as unknown as BodyInit, {
           headers: {
             "Content-Type": "application/pdf",
-            "Content-Length": String(stamped.byteLength),
+            "Content-Length": String(bytes.byteLength),
             "Content-Disposition": `attachment; filename="${safeFileName(file.filename)}"; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",

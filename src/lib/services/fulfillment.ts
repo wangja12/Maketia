@@ -8,6 +8,7 @@ import { notifyCreator } from "./notify.ts";
 import { channelLabel } from "./paystack.ts";
 import { recordCommissions } from "./affiliation.ts";
 import { sendServerConversions } from "./ads.ts";
+import { advanceJob, startCreation } from "./creation.ts";
 
 /**
  * Passe une commande à « payée » et livre l'accès. Idempotent : un webhook reçu deux fois ne livre qu'une fois.
@@ -83,6 +84,20 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
       from bundle_items b join products p on p.id = b.item_id
       where b.bundle_id = ${order.product_id} and p.creator_id = ${order.creator_id}
       on conflict do nothing`;
+  }
+  // Produit fait sur commande : la création démarre tout de suite, avec la clé IA du créateur.
+  try {
+    const jobId = await startCreation(order.id);
+    if (jobId) {
+      const { after } = await import("next/server");
+      try {
+        after(() => advanceJob(jobId, 50_000));
+      } catch {
+        // Appelé hors d'une requête (tâche planifiée) : la tâche planifiée des créations prendra le relais.
+      }
+    }
+  } catch (e) {
+    console.error(`[fulfill] création ${reference}`, e);
   }
   if (order.discount_id) {
     await q`update discounts set uses = uses + 1, used_at = case when kind = 'recovery' then now() else used_at end where id = ${order.discount_id}`;

@@ -7,6 +7,8 @@ import { downloadAllowed } from "@/lib/core/file-kinds.ts";
 import { formatXof } from "@/lib/core/money.ts";
 import { MerciPaid } from "./MerciPaid.tsx";
 import { AutoRefresh } from "./AutoRefresh.tsx";
+import { CreationStatus } from "./CreationStatus.tsx";
+import { creationForOrder } from "@/lib/services/creation.ts";
 import { maketiaOfferAfter } from "@/lib/services/affiliation.ts";
 import { creatorAdIds } from "@/lib/services/ads.ts";
 import { AdPixels, PurchasePixel } from "@/components/AdPixels.tsx";
@@ -139,6 +141,10 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
     ? await Promise.all(deliverable.map(async (f) => ({ ...f, ready: downloadAllowed(f.filename, f.scan_status), url: await downloadLink(grant.id, f.id, product.download_ttl_hours) })))
     : [];
 
+  const creation = await creationForOrder(order.id).catch((e) => {
+    console.error("[merci] création", e);
+    return null;
+  });
   const adIds = await creatorAdIds(order.creator_id).catch(() => null);
   return (
     <>
@@ -156,6 +162,17 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       maketiaOffer={maketiaOffer && { productId: maketiaOffer.productId, title: maketiaOffer.title, pitch: maketiaOffer.pitch, priceXof: maketiaOffer.priceXof }}
       parentReference={order.kind !== "main" ? order.parent_reference : null}
       pack={pack}
+      creation={creation && (
+        <CreationStatus
+          reference={reference}
+          email={order.buyer_email}
+          kind={creation.kind}
+          status={creation.status}
+          step={creation.step}
+          files={creation.files}
+          manualLink={creation.manualLink}
+        />
+      )}
     />
     </>
   );

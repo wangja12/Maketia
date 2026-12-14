@@ -28,6 +28,8 @@ export function MerciPaid(props: {
   maketiaOffer?: MaketiaOfferView | null;
   parentReference: string | null;
   pack?: { id: string; title: string; type: "file" | "course"; href: string | null; files: MerciLink[] }[];
+  /** Produit fait sur commande : état de la création et fichiers créés. */
+  creation?: React.ReactNode;
 }) {
   const { reference, links, upsell } = props;
   return (
@@ -41,6 +43,7 @@ export function MerciPaid(props: {
           </p>
         </div>
       </div>
+      {props.creation}
       {props.type === "course" && (
         <div className="card merci-access">
           <h2>Ta formation est prête</h2>

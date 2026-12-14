@@ -1,6 +1,7 @@
 #!/bin/sh
 # Tâches planifiées de Maketia, appelées à l'intérieur de Docker (heure UTC, celle d'Abidjan).
 #   relances : toutes les 15 minutes ; optimisation : chaque heure ;
+#   créations sur commande (visites vidéo) : chaque minute ;
 #   antivirus (fichiers en attente, puis nouvelle analyse chaque semaine) : toutes les 10 minutes ;
 #   résumé du soir : 20 h ; versements : lundi 9 h.
 appel() {
@@ -14,6 +15,7 @@ while true; do
   if [ "$cle" != "$dernier" ]; then
     dernier="$cle"
     case "$m" in 00|15|30|45) appel recovery ;; esac
+    appel creations 290 &
     case "$m" in 02|12|22|32|42|52) appel analyse 320 & ;; esac
     [ "$m" = "05" ] && appel optimize
     [ "$h$m" = "2000" ] && appel digest

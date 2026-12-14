@@ -667,3 +667,16 @@
 .pg-promo-row { display: flex; gap: 8px; }
 .pg-promo-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 0.04em; }
 .pg-promo .pg-promo-btn { flex: none; padding: 0 16px; min-height: 44px; border-radius: 6px; }
+
+/* Produits faits sur commande : exemple de visite, fichier joint, prénom. */
+.mto-demo { margin: 0 0 16px; }
+.mto-demo-row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; align-items: stretch; }
+.mto-demo-row img, .mto-demo-row video { width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 1px solid rgba(0,0,0,.08); background: #f4f4f5; }
+.mto-demo-row img { object-fit: contain; background: #fff; }
+.mto-demo figcaption { font-size: 13px; opacity: .7; margin-top: 6px; }
+@media (max-width: 520px) { .mto-demo-row { grid-template-columns: 1fr; } .mto-demo-row img { display: none; } }
+.mto-file { margin: 4px 0 8px; }
+.mto-drop { display: flex !important; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; margin: 6px 0 0; border: 1px dashed currentColor; border-radius: 6px; cursor: pointer; font-weight: 500; }
+.mto-ok { color: #15803d; }
+.mto-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.mto-input:focus-visible + .mto-drop, .mto-drop:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }

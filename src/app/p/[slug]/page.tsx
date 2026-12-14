@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { one, q } from "@/lib/db/index.ts";
 import { currentUser } from "@/lib/auth/index.ts";
+import { parseCreation, parsePersonalization } from "@/lib/core/made-to-order.ts";
 import { SalesPage, type PublicProduct, type PublicVariant } from "@/components/SalesPage.tsx";
 import { pageExtras } from "@/lib/services/page-extras.ts";
 import { exitOfferFor } from "@/lib/services/affiliation.ts";
@@ -18,13 +19,22 @@ async function load(slug: string) {
     bump_title: string | null;
     bump_description: string | null;
     bump_price_xof: number | null;
+    personalization: unknown;
+    creation: unknown;
   }>`
-    select id, creator_id, title, type, price_xof, status, bump_title, bump_description, bump_price_xof
+    select id, creator_id, title, type, price_xof, status, bump_title, bump_description, bump_price_xof, personalization, creation
     from products where slug = ${slug}`;
   if (!product) return null;
   const variants = await q<{ id: string; label: string; status: string; weight: number; angle: string; content: unknown; design: unknown; custom_html: string | null }>`
     select id, label, status, weight, angle, content, design, custom_html from page_variants where product_id = ${product.id} order by label`;
   return { product, variants };
+}
+
+function askFor(personalization: unknown, creation: unknown): PublicProduct["ask"] {
+  const p = parsePersonalization(personalization);
+  const c = parseCreation(creation);
+  if (!p && !c) return null;
+  return { nameLabel: p?.label ?? null, file: c ? { label: c.inputLabel, kind: c.kind } : null };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -85,6 +95,7 @@ export default async function PublicProductPage({
       product.bump_price_xof != null && product.bump_title
         ? { title: product.bump_title, description: product.bump_description, priceXof: product.bump_price_xof }
         : null,
+    ask: askFor(product.personalization, product.creation),
   };
   // Offre de départ (choix du créateur) : seulement sur la page en ligne, jamais en aperçu.
   let exitOffer = null;
