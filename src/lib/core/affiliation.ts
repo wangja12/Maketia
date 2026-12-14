@@ -45,7 +45,7 @@ export const COMMISSION_HOLD_HOURS = 72;
 /** Durée pendant laquelle un clic sur un lien d'affilié compte. */
 export const ATTRIBUTION_DAYS = 30;
 /** Part reversée au créateur quand son acheteur prend une offre Maketia (après l'achat ou au départ). */
-export const DEFAULT_REFERRAL_BPS = 3000;
+export const DEFAULT_REFERRAL_BPS = 4000;
 
 export function referralBps(env: string | undefined): number {
   const n = Number(env);

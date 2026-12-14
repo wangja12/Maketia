@@ -72,10 +72,10 @@ test("offre Maketia : jamais la même catégorie, jamais déjà achetée, moins 
   assert.equal(pickMaketiaOffer(cands, { productId: "x", category: "argent", maxPriceXof: 1000, seed: "z" }), null);
 });
 
-test("part des offres Maketia : réglable, 30 % par défaut", () => {
-  assert.equal(referralBps(undefined), 3000);
-  assert.equal(referralBps("4000"), 4000);
-  assert.equal(referralBps("99999"), 3000);
+test("part des offres Maketia : réglable, 40 % par défaut (choix du 14 déc.)", () => {
+  assert.equal(referralBps(undefined), 4000);
+  assert.equal(referralBps("3000"), 3000);
+  assert.equal(referralBps("99999"), 4000);
 });
 
 test("message à partager", () => {
