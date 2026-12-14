@@ -1,9 +1,10 @@
 // Aperçu interne : crée un petit PDF, y pose le filigrane et le renvoie (vérifie pdf-lib en ligne). 404 en production.
+import { demoPagesAllowed } from "@/lib/demo/allowed.ts";
 import { stampPdf } from "@/lib/services/watermark.ts";
 import { watermarkLine } from "@/lib/core/watermark-text.ts";
 
 export async function GET() {
-  if (process.env.VERCEL_ENV === "production") return new Response("Introuvable", { status: 404 });
+  if (!demoPagesAllowed()) return new Response("Introuvable", { status: 404 });
   const { PDFDocument, StandardFonts } = await import("pdf-lib");
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);

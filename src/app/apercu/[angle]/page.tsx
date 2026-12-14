@@ -1,6 +1,7 @@
 // Aperçu interne d'un modèle de page de vente, pour tester le rendu sur téléphone et sur ordinateur.
 // N'existe que sur les déploiements de prévisualisation et en local : en production, la page renvoie 404.
 
+import { demoPagesAllowed } from "@/lib/demo/allowed.ts";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageRenderer } from "@/components/page/PageRenderer.tsx";
@@ -20,7 +21,7 @@ export default async function Apercu({
   params: Promise<{ angle: string }>;
   searchParams: Promise<{ modele?: string; w?: string; photo?: string; code?: string; capture?: string; blocs?: string; longueur?: string; prix?: string; depart?: string; promo?: string }>;
 }) {
-  if (process.env.VERCEL_ENV === "production") notFound();
+  if (!demoPagesAllowed()) notFound();
   const { angle } = await params;
   const sp = await searchParams;
   if (!(ANGLE_LIST as string[]).includes(angle)) notFound();

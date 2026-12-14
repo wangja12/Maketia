@@ -1,5 +1,6 @@
 // Aperçu interne de la page de remerciement après paiement (données d'exemple). 404 en production.
 // ?type=course pour une formation ; ?offre=1 pour afficher l'offre après achat ; ?maketia=1 pour l'offre Maketia (après celle du créateur).
+import { demoPagesAllowed } from "@/lib/demo/allowed.ts";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MerciPaid } from "../../merci/[reference]/MerciPaid.tsx";
@@ -7,7 +8,7 @@ import { MerciPaid } from "../../merci/[reference]/MerciPaid.tsx";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function ApercuMerci({ searchParams }: { searchParams: Promise<{ type?: string; offre?: string; maketia?: string; pack?: string; logiciel?: string; message?: string }> }) {
-  if (process.env.VERCEL_ENV === "production") notFound();
+  if (!demoPagesAllowed()) notFound();
   const sp = await searchParams;
   const course = sp.type === "course";
   return (

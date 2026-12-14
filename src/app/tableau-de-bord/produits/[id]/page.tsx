@@ -171,7 +171,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <p><Link href="/tableau-de-bord">← Mes produits</Link></p>
+      <p className="small"><Link href="/tableau-de-bord/produits">← Produits</Link></p>
       <h1>{product.title}</h1>
       <div className="row">
         <span className={`badge ${product.status === "published" ? "ok" : ""}`}>{product.status === "published" ? "en ligne" : "brouillon"}</span>
@@ -185,6 +185,17 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </form>
       </div>
 
+      <nav className="ds-chips ds-jump" aria-label="Aller à">
+        <a href="#pages">Page de vente</a>
+        <a href="#contenu">{product.type === "file" ? "Fichiers" : "Formation"}</a>
+        <a href="#vendre-plus">Vendre plus</a>
+        <a href="#codes-promo">Codes promo</a>
+        <a href="#offres">Offres en plus</a>
+        <a href="#affiliation">Affiliation</a>
+        <a href="#avis">Avis</a>
+        <a href="#reglages-produit">Réglages</a>
+      </nav>
+
       <div className="grid" style={{ marginTop: 16 }}>
         <div className="stat"><span className="muted small">Visiteurs (30 j)</span><b>{o.visitors}</b></div>
         <div className="stat"><span className="muted small">Ventes</span><b>{o.paid}</b></div>
@@ -193,7 +204,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <div className="stat"><span className="muted small">Panier moyen</span><b>{formatXof(o.aov)}</b></div>
       </div>
 
-      <section className="card">
+      <section className="card" id="pages">
         <h2>Pages de vente</h2>
         {sp.pages === "ok" && variants.length > 0 && (
           <p className="notice">Tes {variants.length} premières pages sont écrites et en test à parts égales. Ouvre-les pour les relire.</p>
@@ -303,7 +314,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         sales={recentSales}
       />
 
-      <section className="card">
+      <section className="card" id="offres">
         <h2>Offres complémentaires</h2>
         <p className="small muted">
           L'IA part de ce qui reste difficile pour l'acheteur une fois le produit en main et propose un ajout au paiement et une offre
@@ -496,7 +507,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       </section>
 
       {product.type === "file" ? (
-        <section className="card">
+        <section className="card" id="contenu">
           <h2>Fichiers livrés</h2>
           <ul>
             {files.filter((f) => !f.is_bump).map((f) => (
@@ -509,7 +520,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <FileUploader productId={id} userId={user.id} driver={storageDriver()} />
         </section>
       ) : (
-        <section className="card">
+        <section className="card" id="contenu">
           <h2>Formation</h2>
           {modules.map((m) => (
             <div key={m.id} style={{ marginBottom: 16 }}>
@@ -595,7 +606,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         />
       )}
 
-      <section className="card">
+      <section className="card" id="extrait">
         <h2>Extrait gratuit</h2>
         <p className="small muted">
           Un petit morceau de ton produit (quelques pages, une courte vidéo) que tout visiteur peut télécharger avant d'acheter. Il apparaît
@@ -615,7 +626,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <p className="small muted">50 Mo au maximum. Envoyer un nouveau fichier remplace l'ancien.</p>
       </section>
 
-      <section className="card">
+      <section className="card" id="avis">
         <h2>Avis d'acheteurs vérifiés</h2>
         <p className="small muted">
           Seules les personnes qui ont payé ce produit peuvent laisser un avis, depuis leur espace « Mes achats ». Tu ne peux pas écrire ni
@@ -647,7 +658,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         )}
       </section>
 
-      <section className="card">
+      <section className="card" id="reglages-produit">
         <h2>Réglages du produit</h2>
         <form action={updateProduct}>
           <input type="hidden" name="id" value={id} />

@@ -1,5 +1,6 @@
 // Aperçu interne d'un produit fait sur commande, pour le voir sur téléphone. 404 en production.
 // ?etat=attente : la page d'attente après paiement ; ?etat=prete : la commande livrée ; sinon : le formulaire de paiement.
+import { demoPagesAllowed } from "@/lib/demo/allowed.ts";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DemoVisit } from "@/components/MadeToOrder.tsx";
@@ -21,7 +22,7 @@ const VARS = {
 } as React.CSSProperties;
 
 export default async function ApercuCommande({ searchParams }: { searchParams: Promise<{ etat?: string; prenom?: string; questions?: string }> }) {
-  if (process.env.VERCEL_ENV === "production") notFound();
+  if (!demoPagesAllowed()) notFound();
   const sp = await searchParams;
   if (sp.etat === "attente" || sp.etat === "prete") {
     const ready = sp.etat === "prete";
