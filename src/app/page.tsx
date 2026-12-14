@@ -13,7 +13,7 @@ const POINTS = [
   "Ta page de vente écrite par l'IA",
   "Livraison automatique après chaque paiement",
   "Relances automatiques des paiements non terminés",
-  "Ton espace membre prêt en une soirée",
+  "Ton IA (Claude, ChatGPT) gère ta boutique pour toi",
   "0 FCFA par mois : tu ne paies que quand tu vends",
 ];
 
@@ -82,7 +82,7 @@ export default function Home() {
         <Capture label="Commencer" />
         <p className="nocard"><FaCheck aria-hidden="true" />Gratuit, sans carte bancaire</p>
         <ul className="points">
-          {POINTS.map((p) => <li key={p}><FaCheck aria-hidden="true" />{p}</li>)}
+          {POINTS.map((p) => <li key={p}><FaCheck aria-hidden="true" />{p.startsWith("Ton IA") ? <Link href="/ia">{p}</Link> : p}</li>)}
         </ul>
         <PaymentLogos center />
       </section>

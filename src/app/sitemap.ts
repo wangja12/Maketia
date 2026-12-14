@@ -9,6 +9,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/tarifs`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/ia`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/ressources`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/astuces`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/inscription`, changeFrequency: "yearly", priority: 0.6 },
     { url: `${base}/connexion`, changeFrequency: "yearly", priority: 0.5 },
     { url: `${base}/mentions-legales`, changeFrequency: "yearly", priority: 0.2 },

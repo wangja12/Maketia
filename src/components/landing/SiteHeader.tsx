@@ -3,10 +3,11 @@ import { Logo } from "./Art.tsx";
 import { MobileMenu } from "./MobileMenu.tsx";
 
 const LINKS = [
-  { href: "/#pourquoi", label: "Pourquoi Maketia ?" },
   { href: "/#fonctionnalites", label: "Fonctionnalités" },
+  { href: "/ia", label: "Ton IA" },
+  { href: "/ressources", label: "Ressources" },
+  { href: "/astuces", label: "Astuces" },
   { href: "/tarifs", label: "Tarifs" },
-  { href: "/tarifs#questions", label: "Questions" },
 ];
 
 export function SiteHeader() {

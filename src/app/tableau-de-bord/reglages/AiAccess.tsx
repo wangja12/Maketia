@@ -49,8 +49,8 @@ export function AiAccess({ keys }: { keys: AiKeyRow[] }) {
         12 par produit, même en code sur mesure) et lire leurs statistiques.
       </p>
       <p className="small muted">
-        Les pages de ton IA arrivent en pause : personne ne les voit tant que tu ne les as pas mises en test. Ton IA ne touche ni à tes
-        prix, ni à tes paiements, ni à tes fichiers.
+        Les pages de ton IA arrivent en pause : personne ne les voit tant que tu ne les as pas mises en test. Ton IA ne peut ni supprimer
+        un produit, ni toucher à tes paiements.
       </p>
 
       {made ? (
