@@ -2,7 +2,7 @@ import { currentUser } from "@/lib/auth/index.ts";
 import { iso, one, q } from "@/lib/db/index.ts";
 import { AiAccess } from "./AiAccess.tsx";
 import { TrackingForm } from "./TrackingForm.tsx";
-import { connectPayoutAction, savePaystackKey, saveSettings } from "../actions.ts";
+import { connectPayoutAction, savePasswordAction, savePaystackKey, saveSettings } from "../actions.ts";
 import { siteUrl } from "@/lib/env.ts";
 
 const OPERATORS = [
@@ -12,7 +12,7 @@ const OPERATORS = [
   { value: "moov", label: "Moov Money" },
 ];
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ versement?: string }> }) {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ versement?: string; mdp?: string }> }) {
   const sp = await searchParams;
   const user = (await currentUser())!;
   const p = await one<{
@@ -35,11 +35,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     google_ads_conversion: string | null;
     shop_slug: string | null;
     shop_intro: string | null;
+    has_password: boolean;
   }>`
     select display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error,
            telegram_chat_id, telegram_link_code, payment_mode, commission_bps,
            meta_pixel_id, meta_capi_token_enc is not null as has_meta_token, tiktok_pixel_id, tiktok_token_enc is not null as has_tiktok_token,
-           google_tag_id, google_ads_conversion, shop_slug, shop_intro
+           google_tag_id, google_ads_conversion, shop_slug, shop_intro, password_hash is not null as has_password
     from profiles where id = ${user.id}`;
   const keys = await q<{ id: string; name: string; hint: string; created_at: unknown; last_used_at: unknown }>`
     select id, name, hint, created_at, last_used_at from api_tokens
@@ -91,6 +92,19 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <label htmlFor="shop_intro">Présentation de ta boutique (facultatif, écrite par toi)</label>
         <textarea id="shop_intro" name="shop_intro" rows={3} maxLength={600} defaultValue={p?.shop_intro ?? ""} />
         <button type="submit" style={{ marginTop: 12 }}>Enregistrer</button>
+      </form>
+
+      <form action={savePasswordAction} className="card" id="mot-de-passe">
+        <h2>Mot de passe</h2>
+        <p className="small muted">
+          {p?.has_password ? "Tu peux te connecter avec ton e-mail et ce mot de passe. Change-le ici." : "Ajoute un mot de passe pour te connecter aussi sans Google."}
+        </p>
+        {sp.mdp === "ok" && <p className="notice">C'est enregistré.</p>}
+        <label htmlFor="password">Nouveau mot de passe</label>
+        <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
+        <label htmlFor="password2">Encore une fois</label>
+        <input id="password2" name="password2" type="password" autoComplete="new-password" minLength={8} required />
+        <button type="submit" style={{ marginTop: 12 }}>Enregistrer le mot de passe</button>
       </form>
 
       <div className="card">

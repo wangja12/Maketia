@@ -646,3 +646,9 @@ create table if not exists automation_sends (
   primary key (automation_id, order_id)
 )
 ;
+-- Connexion par e-mail et mot de passe. Un compte créé avec un mot de passe n'a pas encore prouvé son adresse :
+-- la première connexion vérifiée (Google ou lien par e-mail) efface ce mot de passe et marque l'adresse comme vérifiée.
+alter table profiles add column if not exists password_hash text
+;
+alter table profiles add column if not exists email_verified boolean not null default true
+;

@@ -29,17 +29,16 @@ export function AuthCard({ mode, sp }: { mode: "inscription" | "connexion"; sp: 
         <h1>{signup ? "Crée ton compte maintenant" : "Se connecter"}</h1>
         {sp.erreur === "lien" && <p className="error">Ce lien de connexion n'est plus valable. Demandes-en un nouveau.</p>}
         {sp.erreur === "google" && <p className="error">La connexion avec Google n'a pas abouti. Réessaie, ou reçois un lien par e-mail.</p>}
-        <LoginForm next={next} initialEmail={typeof sp.email === "string" ? sp.email.slice(0, 200) : ""} />
         {googleEnabled() && (
           <>
-            <div className="or">Ou</div>
             <a className="button google" href={`/auth/google?next=${encodeURIComponent(next)}`}><GoogleG />Continuer avec Google</a>
+            <div className="or">Ou avec ton e-mail</div>
           </>
         )}
+        <LoginForm next={next} signup={signup} initialEmail={typeof sp.email === "string" ? sp.email.slice(0, 200) : ""} />
         <p className="switch">
           {signup ? <>Tu as déjà un compte ? <Link href={`/connexion${keep}`}>Se connecter</Link></> : <>Tu n'as pas de compte ? <Link href={`/inscription${keep}`}>Crée-le gratuitement</Link></>}
         </p>
-        <p className="foot">Pas de mot de passe à retenir : on t'envoie un lien par e-mail.</p>
       </div>
     </main>
   );

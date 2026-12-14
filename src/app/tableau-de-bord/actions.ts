@@ -4,7 +4,7 @@ import { cleanDisplayName, fileKind, isApp, refusedName, sampleAllowed } from "@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { removeStored } from "@/lib/storage.ts";
-import { currentUser } from "@/lib/auth/index.ts";
+import { currentUser, setPassword } from "@/lib/auth/index.ts";
 import { one, q } from "@/lib/db/index.ts";
 import { parsePriceXof, requireText, normalizePhone } from "@/lib/core/validation.ts";
 import { slugify, uniqueSlug } from "@/lib/core/slug.ts";
@@ -416,4 +416,15 @@ export async function setReviewStatus(fd: FormData) {
     from products p
     where r.id = ${str(fd, "id")} and r.product_id = p.id and p.id = ${productId} and p.creator_id = ${user.id}`;
   revalidatePath(productPath(productId));
+}
+
+// Mot de passe ----------------------------------------------------------------------------------------------
+
+export async function savePasswordAction(fd: FormData) {
+  const user = await requireUser();
+  const pw = String(fd.get("password") ?? "");
+  if (pw !== String(fd.get("password2") ?? "")) throw new Error("Les deux mots de passe ne sont pas identiques.");
+  const problem = await setPassword(user.id, pw);
+  if (problem) throw new Error(problem);
+  redirect("/tableau-de-bord/reglages?mdp=ok#mot-de-passe");
 }

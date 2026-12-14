@@ -6,6 +6,7 @@ import { signToken, verifyToken, type TokenPayload } from "../core/tokens.ts";
 import { toBase64Url, utf8 } from "../core/encoding.ts";
 import { isEmail } from "../core/validation.ts";
 import { sendMail, mailConfigured } from "../services/email.ts";
+import { hashPassword, passwordProblem, verifyPassword } from "../core/password.ts";
 
 /**
  * Connexion sans mot de passe : un lien à usage unique envoyé par e-mail, valable 15 minutes,
@@ -43,7 +44,7 @@ export async function requestLoginLink(rawEmail: string, next: string): Promise<
   const email = rawEmail.trim().toLowerCase();
   if (!isEmail(email)) return { ok: false, message: "Cette adresse e-mail ne semble pas valide." };
   if (!mailConfigured()) {
-    return { ok: false, message: "La connexion par e-mail n'est pas encore ouverte. Utilise « Continuer avec Google »." };
+    return { ok: false, message: "L'envoi d'e-mails n'est pas encore branché. Connecte-toi avec ton mot de passe ou avec Google." };
   }
 
   // Limite simple : 5 liens par adresse et par heure.
@@ -84,17 +85,71 @@ export async function loginWithVerifiedEmail(email: string): Promise<SessionUser
   return user;
 }
 
-/** Crée le compte à la première connexion. L'adresse de OWNER_EMAIL devient le propriétaire de la plateforme. */
+function ownerEmail(): string {
+  return (envOptional("OWNER_EMAIL") ?? "").trim().toLowerCase();
+}
+
+/**
+ * Crée le compte à la première connexion vérifiée (Google ou lien par e-mail). L'adresse de OWNER_EMAIL devient le
+ * propriétaire de la plateforme. Si le compte avait été créé avec un mot de passe sans prouver l'adresse, ce mot de
+ * passe est effacé : on ne sait pas qui l'a choisi.
+ */
 async function ensureProfile(email: string): Promise<SessionUser> {
-  const owner = (envOptional("OWNER_EMAIL") ?? "").trim().toLowerCase();
-  const isOwner = owner !== "" && owner === email;
+  const isOwner = ownerEmail() !== "" && ownerEmail() === email;
   const row = await one<{ id: string; email: string }>`
-    insert into profiles (email, is_platform_owner, payment_mode)
-    values (${email}, ${isOwner}, ${isOwner ? "platform" : "subaccount"})
+    insert into profiles (email, is_platform_owner, payment_mode, email_verified)
+    values (${email}, ${isOwner}, ${isOwner ? "platform" : "subaccount"}, true)
     on conflict (email) do update set email = excluded.email
     returning id, email`;
+  await q`update profiles set email_verified = true, password_hash = null where id = ${row!.id} and not email_verified`;
   if (isOwner) await q`update profiles set is_platform_owner = true, payment_mode = 'platform' where id = ${row!.id}`;
   return { id: row!.id, email: row!.email };
+}
+
+const BAD_LOGIN = "Adresse e-mail ou mot de passe incorrect.";
+
+/** Inscription avec un mot de passe. L'adresse n'est pas encore vérifiée (voir ensureProfile). */
+export async function signUpWithPassword(rawEmail: string, password: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const email = rawEmail.trim().toLowerCase();
+  if (!isEmail(email)) return { ok: false, message: "Cette adresse e-mail ne semble pas valide." };
+  const problem = passwordProblem(password);
+  if (problem) return { ok: false, message: problem };
+  if (email === ownerEmail()) return { ok: false, message: "Pour ce compte, utilise « Continuer avec Google »." };
+  const existing = await one<{ id: string }>`select id from profiles where email = ${email}`;
+  if (existing) return { ok: false, message: "Un compte existe déjà avec cette adresse. Connecte-toi, ou utilise « Mot de passe oublié »." };
+  const hash = await hashPassword(password);
+  const row = await one<{ id: string; email: string }>`
+    insert into profiles (email, payment_mode, password_hash, email_verified)
+    values (${email}, 'subaccount', ${hash}, false)
+    on conflict (email) do nothing
+    returning id, email`;
+  if (!row) return { ok: false, message: "Un compte existe déjà avec cette adresse. Connecte-toi." };
+  await startSession({ id: row.id, email: row.email });
+  return { ok: true };
+}
+
+/** Connexion avec un mot de passe. Même message d'erreur que l'adresse existe ou non. */
+export async function loginWithPassword(rawEmail: string, password: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const email = rawEmail.trim().toLowerCase();
+  if (!isEmail(email) || !password) return { ok: false, message: BAD_LOGIN };
+  const row = await one<{ id: string; email: string; password_hash: string | null }>`
+    select id, email, password_hash from profiles where email = ${email}`;
+  // Calcul fait même sans compte, pour ne pas révéler par le temps de réponse si l'adresse existe.
+  const ok = await verifyPassword(password, row?.password_hash ?? "pbkdf2$210000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+  if (!row || !row.password_hash || !ok) {
+    if (row && !row.password_hash) return { ok: false, message: "Ce compte n'a pas de mot de passe : connecte-toi avec Google ou demande un lien par e-mail." };
+    return { ok: false, message: BAD_LOGIN };
+  }
+  await startSession({ id: row.id, email: row.email });
+  return { ok: true };
+}
+
+/** Choisir ou changer son mot de passe une fois connecté. */
+export async function setPassword(userId: string, password: string): Promise<string | null> {
+  const problem = passwordProblem(password);
+  if (problem) return problem;
+  await q`update profiles set password_hash = ${await hashPassword(password)} where id = ${userId}`;
+  return null;
 }
 
 export async function startSession(user: SessionUser): Promise<void> {
