@@ -637,3 +637,15 @@ details.tip ol li { margin: 6px 0; }
 .prompt .prompt-label { display: block; font-size: 13px; font-weight: 600; color: var(--amber-ink); margin-bottom: 6px; }
 details.faq .prompt p { color: var(--text); font-size: 15px; line-height: 1.5; margin: 0 0 10px; }
 details.faq p.tip-note { font-size: 14px; line-height: 1.5; margin-top: 10px; }
+
+/* Aide sous un fichier acheté : ouvrir une archive, installer une application. */
+.merci-files li { flex-wrap: wrap; }
+.file-help { flex-basis: 100%; background: var(--butter); border-radius: 12px; padding: 10px 14px; font-size: 15px; }
+.file-help > summary { cursor: pointer; font-weight: 600; color: var(--amber-ink); }
+.file-help ol, .file-help ul { margin: 10px 0 4px; padding-left: 20px; line-height: 1.5; }
+.file-help li { display: list-item; border: 0; padding: 2px 0; }
+.file-help-os { background: #fff; border-radius: 10px; padding: 8px 12px; margin-top: 8px; }
+.file-help-os > summary { cursor: pointer; font-weight: 500; }
+.file-help video { display: block; width: 100%; max-width: 320px; margin: 10px auto 0; border-radius: 10px; background: var(--soft); }
+.file-help-warn { margin: 10px 0 0; color: var(--text); }
+.file-help-hash { margin: 8px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }

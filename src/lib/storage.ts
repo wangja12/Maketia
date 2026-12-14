@@ -3,6 +3,7 @@ import { createReadStream } from "node:fs";
 import { mkdir, rename, rm, stat } from "node:fs/promises";
 import { open } from "node:fs/promises";
 import path from "node:path";
+import { contentTypeFor } from "./core/file-kinds.ts";
 import { Readable } from "node:stream";
 
 /**
@@ -81,7 +82,7 @@ export async function downloadResponse(pathname: string, filename: string): Prom
     const stream = Readable.toWeb(createReadStream(full)) as unknown as ReadableStream;
     return new Response(stream, {
       headers: {
-        "Content-Type": "application/octet-stream",
+        "Content-Type": contentTypeFor(filename),
         "Content-Length": String(info.size),
         "Content-Disposition": `attachment; filename="${safeFileName(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
         "Cache-Control": "private, no-store",
@@ -131,4 +132,25 @@ export async function readStoredBytes(pathname: string, maxBytes: number): Promi
   if (len > maxBytes) return null;
   const buf = new Uint8Array(await res.arrayBuffer());
   return buf.byteLength > maxBytes ? null : buf;
+}
+
+/** Lit les premiers octets d'un fichier stocké (pour vérifier qu'il est bien du type annoncé). */
+export async function readStoredHead(pathname: string, bytes = 64): Promise<Uint8Array> {
+  if (storageDriver() === "disk") {
+    const fh = await open(diskPath(pathname), "r");
+    try {
+      const buf = new Uint8Array(bytes);
+      const { bytesRead } = await fh.read(buf, 0, bytes, 0);
+      return buf.subarray(0, bytesRead);
+    } finally {
+      await fh.close();
+    }
+  }
+  const { issueSignedToken, presignUrl } = await import("@vercel/blob");
+  const validUntil = Date.now() + 2 * 60_000;
+  const signed = await issueSignedToken({ pathname, operations: ["get"], validUntil });
+  const { presignedUrl } = await presignUrl(signed, { operation: "get", pathname, access: "private", validUntil });
+  const res = await fetch(presignedUrl, { cache: "no-store", headers: { Range: `bytes=0-${bytes - 1}` } });
+  if (!res.ok) throw new Error(`Lecture du début du fichier : ${res.status}`);
+  return new Uint8Array(await res.arrayBuffer()).subarray(0, bytes);
 }

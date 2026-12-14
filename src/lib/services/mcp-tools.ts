@@ -12,7 +12,9 @@ import "server-only";
 
 import { z } from "zod";
 import { one, q } from "../db/index.ts";
-import { safeFileName, storeBytes } from "../storage.ts";
+import { removeStored, safeFileName, storeBytes } from "../storage.ts";
+import { contentTypeFor } from "../core/file-kinds.ts";
+import { inspectStoredFile } from "./file-scan.ts";
 import { uniqueSlug } from "../core/slug.ts";
 import { MCP_FILE_MAX_BYTES, decodeBase64, randomHex, sniffImage } from "../core/upload.ts";
 import { siteUrl } from "../env.ts";
@@ -513,10 +515,15 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
       if (bytes.byteLength > MCP_FILE_MAX_BYTES) throw new ToolError("Fichier trop lourd pour passer par l'IA : 3 Mo au plus. Envoie-le depuis le tableau de bord.");
       const name = safeFileName(a.nom);
       const path = `produits/${creatorId}/${p.id}/${randomHex()}-${name}`;
-      await storeBytes(path, bytes, "application/octet-stream");
+      await storeBytes(path, bytes, contentTypeFor(a.nom));
+      const check = await inspectStoredFile(path, a.nom);
+      if (check && (check.status === "blocked" || check.status === "mismatch")) {
+        await removeStored(path).catch(() => {});
+        throw new ToolError(check.status === "blocked" ? "Fichier refusé : il correspond à un virus connu." : "Fichier refusé : son contenu ne correspond pas à son extension.");
+      }
       const row = await one<{ id: string }>`
-        insert into product_files (product_id, storage_path, filename, size_bytes, is_bump)
-        values (${p.id}, ${path}, ${a.nom.slice(0, 200)}, ${bytes.byteLength}, ${a.pour_ajout_panier ?? false})
+        insert into product_files (product_id, storage_path, filename, size_bytes, is_bump, sha256, scan_status)
+        values (${p.id}, ${path}, ${a.nom.slice(0, 200)}, ${bytes.byteLength}, ${a.pour_ajout_panier ?? false}, ${check?.sha256 ?? null}, ${check?.status ?? null})
         returning id`;
       return textResult({ fichier_id: row!.id, nom: a.nom, octets: bytes.byteLength });
     }

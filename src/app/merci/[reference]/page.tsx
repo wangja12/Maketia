@@ -128,8 +128,9 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
     }),
   );
   const files = grant
-    ? await q<{ id: string; filename: string; is_bump: boolean; size_bytes: string | number | null }>`
-        select id, filename, is_bump, size_bytes from product_files where product_id = ${order.product_id} order by created_at`
+    ? await q<{ id: string; filename: string; is_bump: boolean; size_bytes: string | number | null; sha256: string | null }>`
+        select id, filename, is_bump, size_bytes, sha256 from product_files where product_id = ${order.product_id}
+        and coalesce(scan_status, '') not in ('blocked', 'mismatch') order by created_at`
     : [];
   const deliverable = files.filter((f) => !f.is_bump || grant?.includes_bump);
   const links = grant
@@ -148,7 +149,7 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       email={order.buyer_email}
       type={product.type}
       ttlHours={product.download_ttl_hours}
-      links={links.map((l) => ({ id: l.id, filename: l.filename, url: l.url, size: Number(l.size_bytes ?? 0) }))}
+      links={links.map((l) => ({ id: l.id, filename: l.filename, url: l.url, size: Number(l.size_bytes ?? 0), sha256: l.sha256 }))}
       upsell={upsell}
       maketiaOffer={maketiaOffer && { productId: maketiaOffer.productId, title: maketiaOffer.title, pitch: maketiaOffer.pitch, priceXof: maketiaOffer.priceXof }}
       parentReference={order.kind !== "main" ? order.parent_reference : null}

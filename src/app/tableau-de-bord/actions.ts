@@ -1,4 +1,5 @@
 "use server";
+import { inspectStoredFile } from "@/lib/services/file-scan.ts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { removeStored } from "@/lib/storage.ts";
@@ -125,10 +126,18 @@ export async function setProductStatus(fd: FormData) {
 export async function registerFile(input: { productId: string; storagePath: string; filename: string; size: number; isBump: boolean }) {
   const user = await requireOwnProduct(input.productId);
   if (!input.storagePath.startsWith(`produits/${user.id}/${input.productId}/`)) throw new Error("Chemin de fichier invalide.");
+  const check = await inspectStoredFile(input.storagePath, input.filename);
+  if (check && (check.status === "blocked" || check.status === "mismatch")) {
+    await removeStored(input.storagePath).catch(() => {});
+    return { error: check.status === "blocked"
+      ? "Fichier refusé : il correspond à un virus connu."
+      : "Fichier refusé : son contenu ne correspond pas à son extension. Envoie le vrai fichier." };
+  }
   await q`
-    insert into product_files (product_id, storage_path, filename, size_bytes, is_bump)
-    values (${input.productId}, ${input.storagePath}, ${input.filename.slice(0, 200)}, ${input.size}, ${input.isBump})`;
+    insert into product_files (product_id, storage_path, filename, size_bytes, is_bump, sha256, scan_status)
+    values (${input.productId}, ${input.storagePath}, ${input.filename.slice(0, 200)}, ${input.size}, ${input.isBump}, ${check?.sha256 ?? null}, ${check?.status ?? null})`;
   revalidatePath(productPath(input.productId));
+  return { status: check?.status ?? null, error: null };
 }
 
 export async function deleteFile(fd: FormData) {

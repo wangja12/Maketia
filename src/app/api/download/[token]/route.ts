@@ -30,7 +30,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
     join product_files f on f.product_id = g.product_id
     join products p on p.id = g.product_id
     join orders o on o.id = g.order_id
-    where g.id = ${claims.g} and f.id = ${claims.f} and not g.revoked and (not f.is_bump or g.includes_bump)`;
+    where g.id = ${claims.g} and f.id = ${claims.f} and not g.revoked and (not f.is_bump or g.includes_bump)
+      and coalesce(f.scan_status, '') not in ('blocked', 'mismatch')`;
   if (!file) return new NextResponse("Fichier introuvable.", { status: 404 });
   if (file.used >= file.download_max) {
     return new NextResponse("Nombre maximum de téléchargements atteint pour ce fichier. Contacte le vendeur si tu as besoin d'aide.", { status: 429 });

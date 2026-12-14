@@ -79,6 +79,11 @@ create table if not exists product_files (
 ;
 create index if not exists product_files_product_idx on product_files (product_id)
 ;
+-- Logiciels et archives : empreinte SHA-256 et résultat de la vérification (ok, unchecked, blocked, mismatch).
+alter table product_files add column if not exists sha256 text
+;
+alter table product_files add column if not exists scan_status text
+;
 create table if not exists course_modules (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references products(id) on delete cascade,

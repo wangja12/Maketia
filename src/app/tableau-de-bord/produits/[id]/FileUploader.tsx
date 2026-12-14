@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { registerFile, setSample } from "../../actions.ts";
+import { contentTypeFor } from "@/lib/core/file-kinds.ts";
 
 /** Envoi direct sur le serveur (mode disque), avec la progression. */
 function putToDisk(productId: string, file: File, onProgress: (p: number) => void, folder = ""): Promise<string> {
@@ -51,15 +52,23 @@ export function FileUploader({ productId, userId, isBump = false, sample = false
         const safeName = file.name.normalize("NFD").replace(/[^\w.\-]+/g, "_");
         const blob = await upload(`produits/${userId}/${productId}/${sample ? "extrait/" : ""}${safeName}`, file, {
           access: "private",
+          contentType: contentTypeFor(file.name, file.type),
           handleUploadUrl: "/api/fichiers/upload",
           multipart: file.size > 50 * 1024 * 1024,
           onUploadProgress: ({ percentage }: { percentage: number }) => progress(percentage),
         });
         storagePath = blob.pathname;
       }
-      if (sample) await setSample({ productId, storagePath, filename: file.name, size: file.size });
-      else await registerFile({ productId, storagePath, filename: file.name, size: file.size, isBump });
-      setStatus(`${file.name} est en ligne.`);
+      if (sample) {
+        await setSample({ productId, storagePath, filename: file.name, size: file.size });
+        setStatus(`${file.name} est en ligne.`);
+      } else {
+        setStatus(`Vérification de ${file.name}…`);
+        const res = await registerFile({ productId, storagePath, filename: file.name, size: file.size, isBump });
+        if (res.error) setStatus(res.error);
+        else if (res.status === "ok") setStatus(`${file.name} est en ligne. Vérifié : aucun virus connu.`);
+        else setStatus(`${file.name} est en ligne.`);
+      }
       input.value = "";
     } catch (err) {
       setStatus(`Échec de l'envoi : ${err instanceof Error ? err.message : "erreur inconnue"}`);
@@ -71,6 +80,11 @@ export function FileUploader({ productId, userId, isBump = false, sample = false
   return (
     <div>
       <input type="file" onChange={onChange} disabled={busy} />
+      {!sample && (
+        <p className="small muted" style={{ margin: "6px 0 0" }}>
+          PDF, ZIP, APK, EXE, MSI, DMG ou PKG, jusqu'à 2 Go. Envoie ton application telle quelle, sans la mettre dans un ZIP. Pour une archive, préfère le ZIP : il s'ouvre partout sans appli.
+        </p>
+      )}
       {status && <p className="small muted">{status}</p>}
     </div>
   );

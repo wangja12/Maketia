@@ -3,12 +3,14 @@ import Link from "next/link";
 import { FaCircleCheck, FaDownload, FaPlay } from "react-icons/fa6";
 import { formatXof } from "@/lib/core/money.ts";
 import { AfterPurchaseOffers, type MaketiaOfferView } from "@/components/UpsellOffer.tsx";
+import { FileHelp } from "./FileHelp.tsx";
 
 export interface MerciLink {
   id: string;
   filename: string;
   url: string;
   size: number;
+  sha256?: string | null;
 }
 
 export function MerciPaid(props: {
@@ -58,6 +60,7 @@ export function MerciPaid(props: {
                 <a className="button merci-btn" href={l.url} download>
                   <FaDownload aria-hidden /> Télécharger
                 </a>
+                <FileHelp filename={l.filename} sha256={l.sha256} />
               </li>
             ))}
           </ul>
@@ -81,6 +84,7 @@ export function MerciPaid(props: {
                   <li key={f.id}>
                     <span className="merci-file"><b>{f.filename}</b><span className="small muted"> · {it.title}{f.size ? ` · ${fileSize(f.size)}` : ""}</span></span>
                     <a className="button merci-btn" href={f.url} download><FaDownload aria-hidden /> Télécharger</a>
+                    <FileHelp filename={f.filename} />
                   </li>
                 ))
               ),
