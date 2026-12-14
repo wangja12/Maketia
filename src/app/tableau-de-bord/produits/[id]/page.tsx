@@ -17,6 +17,7 @@ import {
   deleteSubtitles,
   generateVariants,
   removeSample,
+  setBundleItems,
   setModuleUnlock,
   setReviewStatus,
   setProductStatus,
@@ -84,6 +85,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const otherProducts = await q<{ id: string; title: string; price_xof: number; status: string }>`
     select id, title, price_xof, status from products where creator_id = ${user.id} and id <> ${id} order by created_at desc limit 50`;
   const me = await one<{ commission_bps: number; is_platform_owner: boolean }>`select commission_bps, is_platform_owner from profiles where id = ${user.id}`;
+  const bundle = await q<{ item_id: string }>`select item_id from bundle_items where bundle_id = ${id}`;
+  const inBundle = new Set(bundle.map((b) => b.item_id));
   const promos = await q<{ id: string; code: string; percent: number; uses: number; max_uses: number | null; expires_at: string | Date | null }>`
     select id, code, percent, uses, max_uses, expires_at from discounts where product_id = ${id} and kind = 'promo' order by created_at desc limit 50`;
   const [affiliates, owed] = await Promise.all([
@@ -256,6 +259,38 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           }}
           otherProducts={otherProducts}
         />
+      </section>
+
+      <section className="card" id="pack">
+        <h2>Pack de produits</h2>
+        <p className="small muted">
+          Coche tes autres produits pour que l'achat de celui-ci les donne aussi. L'acheteur les retrouve sur sa page de remerciement et dans
+          Mes achats.
+        </p>
+        {otherProducts.length === 0 ? (
+          <p className="muted small">Crée d'autres produits pour pouvoir les mettre dans un pack.</p>
+        ) : (
+          <form action={setBundleItems}>
+            <input type="hidden" name="product_id" value={id} />
+            <ul className="plain-list">
+              {otherProducts.map((p) => (
+                <li key={p.id}>
+                  <label className="row" style={{ fontWeight: 400, margin: 0 }}>
+                    <input type="checkbox" name="items" value={p.id} defaultChecked={inBundle.has(p.id)} /> {p.title}
+                    <span className="small muted">{formatXof(p.price_xof)}{p.status !== "published" ? " · brouillon" : ""}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {inBundle.size > 0 && (
+              <p className="small">
+                Les produits inclus valent {formatXof(otherProducts.filter((p) => inBundle.has(p.id)).reduce((s, p) => s + p.price_xof, 0))} à eux
+                seuls. Le pack se vend au prix de ce produit : {formatXof(product.price_xof)}.
+              </p>
+            )}
+            <button type="submit" className="secondary">Enregistrer le pack</button>
+          </form>
+        )}
       </section>
 
       <section className="card" id="codes-promo">

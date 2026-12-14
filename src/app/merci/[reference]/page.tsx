@@ -111,7 +111,22 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
   }
 
   const grant = await one<{ id: string; includes_bump: boolean }>`
-    select id, includes_bump from access_grants where order_id = ${order.id} and not revoked`;
+    select id, includes_bump from access_grants where order_id = ${order.id} and product_id = ${order.product_id} and not revoked`;
+  // Pack : les autres produits ouverts par cette commande.
+  const packGrants = await q<{ id: string; product_id: string; title: string; type: "file" | "course"; download_ttl_hours: number }>`
+    select g.id, g.product_id, p.title, p.type, p.download_ttl_hours
+    from access_grants g join products p on p.id = g.product_id
+    where g.order_id = ${order.id} and g.product_id <> ${order.product_id} and not g.revoked
+    order by p.title`;
+  const pack = await Promise.all(
+    packGrants.map(async (g) => {
+      if (g.type === "course") return { id: g.product_id, title: g.title, type: g.type, href: `/merci/${reference}/formation?produit=${g.product_id}`, files: [] };
+      const fs = await q<{ id: string; filename: string; size_bytes: string | number | null }>`
+        select id, filename, size_bytes from product_files where product_id = ${g.product_id} and not is_bump order by created_at`;
+      const files = await Promise.all(fs.map(async (f) => ({ id: f.id, filename: f.filename, size: Number(f.size_bytes ?? 0), url: await downloadLink(g.id, f.id, g.download_ttl_hours) })));
+      return { id: g.product_id, title: g.title, type: g.type, href: null, files };
+    }),
+  );
   const files = grant
     ? await q<{ id: string; filename: string; is_bump: boolean; size_bytes: string | number | null }>`
         select id, filename, is_bump, size_bytes from product_files where product_id = ${order.product_id} order by created_at`
@@ -137,6 +152,7 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       upsell={upsell}
       maketiaOffer={maketiaOffer && { productId: maketiaOffer.productId, title: maketiaOffer.title, pitch: maketiaOffer.pitch, priceXof: maketiaOffer.priceXof }}
       parentReference={order.kind !== "main" ? order.parent_reference : null}
+      pack={pack}
     />
     </>
   );

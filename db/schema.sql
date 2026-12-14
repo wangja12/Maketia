@@ -513,3 +513,17 @@ alter table course_modules drop constraint if exists course_modules_unlock_check
 ;
 alter table course_modules add constraint course_modules_unlock_check check (unlock_after_days between 0 and 365)
 ;
+-- Packs : un produit qui donne aussi accès à d'autres produits du même créateur. -----------------------------------
+create table if not exists bundle_items (
+  bundle_id uuid not null references products(id) on delete cascade,
+  item_id uuid not null references products(id) on delete cascade,
+  position integer not null default 0,
+  primary key (bundle_id, item_id),
+  check (bundle_id <> item_id)
+)
+;
+-- Une commande de pack ouvre un accès par produit inclus.
+alter table access_grants drop constraint if exists access_grants_order_id_key
+;
+create unique index if not exists access_grants_order_product_idx on access_grants (order_id, product_id)
+;

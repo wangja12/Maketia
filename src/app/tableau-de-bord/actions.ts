@@ -157,6 +157,22 @@ export async function addModule(fd: FormData) {
   revalidatePath(productPath(productId));
 }
 
+/** Pack : les produits du créateur auxquels ce produit donne aussi accès. */
+export async function setBundleItems(fd: FormData) {
+  const productId = str(fd, "product_id");
+  const user = await requireOwnProduct(productId);
+  const wanted = fd.getAll("items").map(String).filter((v) => /^[0-9a-f-]{36}$/i.test(v) && v !== productId).slice(0, 30);
+  const own = wanted.length
+    ? await q<{ id: string }>`select id from products where creator_id = ${user.id} and id::text = any(${wanted}::text[])`
+    : [];
+  await q`delete from bundle_items where bundle_id = ${productId}`;
+  let i = 0;
+  for (const p of own) {
+    await q`insert into bundle_items (bundle_id, item_id, position) values (${productId}, ${p.id}, ${i++}) on conflict do nothing`;
+  }
+  revalidatePath(productPath(productId));
+}
+
 /** Accès progressif : le module s'ouvre N jours après l'achat (0 = tout de suite). */
 export async function setModuleUnlock(fd: FormData) {
   const productId = str(fd, "product_id");

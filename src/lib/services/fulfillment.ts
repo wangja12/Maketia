@@ -75,7 +75,14 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     await q`
       insert into access_grants (order_id, product_id, buyer_email, includes_bump)
       values (${order.id}, ${order.product_id}, ${order.buyer_email}, ${order.bump_included})
-      on conflict (order_id) do nothing`;
+      on conflict do nothing`;
+    // Pack : un accès pour chaque produit inclus.
+    await q`
+      insert into access_grants (order_id, product_id, buyer_email)
+      select ${order.id}, b.item_id, ${order.buyer_email}
+      from bundle_items b join products p on p.id = b.item_id
+      where b.bundle_id = ${order.product_id} and p.creator_id = ${order.creator_id}
+      on conflict do nothing`;
   }
   if (order.discount_id) {
     await q`update discounts set uses = uses + 1, used_at = case when kind = 'recovery' then now() else used_at end where id = ${order.discount_id}`;

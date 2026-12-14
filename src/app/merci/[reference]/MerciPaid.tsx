@@ -22,6 +22,7 @@ export function MerciPaid(props: {
   upsell: { title: string; pitch: string | null; priceXof: number } | null;
   maketiaOffer?: MaketiaOfferView | null;
   parentReference: string | null;
+  pack?: { id: string; title: string; type: "file" | "course"; href: string | null; files: MerciLink[] }[];
 }) {
   const { reference, links, upsell } = props;
   return (
@@ -65,7 +66,29 @@ export function MerciPaid(props: {
           </p>
         </div>
       )}
-      {props.type === "file" && links.length === 0 && (
+      {props.pack && props.pack.length > 0 && (
+        <div className="card merci-access">
+          <h2>Inclus dans ton pack</h2>
+          <ul className="merci-files">
+            {props.pack.map((it) =>
+              it.type === "course" ? (
+                <li key={it.id}>
+                  <span className="merci-file"><b>{it.title}</b><span className="small muted"> · formation</span></span>
+                  <a className="button merci-btn" href={it.href ?? "#"}><FaPlay aria-hidden /> Ouvrir</a>
+                </li>
+              ) : (
+                it.files.map((f) => (
+                  <li key={f.id}>
+                    <span className="merci-file"><b>{f.filename}</b><span className="small muted"> · {it.title}{f.size ? ` · ${fileSize(f.size)}` : ""}</span></span>
+                    <a className="button merci-btn" href={f.url} download><FaDownload aria-hidden /> Télécharger</a>
+                  </li>
+                ))
+              ),
+            )}
+          </ul>
+        </div>
+      )}
+      {props.type === "file" && links.length === 0 && !(props.pack && props.pack.length) && (
         <div className="card">
           <p>Le créateur n'a pas encore ajouté de fichier. Reviens sur cette page un peu plus tard, ou réponds à l'e-mail reçu.</p>
         </div>
