@@ -580,7 +580,9 @@ section[id], [id="questions"] { scroll-margin-top: 84px; }
   --notice-border: #ecd3e6;
 }
 /* 14/12 au soir : fonds simples, sans dégradé, comme systeme.io. */
-.header-wrap { background: #fff; }
+.header-wrap { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Le flou de fond faisait du haut de page le cadre du menu du téléphone : le panneau restait coincé dans la barre.
+   Sans flou, le menu s'ouvre sur toute la hauteur de l'écran. */
 .hero { background: #fff; }
 .hero h1, .why h2, .cta-box h2, .pricing-page h1, .compare h2, .faq-page h2, .auth-card h1, .page-head h1 {
   font-family: var(--font-reading), Georgia, "Times New Roman", serif; font-weight: 500; letter-spacing: -0.5px; color: var(--text);
