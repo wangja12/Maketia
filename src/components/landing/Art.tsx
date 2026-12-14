@@ -22,7 +22,7 @@ const T = "#181c39", M = "#8a8fa3", L = "#e8eaf0", B = "#00a0ff", S = "#f4f5f7";
 
 function Frame({ title, children, actions }: { title: string; children?: React.ReactNode; actions?: string[] }) {
   return (
-    <svg viewBox="0 0 800 430" role="img" aria-label={`Illustration : ${title}`}>
+    <svg className="art" viewBox="0 0 800 430" role="img" aria-label={`Illustration : ${title}`}>
       <rect width="800" height="430" fill="#fff" />
       <text x="30" y="44" fontSize="17" fontWeight="600" fill={T}>{title}</text>
       {(actions ?? []).map((a, i) => (

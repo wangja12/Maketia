@@ -5,18 +5,13 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="cols">
-        <div>
+        <div className="col-produit">
           <h4>Produit</h4>
           <ul>
             <li><Link href="/#fonctionnalites">Pages de vente</Link></li>
             <li><Link href="/#fonctionnalites">Paiement Mobile Money</Link></li>
             <li><Link href="/#fonctionnalites">Livraison automatique</Link></li>
             <li><Link href="/#fonctionnalites">Formations en ligne</Link></li>
-          </ul>
-        </div>
-        <div>
-          <h4 aria-hidden="true">&nbsp;</h4>
-          <ul>
             <li><Link href="/#fonctionnalites">Tests de pages</Link></li>
             <li><Link href="/#fonctionnalites">Relances</Link></li>
             <li><Link href="/#fonctionnalites">Alertes Telegram</Link></li>
@@ -33,6 +28,7 @@ export function SiteFooter() {
           <h4>Info</h4>
           <ul>
             <li><Link href="/tarifs">Tarifs</Link></li>
+            <li><Link href="/inscription">Créer un compte</Link></li>
             <li><Link href="/connexion">Connexion</Link></li>
           </ul>
         </div>

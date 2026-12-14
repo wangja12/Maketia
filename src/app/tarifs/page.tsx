@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { MobileCta } from "@/components/MobileCta.tsx";
 import { SiteFooter } from "@/components/SiteFooter.tsx";
 import { SiteHeader } from "@/components/landing/SiteHeader.tsx";
 import { PaymentLogos } from "@/components/PaymentLogos.tsx";
@@ -58,7 +57,7 @@ export default function TarifsPage() {
             <p className="desc">Tout ce qu'il faut pour vendre tes premiers produits : pages écrites par l'IA, paiement Mobile Money, livraison et relances. Tu ne paies que lorsque tu vends.</p>
             <p className="price">0 <small>FCFA / mois</small></p>
             <p className="note">7 % par vente, plus les frais de paiement. Aucune carte bancaire demandée</p>
-            <Link className="button" href="/connexion">Commencer gratuitement</Link>
+            <Link className="button" href="/inscription">Commencer gratuitement</Link>
           </div>
           <div className="plan">
             <h2>Pro <span className="badge">bientôt</span></h2>
@@ -100,7 +99,6 @@ export default function TarifsPage() {
         </section>
       </main>
       <SiteFooter />
-      <MobileCta />
     </>
   );
 }
