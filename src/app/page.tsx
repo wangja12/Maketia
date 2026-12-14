@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter.tsx";
 import { SiteHeader } from "@/components/landing/SiteHeader.tsx";
 import { Showcase } from "@/components/landing/Showcase.tsx";
 import { PaymentLogos } from "@/components/PaymentLogos.tsx";
+import { RECIPE_COUNT } from "@/lib/core/design.ts";
 
 export const metadata = { alternates: { canonical: "/" } };
 
@@ -15,6 +16,16 @@ const POINTS = [
   "Relances automatiques des paiements non terminés",
   "Ton espace membre prêt en une soirée",
   "0 FCFA par mois : tu ne paies que quand tu vends",
+];
+
+// Quelques modèles de la galerie (captures de vraies pages, produit de démonstration).
+const MODELES = [
+  { key: "a", name: "Référence", text: "Texte et image, l'essentiel dans l'ordre" },
+  { key: "b", name: "Problème", text: "Ouvre sur le souci de ton client" },
+  { key: "c", name: "Transformation", text: "Montre l'avant et l'après" },
+  { key: "g", name: "Éditorial", text: "Sobre, comme un article de magazine" },
+  { key: "i", name: "Mosaïque", text: "Des blocs faciles à lire sur téléphone" },
+  { key: "j", name: "Cinéma", text: "Une grande photo qui accroche" },
 ];
 
 // Ce qui distingue Maketia, dit franchement.
@@ -87,23 +98,21 @@ export default function Home() {
         <PaymentLogos center />
       </section>
 
-      <section className="example" aria-labelledby="exemple-titre">
-        <div className="example-text">
-          <h2 id="exemple-titre">Voici à quoi ressemble ta page</h2>
-          <p>Une vraie page de vente faite avec Maketia, ici pour un produit de démonstration : « Excel facile en 7 jours ». Toi, tu mets ton produit, tes images et ton prix.</p>
-          <Link className="button" href="/inscription">Créer ma page</Link>
-        </div>
-        <figure className="phone">
-          <img src="/landing/exemple-page.jpg" width={390} height={844} loading="lazy" alt="Exemple de page de vente Maketia sur téléphone : titre, photo, prix et bouton d'achat" />
-          <figcaption>Exemple avec un produit de démonstration</figcaption>
-        </figure>
-      </section>
-
-      <section className="demo-head">
-        <h2>Et tout le reste, au même endroit</h2>
-        <p className="sub">L'éditeur, le paiement, ton tableau de bord, l'espace formation et les relances.</p>
-      </section>
       <Showcase />
+
+      <section className="modeles" aria-labelledby="modeles-titre">
+        <h2 id="modeles-titre">Des modèles prêts à l'emploi</h2>
+        <p className="sub">Choisis une mise en page, l'IA écrit le texte, tu ajoutes tes images et ton prix. {RECIPE_COUNT} mises en page au choix.</p>
+        <div className="modeles-grid">
+          {MODELES.map((m) => (
+            <figure key={m.key} className="modele">
+              <div className="shot"><img src={`/landing/modeles/${m.key}.jpg`} alt={`Modèle de page de vente « ${m.name} »`} width={390} height={760} loading="lazy" /></div>
+              <figcaption><b>{m.name}</b><span>{m.text}</span></figcaption>
+            </figure>
+          ))}
+        </div>
+        <Link className="button" href="/inscription">Choisir mon modèle</Link>
+      </section>
 
       <section className="why edge" id="pourquoi">
         <h2>Ce qui change avec Maketia</h2>
