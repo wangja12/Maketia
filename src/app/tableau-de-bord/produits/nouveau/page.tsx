@@ -25,6 +25,18 @@ export default function NewProduct() {
         <label htmlFor="bonus">4. Y a-t-il un bonus ? (facultatif)</label>
         <textarea id="bonus" name="bonus" />
         <p className="small muted">5. Le prix : c'est celui indiqué plus haut.</p>
+        <fieldset className="app-fields">
+          <legend>Tu vends une application ou un logiciel ? (facultatif)</legend>
+          <p className="small muted">Coche les appareils : la page parlera d'installation, de compatibilité et de sécurité.</p>
+          <div className="app-platforms">
+            <label><input type="checkbox" name="platforms" value="android" /> Android</label>
+            <label><input type="checkbox" name="platforms" value="windows" /> Windows</label>
+            <label><input type="checkbox" name="platforms" value="mac" /> Mac</label>
+          </div>
+          <label htmlFor="app_notes">Ses fonctions principales et l'appareil nécessaire</label>
+          <textarea id="app_notes" name="app_notes" maxLength={800} placeholder="Ex. : caisse, stock et factures ; Android 8 ou plus récent" />
+          <p className="small muted">Après la création, ajoute 2 ou 3 captures d'écran de ton application sur ta page : c'est ce qui rassure le plus.</p>
+        </fieldset>
         <p className="small muted">En créant le produit, l'IA écrit tout de suite 3 pages de vente (problème, transformation, démonstration), mises en test à parts égales. Ça prend quelques secondes.</p>
         <button type="submit">Créer le produit et écrire mes pages</button>
       </form>

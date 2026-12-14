@@ -52,6 +52,9 @@ export async function createProduct(fd: FormData) {
     problem: requireText(fd.get("problem"), "Problème", 800),
     result: requireText(fd.get("result"), "Résultat", 800),
     bonus: str(fd, "bonus") || null,
+    // Application ou logiciel : appareils cochés et fonctions décrites par le créateur.
+    platforms: fd.getAll("platforms").map(String).filter((p) => p === "android" || p === "windows" || p === "mac"),
+    appNotes: str(fd, "app_notes").slice(0, 800) || null,
   };
   const slug = uniqueSlug(title, crypto.randomUUID().slice(0, 4));
   const row = await one<{ id: string }>`

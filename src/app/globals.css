@@ -683,3 +683,7 @@ details.faq p.tip-note { font-size: 14px; line-height: 1.5; margin-top: 10px; }
   .type-card h3 { font-size: 17px; }
   .type-card p { font-size: 13.5px; }
 }
+.app-fields { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px 14px; margin: 18px 0; }
+.app-fields legend { font-weight: 600; padding: 0 6px; }
+.app-platforms { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 6px 0 10px; }
+.app-platforms label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; margin: 0; }

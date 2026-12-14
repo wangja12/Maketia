@@ -48,8 +48,15 @@ const Brief = z
     probleme: z.string().min(1).max(800),
     resultat: z.string().min(1).max(800),
     bonus: z.string().max(600).nullable().optional(),
+    // Application ou logiciel : appareils et fonctions, pour une page qui parle d'installation et de compatibilité.
+    appareils: z.array(z.enum(["android", "windows", "mac"])).max(3).optional(),
+    fonctions_appli: z.string().max(800).nullable().optional(),
   })
   .strict();
+/** Fiche de l'IA vers la fiche enregistrée. */
+function briefFrom(f: z.infer<typeof Brief>) {
+  return { audience: f.public, problem: f.probleme, result: f.resultat, bonus: f.bonus ?? null, platforms: f.appareils ?? [], appNotes: f.fonctions_appli ?? null };
+}
 const Offer = z.object({ titre: z.string().min(2).max(90), description: z.string().max(300), prix_fcfa: Price }).strict();
 const B64_MAX = Math.ceil(MCP_FILE_MAX_BYTES / 3) * 4 + 200;
 
@@ -124,7 +131,7 @@ const META: Record<ToolName, Omit<ToolDef, "name" | "inputSchema">> = {
   creer_produit: {
     title: "Créer un produit",
     description:
-      "Crée un produit en brouillon : type (fichier à télécharger ou formation en leçons), titre, prix en FCFA et fiche (pour qui, problème, résultat, bonus). La fiche sert à écrire les pages. Le produit n'est pas en vente tant que publier_produit n'est pas appelé.",
+      "Crée un produit en brouillon : type (fichier à télécharger ou formation en leçons), titre, prix en FCFA et fiche (pour qui, problème, résultat, bonus ; pour une application ou un logiciel, les appareils et ses fonctions). La fiche sert à écrire les pages. Le produit n'est pas en vente tant que publier_produit n'est pas appelé.",
     annotations: { ...W, idempotentHint: false },
   },
   modifier_produit: {
@@ -399,7 +406,7 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
     case "creer_produit": {
       const a = parsed.data as z.infer<(typeof Schemas)["creer_produit"]>;
       const type = a.type === "formation" ? "course" : "file";
-      const brief = { audience: a.fiche.public, problem: a.fiche.probleme, result: a.fiche.resultat, bonus: a.fiche.bonus ?? null };
+      const brief = briefFrom(a.fiche);
       const slug = uniqueSlug(a.titre, crypto.randomUUID().slice(0, 4));
       const row = await one<{ id: string }>`
         insert into products (creator_id, type, title, price_xof, slug, brief)
@@ -420,7 +427,7 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
       if (a.titre !== undefined) await q`update products set title = ${a.titre}, updated_at = now() where id = ${p.id}`;
       if (a.prix_fcfa !== undefined) await q`update products set price_xof = ${a.prix_fcfa}, updated_at = now() where id = ${p.id}`;
       if (a.fiche !== undefined) {
-        const brief = { audience: a.fiche.public, problem: a.fiche.probleme, result: a.fiche.resultat, bonus: a.fiche.bonus ?? null };
+        const brief = briefFrom(a.fiche);
         await q`update products set brief = ${JSON.stringify(brief)}::jsonb, updated_at = now() where id = ${p.id}`;
       }
       if (a.ajout_panier !== undefined) {

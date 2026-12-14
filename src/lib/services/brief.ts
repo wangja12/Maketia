@@ -1,6 +1,7 @@
 import "server-only";
 import { one, q } from "../db/index.ts";
-import type { ProductBrief } from "../core/salespage.ts";
+import type { AppPlatform, ProductBrief } from "../core/salespage.ts";
+import { fileKind } from "../core/file-kinds.ts";
 
 /** Description du produit envoyée à l'IA. */
 export async function loadBrief(productId: string): Promise<ProductBrief> {
@@ -11,8 +12,13 @@ export async function loadBrief(productId: string): Promise<ProductBrief> {
     q<{ filename: string }>`select filename from product_files where product_id = ${productId} and not is_bump`,
     q<{ title: string }>`select title from lessons where product_id = ${productId} order by position`,
   ]);
+  const b = product.brief as { audience: string; problem: string; result: string; bonus: string | null; platforms?: AppPlatform[]; appNotes?: string | null };
+  // Appareils : ceux que le créateur a cochés, plus ceux des logiciels qu'il a envoyés (APK, EXE, DMG…).
+  const fromFiles = files.map((f) => fileKind(f.filename)).filter((k): k is AppPlatform => k === "android" || k === "windows" || k === "mac");
+  const platforms = [...new Set<AppPlatform>([...(b.platforms ?? []), ...fromFiles])];
   return {
-    ...(product.brief as { audience: string; problem: string; result: string; bonus: string | null }),
+    ...b,
+    platforms,
     title: product.title,
     type: product.type,
     priceXof: product.price_xof,

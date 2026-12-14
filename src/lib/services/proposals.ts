@@ -1,4 +1,5 @@
 import "server-only";
+import { loadBrief } from "./brief.ts";
 import { one, q } from "../db/index.ts";
 import { generateSalesPage } from "./ai.ts";
 import { applyPause } from "./optimize-run.ts";
@@ -50,7 +51,7 @@ async function apply(kind: string, productId: string, payload: Record<string, un
         select id, label, angle, content, status from page_variants where product_id = ${productId}`;
       const base = variants.find((v) => v.status === "winner") ?? variants.find((v) => v.status === "active");
       if (!product || !base) throw new Error("Produit ou variante introuvable.");
-      const brief = { ...(product.brief as object), title: product.title, type: product.type, priceXof: product.price_xof } as ProductBrief;
+      const brief = await loadBrief(productId);
       const page = await generateSalesPage(brief, base.angle, { hookOnly: true, current: base.content as SalesPageContent });
       const content = { ...(base.content as SalesPageContent), headline: page.headline, subheadline: page.subheadline };
       const label = nextLabel(variants.map((v) => v.label));

@@ -71,6 +71,29 @@ export interface ProductBrief {
   bonus?: string | null;
   /** Sommaire de la formation, noms des fichiers, etc. */
   outline?: string[];
+  /** Application ou logiciel à installer : appareils (déclarés par le créateur ou déduits des fichiers envoyés). */
+  platforms?: AppPlatform[];
+  /** Fonctions principales et appareil nécessaire, écrits par le créateur. */
+  appNotes?: string | null;
+}
+
+export type AppPlatform = "android" | "windows" | "mac";
+
+const PLATFORM_LABEL: Record<AppPlatform, string> = { android: "Android", windows: "Windows", mac: "Mac" };
+
+/** Consignes de page pour une application ou un logiciel : ce que l'acheteur veut savoir avant d'installer. */
+export function softwareGuidance(platforms: AppPlatform[], appNotes?: string | null): string[] {
+  if (!platforms.length) return [];
+  const where = platforms.map((p) => PLATFORM_LABEL[p]).join(", ");
+  const lines = [
+    `C'est une application à installer, sur : ${where}. Présente-la comme une application, pas comme un document.`,
+    "Montre ce que l'acheteur fait avec elle dès la première ouverture, et les tâches de tous les jours qu'elle lui simplifie.",
+    `Dans les bénéfices ou le contenu, dis clairement sur quels appareils elle marche (${where}) et ce que l'acheteur reçoit : le fichier d'installation, à installer lui-même en quelques minutes.`,
+    "Dans la FAQ, réponds simplement à : sur quel appareil ça marche ; comment l'installer (en 2 ou 3 étapes, sans mot technique) ; est-ce que c'est sûr (le fichier est analysé par l'antivirus de Maketia avant d'être vendu) ; pourquoi le téléphone ou l'ordinateur affiche un avertissement à l'installation (c'est normal pour une application installée hors des boutiques officielles, il suffit d'autoriser).",
+    "N'invente ni numéro de version, ni taille, ni configuration minimale, ni mise à jour, ni fonction que le créateur n'a pas décrite. Ne promets pas de présence sur Play Store ou App Store.",
+  ];
+  if (appNotes) lines.push(`Fonctions et appareil nécessaire, selon le créateur : ${appNotes}`);
+  return lines;
 }
 
 /**
@@ -130,11 +153,13 @@ export function systemPrompt(): string {
     "Les prix sont en francs CFA. Le paiement se fait par Wave, Orange Money, MTN, Moov ou carte.",
     "Règles absolues : n'invente aucun témoignage, aucun nombre de clients, aucun chiffre de résultat, aucun gain d'argent promis.",
     "Ne parle que de ce que le créateur a décrit. Si une information manque, reste général plutôt que d'inventer.",
+    "Pour une application ou un logiciel, l'acheteur se demande d'abord : ça marche sur mon appareil ? c'est sûr ? comment je l'installe ? Réponds-y clairement.",
   ].join("\n");
 }
 
 export function userPrompt(brief: ProductBrief, angle: Angle, hookOnly = false): string {
-  const kind = brief.type === "course" ? "formation vidéo" : "produit téléchargeable";
+  const app = (brief.platforms ?? []).length > 0;
+  const kind = brief.type === "course" ? "formation vidéo" : app ? "application ou logiciel à installer" : "produit téléchargeable";
   const lines = [
     `Produit : ${brief.title} (${kind}), prix ${brief.priceXof} FCFA.`,
     `Pour qui : ${brief.audience}`,
@@ -143,6 +168,7 @@ export function userPrompt(brief: ProductBrief, angle: Angle, hookOnly = false):
   ];
   if (brief.bonus) lines.push(`Bonus : ${brief.bonus}`);
   if (brief.outline?.length) lines.push(`Contenu : ${brief.outline.join(" ; ")}`);
+  if (app && !hookOnly) lines.push(...softwareGuidance(brief.platforms ?? [], brief.appNotes));
   lines.push(`Angle de la page : ${ANGLES[angle].label}. Émotion visée : ${ANGLES[angle].emotion}. ${ANGLES[angle].brief}`);
   lines.push(
     hookOnly
