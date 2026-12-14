@@ -665,3 +665,19 @@ details.faq p.tip-note { font-size: 14px; line-height: 1.5; margin-top: 10px; }
 
 /* Accueil sur téléphone : la liste à puces du haut est cachée, pour aller droit au but. */
 @media (max-width: 640px) { .hero .points { display: none; } }
+
+/* Accueil : 3 cartes compactes, 2 par ligne et la 3e centrée en dessous, aussi sur téléphone. */
+.type-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; max-width: 760px; margin: 0 auto; }
+.type-card { flex: 0 1 calc(50% - 7px); max-width: 373px; text-align: left; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; }
+.type-who { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--amber-ink); margin-bottom: 10px; }
+.type-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--butter); color: var(--amber-ink); flex: none; }
+.type-card h3 { font-family: var(--font-reading), Georgia, serif; font-weight: 500; font-size: 21px; line-height: 1.25; margin: 0 0 6px; color: var(--text); }
+.type-card p { font-size: 15px; line-height: 1.45; color: var(--muted); margin: 0; }
+@media (max-width: 640px) {
+  .type-cards { gap: 10px; }
+  .type-card { flex-basis: calc(50% - 5px); padding: 14px; border-radius: 12px; }
+  .type-who { font-size: 12px; gap: 7px; margin-bottom: 8px; }
+  .type-icon { width: 26px; height: 26px; border-radius: 8px; }
+  .type-card h3 { font-size: 17px; }
+  .type-card p { font-size: 13.5px; }
+}

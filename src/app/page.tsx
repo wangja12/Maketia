@@ -24,23 +24,20 @@ const WHY = [
   {
     icon: "book",
     who: "E-books et guides",
-    role: "PDF, modèles, fichiers ZIP",
-    title: "Ton fichier livré à chaque vente",
-    text: "Dépose ton fichier une fois. À chaque paiement confirmé, ton client reçoit son lien de téléchargement par e-mail, sans que tu aies à répondre à un seul message.",
+    title: "Ton e-book se vend même quand tu dors",
+    text: "Chaque paiement envoie le fichier à ton client, sans un message de ta part.",
   },
   {
     icon: "play",
     who: "Formations vidéo",
-    role: "Modules, leçons, suivi",
-    title: "Ton espace membre prêt en une soirée",
-    text: "Range tes vidéos en modules. Tes élèves suivent leur progression sur téléphone, et leur adresse s'affiche sur la vidéo pour décourager le partage.",
+    title: "Enseigne une fois, transmets à tous",
+    text: "Modules, leçons et suivi des élèves, prêts sur téléphone.",
   },
   {
     icon: "layers",
     who: "Pages de vente",
-    role: "Jusqu'à 6 versions par produit",
-    title: "Plusieurs versions de ta page, la meilleure gagne",
-    text: "Maketia écrit ta page sous plusieurs angles : le problème, le résultat, la démonstration. Tes visiteurs sont répartis entre les versions, et tu vois laquelle vend le plus.",
+    title: "La page qui vend le plus gagne",
+    text: "Plusieurs versions de ta page : Maketia garde la meilleure.",
   },
 ];
 
@@ -74,14 +71,13 @@ export default function Home() {
 
 
       <section className="why types">
-        <div className="cards">
+        <div className="type-cards">
           {WHY.map((w) => (
-            <article key={w.who} className="card2">
-              <div className="who">
-                <span className="avatar-icon"><Icon name={w.icon} size={26} /></span>
-                <div><b>{w.who}</b><span>{w.role}</span></div>
+            <article key={w.who} className="type-card">
+              <div className="type-who">
+                <span className="type-icon" aria-hidden="true"><Icon name={w.icon} size={18} /></span>
+                <span>{w.who}</span>
               </div>
-              <div className="dots" aria-hidden="true"><i /><i /><i /></div>
               <h3>{w.title}</h3>
               <p>{w.text}</p>
             </article>
