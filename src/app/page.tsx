@@ -5,7 +5,6 @@ import { SiteFooter } from "@/components/SiteFooter.tsx";
 import { SiteHeader } from "@/components/landing/SiteHeader.tsx";
 import { Showcase } from "@/components/landing/Showcase.tsx";
 import { PaymentLogos } from "@/components/PaymentLogos.tsx";
-import { RECIPE_COUNT } from "@/lib/core/design.ts";
 
 export const metadata = { alternates: { canonical: "/" } };
 
@@ -16,16 +15,6 @@ const POINTS = [
   "Relances automatiques des paiements non terminés",
   "Ton espace membre prêt en une soirée",
   "0 FCFA par mois : tu ne paies que quand tu vends",
-];
-
-// Quelques modèles de la galerie (captures de vraies pages, produit de démonstration).
-const MODELES = [
-  { key: "a", name: "Référence", text: "Texte et image, l'essentiel dans l'ordre" },
-  { key: "b", name: "Problème", text: "Ouvre sur le souci de ton client" },
-  { key: "c", name: "Transformation", text: "Montre l'avant et l'après" },
-  { key: "g", name: "Éditorial", text: "Sobre, comme un article de magazine" },
-  { key: "i", name: "Mosaïque", text: "Des blocs faciles à lire sur téléphone" },
-  { key: "j", name: "Cinéma", text: "Une grande photo qui accroche" },
 ];
 
 // Ce qui distingue Maketia, dit franchement.
@@ -100,19 +89,6 @@ export default function Home() {
 
       <Showcase />
 
-      <section className="modeles" aria-labelledby="modeles-titre">
-        <h2 id="modeles-titre">Des modèles prêts à l'emploi</h2>
-        <p className="sub">Choisis une mise en page, l'IA écrit le texte, tu ajoutes tes images et ton prix. {RECIPE_COUNT} mises en page au choix.</p>
-        <div className="modeles-grid">
-          {MODELES.map((m) => (
-            <figure key={m.key} className="modele">
-              <div className="shot"><img src={`/landing/modeles/${m.key}.jpg`} alt={`Modèle de page de vente « ${m.name} »`} width={390} height={760} loading="lazy" /></div>
-              <figcaption><b>{m.name}</b><span>{m.text}</span></figcaption>
-            </figure>
-          ))}
-        </div>
-        <Link className="button" href="/inscription">Choisir mon modèle</Link>
-      </section>
 
       <section className="why edge" id="pourquoi">
         <h2>Ce qui change avec Maketia</h2>
