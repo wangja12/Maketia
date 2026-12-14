@@ -538,3 +538,4 @@ button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decora
 
 /* Les ancres ne passent pas sous l'en-tête collant. */
 section[id], [id="questions"] { scroll-margin-top: 84px; }
+.plans.single { grid-template-columns: minmax(260px, 420px); }

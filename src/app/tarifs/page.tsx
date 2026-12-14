@@ -19,23 +19,21 @@ const FAQ = [
 ];
 
 type Cell = string | boolean;
-const COMPARE: { cat: string; rows: [string, Cell, Cell][] }[] = [
+const COMPARE: { cat: string; rows: [string, Cell][] }[] = [
   { cat: "Vente", rows: [
-    ["Produits et formations", "Illimités", "Illimités"],
-    ["Pages de vente écrites par l'IA", true, true],
-    ["Pages de vente par produit (angles différents)", "6", "6"],
-    ["Ton propre nom de domaine", false, true],
+    ["Produits et formations", "Illimités"],
+    ["Pages de vente écrites par l'IA", true],
+    ["Pages de vente par produit (angles différents)", "6"],
   ] },
   { cat: "Paiement", rows: [
-    ["Wave, Orange Money, MTN, Moov et carte", true, true],
-    ["Commission Maketia par vente", "7 %", "2 %"],
-    ["Versement sur ton numéro Mobile Money", true, true],
+    ["Wave, Orange Money, MTN, Moov et carte", true],
+    ["Commission Maketia par vente", "7 %"],
+    ["Versement sur ton numéro Mobile Money", true],
   ] },
   { cat: "Après la vente", rows: [
-    ["Livraison automatique par e-mail", true, true],
-    ["Relance des paiements non terminés", true, true],
-    ["Alertes e-mail et Telegram", true, true],
-    ["Connexion à tes outils", false, true],
+    ["Livraison automatique par e-mail", true],
+    ["Relance des paiements non terminés", true],
+    ["Alertes e-mail et Telegram", true],
   ] },
 ];
 
@@ -50,21 +48,14 @@ export default function TarifsPage() {
     <>
       <SiteHeader />
       <main className="pricing-page">
-        <h1>Choisis ton plan</h1>
-        <div className="plans">
+        <h1>Un seul tarif, sans abonnement</h1>
+        <div className="plans single">
           <div className="plan">
-            <h2>Démarrage</h2>
+            <h2>Gratuit</h2>
             <p className="desc">Tout ce qu'il faut pour vendre tes premiers produits : pages écrites par l'IA, paiement Mobile Money, livraison et relances. Tu ne paies que lorsque tu vends.</p>
             <p className="price">0 <small>FCFA / mois</small></p>
             <p className="note">7 % par vente, plus les frais de paiement. Aucune carte bancaire demandée</p>
             <Link className="button" href="/inscription">Commencer gratuitement</Link>
-          </div>
-          <div className="plan">
-            <h2>Pro <span className="badge">bientôt</span></h2>
-            <p className="desc">Pour ceux qui vendent beaucoup : une commission plus basse, ton propre nom de domaine, plus de vidéo incluse et la connexion à tes outils.</p>
-            <p className="price">32 000 <small>FCFA / mois</small></p>
-            <p className="note">2 % par vente, plus les frais de paiement</p>
-            <span className="button off" aria-disabled="true">Bientôt disponible</span>
           </div>
         </div>
 
@@ -72,15 +63,15 @@ export default function TarifsPage() {
         <PaymentLogos center />
 
         <section className="compare">
-          <h2>Comparer les plans et fonctionnalités</h2>
+          <h2>Tout ce qui est inclus</h2>
           <div className="table-scroll">
           <table>
-            <thead><tr><th></th><th>Démarrage</th><th>Pro</th></tr></thead>
+            <thead><tr><th></th><th>Inclus</th></tr></thead>
             <tbody>
               {COMPARE.flatMap((g) => [
-                <tr key={g.cat} className="cat"><td colSpan={3}>{g.cat}</td></tr>,
-                ...g.rows.map(([label, a, b]) => (
-                  <tr key={label}><td>{label}</td><td>{show(a)}</td><td>{show(b)}</td></tr>
+                <tr key={g.cat} className="cat"><td colSpan={2}>{g.cat}</td></tr>,
+                ...g.rows.map(([label, a]) => (
+                  <tr key={label}><td>{label}</td><td>{show(a)}</td></tr>
                 )),
               ])}
             </tbody>
