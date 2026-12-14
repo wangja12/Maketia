@@ -49,7 +49,7 @@ export default function Home() {
 
       <section className="hero">
         <h1>Ta plateforme pour<br /><Typed words={WORDS} /></h1>
-        <p className="sub">Pensée pour les créateurs d'Afrique francophone<br />Crée ton espace gratuitement</p>
+        <p className="sub">Pensée pour les créateurs d'Afrique<br />Crée ton compte gratuitement</p>
         <Capture label="C'est parti" />
         <div className="chips">
           <span className="chip"><Icon name="thumb" />0 FCFA par mois</span>
