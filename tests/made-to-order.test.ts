@@ -38,8 +38,14 @@ test("plan de tournage nettoyé", () => {
   assert.equal(clampSeconds(30), 10);
   assert.equal(clampSeconds(1), 3);
   assert.equal(clampSeconds("x"), 8);
-  const plan = cleanShotPlan({ style: "modern", views: [1, 2, 3, 4].map((i) => ({ label: `V${i}`, prompt: "p", motion: "m", seconds: 7 })) });
-  assert.equal(plan?.views.length, 3);
+  const plan = cleanShotPlan({ style: "modern", views: [1, 2, 3, 4, 5, 6, 7].map((i) => ({ label: `V${i}`, prompt: "p", motion: "m", seconds: 7 })) });
+  assert.equal(plan?.views.length, 6);
+  const total = plan!.views.reduce((a, v) => a + v.seconds, 0);
+  assert.ok(total >= 45, `visite de ${total} s`);
+  assert.ok(plan!.views.every((v) => v.seconds <= 10));
+  const five = cleanShotPlan({ views: [1, 2, 3, 4, 5].map((i) => ({ prompt: "p", seconds: 6 })) });
+  assert.equal(five?.views.reduce((a, v) => a + v.seconds, 0), 45);
+  assert.equal(cleanShotPlan({ views: [1, 2, 3].map(() => ({ prompt: "p" })) }), null);
   assert.equal(cleanShotPlan({ views: [] }), null);
 });
 

@@ -64,8 +64,8 @@ export function MadeToOrderPanel(props: {
         <label htmlFor="gemini_key">Ta clé Gemini {props.hasKey ? "(enregistrée)" : ""}</label>
         <input id="gemini_key" name="gemini_key" type="password" autoComplete="off" placeholder={props.hasKey ? "Laisse vide pour garder la clé actuelle" : "Colle ta clé de Google AI Studio"} />
         <p className="small muted">
-          Chaque création est payée par ta clé, chez Google. Pour une visite vidéo, compte environ 1 100 FCFA (3 images et 3 plans
-          filmés de 8 secondes), et un compte Gemini avec facturation activée. Fixe ton prix en conséquence.
+          Chaque création est payée par ta clé, chez Google. Pour une visite vidéo, compte environ 2 100 FCFA (6 images et 6 plans
+          filmés de 8 secondes, soit une visite de 48 secondes), et un compte Gemini avec facturation activée. Fixe ton prix en conséquence.
         </p>
         {props.hasKey && <label className="row"><input type="checkbox" name="gemini_remove" /> Retirer ma clé</label>}
         <button type="submit">Enregistrer</button>

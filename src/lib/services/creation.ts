@@ -21,7 +21,7 @@ import {
   type ShotPlan,
 } from "../core/made-to-order.ts";
 
-// Création sur commande, reprise du projet Kazio : plan de l'acheteur → 3 images réalistes → 3 plans filmés → montage.
+// Création sur commande, reprise du projet Kazio : plan de l'acheteur → 6 images réalistes → 6 plans filmés → montage (48 s environ).
 // Tout passe par la clé Gemini du créateur. Chaque appel à advanceJob fait une petite étape puis rend la main :
 // la page d'attente, la tâche planifiée et l'appel lancé juste après le paiement la font avancer, sans jamais se marcher dessus.
 
@@ -36,7 +36,7 @@ interface JobState {
   plan?: ShotPlan;
   manualLink?: string;
   images?: (string | null)[]; // id du fichier de chaque vue
-  clips?: { interaction?: string; file?: string; failed?: string }[];
+  clips?: { interaction?: string; file?: string; failed?: string; tries?: number }[];
   assembled?: boolean;
   notified?: boolean;
 }
@@ -222,7 +222,7 @@ async function runStep(ctx: Ctx, step: string, state: JobState, until: number): 
         role: "user",
         parts: [
           { inline_data: { mime_type: plan.mime_type, data: plan.data } },
-          { text: `Prepare the 3 views.${settings.instruction ? ` Creator's direction: ${settings.instruction}` : ""}` },
+          { text: `Prepare the 6 views.${settings.instruction ? ` Creator's direction: ${settings.instruction}` : ""}` },
         ],
       }],
       generationConfig: { responseMimeType: "application/json", responseJsonSchema: PLAN_SCHEMA },
@@ -268,7 +268,7 @@ async function runStep(ctx: Ctx, step: string, state: JobState, until: number): 
 
   if (step === "clips") {
     const plan = state.plan!;
-    const clips = (state.clips ??= plan.views.map((): { interaction?: string; file?: string; failed?: string } => ({})));
+    const clips = (state.clips ??= plan.views.map((): { interaction?: string; file?: string; failed?: string; tries?: number } => ({})));
     for (let i = 0; i < plan.views.length; i++) {
       const c = clips[i];
       if (c.file || c.failed || c.interaction || !state.images?.[i]) continue;
@@ -296,13 +296,16 @@ async function runStep(ctx: Ctx, step: string, state: JobState, until: number): 
       const s = interactionState(it);
       if (s === "running") continue;
       if (s === "failed") {
-        c.failed = "tournage interrompu";
+        // Un plan raté est retourné jusqu'à deux fois, pour que la visite garde sa durée.
+        c.tries = (c.tries ?? 0) + 1;
+        c.interaction = undefined;
+        if (c.tries > 2) c.failed = "tournage interrompu";
         continue;
       }
       const bytes = await mediaBytes(key, it, "video");
       c.file = await saveFile(job.id, bytes, `${String(i + 1).padStart(2, "0")}-${slugName(plan.views[i].label)}.mp4`, "video/mp4", 10 + i);
     }
-    const pending = clips.some((c) => c.interaction && !c.file && !c.failed);
+    const pending = clips.some((c) => !c.file && !c.failed);
     if (pending) return "clips";
     if (!clips.some((c) => c.file)) throw new GeminiError("Aucun plan filmé n'a abouti.", false);
     return "assemble";

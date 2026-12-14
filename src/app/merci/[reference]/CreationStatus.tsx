@@ -64,8 +64,8 @@ export function CreationStatus(props: {
         <h2><FaHourglassHalf aria-hidden /> Ta commande est en préparation</h2>
         <p>
           {props.kind === "visit_video"
-            ? "Une visite vidéo prend en général 5 à 10 minutes."
-            : "Les images prennent en général 1 à 3 minutes."}{" "}
+            ? "Une visite vidéo prend en général 10 à 15 minutes."
+            : "Les images prennent en général 2 à 4 minutes."}{" "}
           Tu peux fermer cette page : un e-mail part à {props.email} dès que c'est prêt, et tu la retrouves dans ton espace acheteur.
         </p>
         <ol className="mto-steps">

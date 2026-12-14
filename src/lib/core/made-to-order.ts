@@ -20,11 +20,11 @@ export interface CreationSettings {
 export const CREATION_KINDS: Record<CreationKind, { label: string; hint: string }> = {
   visit_video: {
     label: "Visite vidéo depuis un plan",
-    hint: "L'acheteur joint le plan de sa maison (PDF ou image). Maketia crée 3 images réalistes puis les filme et monte une courte visite.",
+    hint: "L'acheteur joint le plan de sa maison (PDF ou image). Maketia crée 6 images réalistes, les filme et monte une visite d'environ 48 secondes.",
   },
   images: {
     label: "Images réalistes depuis un plan",
-    hint: "L'acheteur joint son plan. Maketia crée 3 images réalistes (façade, séjour, une autre pièce), sans vidéo.",
+    hint: "L'acheteur joint son plan. Maketia crée 6 images réalistes (façade, entrée, séjour, cuisine, chambre, extérieur), sans vidéo.",
   },
 };
 
@@ -99,7 +99,24 @@ export function clampSeconds(s: unknown): number {
   return Math.min(10, Math.max(3, n));
 }
 
-/** Nettoie la réponse du modèle : 3 vues au plus, textes bornés. */
+/** Nombre de vues (images puis plans filmés) et durée minimale de la visite montée. */
+export const VIEW_COUNT = 6;
+export const MIN_TOTAL_SECONDS = 45;
+
+/** Allonge les plans (10 s au plus chacun) jusqu'à atteindre la durée minimale de la visite. */
+export function stretchToMinimum(seconds: number[], min = MIN_TOTAL_SECONDS): number[] {
+  const out = [...seconds];
+  let total = out.reduce((a, b) => a + b, 0);
+  for (let i = 0; total < min && out.some((s) => s < 10); i = (i + 1) % out.length) {
+    if (out[i] < 10) {
+      out[i]++;
+      total++;
+    }
+  }
+  return out;
+}
+
+/** Nettoie la réponse du modèle : 6 vues au plus, textes bornés, au moins 45 secondes au total. */
 export function cleanShotPlan(raw: unknown): ShotPlan | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
@@ -113,9 +130,11 @@ export function cleanShotPlan(raw: unknown): ShotPlan | null {
       seconds: clampSeconds(v.seconds),
     }))
     .filter((v) => v.prompt)
-    .slice(0, 3);
-  if (!out.length) return null;
-  return { style: text(r.style, 1500), views: out };
+    .slice(0, VIEW_COUNT);
+  // Moins de 5 vues ne peut pas donner 45 secondes (10 s au plus par plan) : on redemande.
+  if (out.length < 5) return null;
+  const secs = stretchToMinimum(out.map((v) => v.seconds));
+  return { style: text(r.style, 1500), views: out.map((v, i) => ({ ...v, seconds: secs[i] })) };
 }
 
 export const PLANNER_PROMPT = `You are an architectural visualizer and film director. You receive a 2D plan of a house (PDF or image)
@@ -123,11 +142,13 @@ and you prepare a short, realistic walkthrough of THIS building exactly as drawn
 Rules:
 - Nothing that is not on the plan: same footprint, levels, roof, window and door positions, room proportions.
 - style: one precise paragraph (materials, colors, glazing, roof, landscaping, light) shared by every image so they match.
-- views: exactly 3, in this order: the exterior facade, the main living space, one other notable room.
+- views: exactly 6, in walkthrough order: arrival and exterior facade, entrance, main living space, kitchen or dining,
+  a bedroom, then a closing exterior or garden wide shot (adapt to what the plan really contains, never invent rooms;
+  if a room type is missing, use another real space of the plan).
   Each "prompt" describes an eye-level architectural photograph (24-35 mm lens, verticals straight): where the camera stands
   on the plan and what is visible. Furnished plausibly for the room's use. No people, no text, no watermark.
 - For each view, "motion" is ONE slow, stable camera move (dolly, glide, orbit) that stays inside that space,
-  and "seconds" is its length, 6 to 8.
+  and "seconds" is its length, 8 (the whole tour must last at least 45 seconds).
 - "label" is a short French name for the view (2 to 4 words). Prompts in English.`;
 
 export const PLAN_SCHEMA = {
