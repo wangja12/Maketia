@@ -97,6 +97,7 @@ export async function updateProduct(fd: FormData) {
       bump_price_xof = ${bumpPrice ? parsePriceXof(bumpPrice) : null},
       coaching_offer_url = ${coaching},
       autopilot = ${fd.get("autopilot") === "on"},
+      pdf_watermark = ${fd.get("pdf_watermark") === "on"},
       download_ttl_hours = ${ttl},
       download_max = ${max},
       updated_at = now()
@@ -153,6 +154,16 @@ export async function addModule(fd: FormData) {
   await q`
     insert into course_modules (product_id, title, position)
     values (${productId}, ${title}, (select count(*)::int from course_modules where product_id = ${productId}))`;
+  revalidatePath(productPath(productId));
+}
+
+/** Accès progressif : le module s'ouvre N jours après l'achat (0 = tout de suite). */
+export async function setModuleUnlock(fd: FormData) {
+  const productId = str(fd, "product_id");
+  await requireOwnProduct(productId);
+  const days = Number(str(fd, "days") || "0");
+  if (!Number.isInteger(days) || days < 0 || days > 365) throw new Error("Entre 0 et 365 jours.");
+  await q`update course_modules set unlock_after_days = ${days} where id = ${str(fd, "module_id")} and product_id = ${productId}`;
   revalidatePath(productPath(productId));
 }
 

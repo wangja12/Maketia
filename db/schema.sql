@@ -503,3 +503,13 @@ create unique index if not exists profiles_shop_slug_idx on profiles (shop_slug)
 ;
 alter table profiles add column if not exists shop_intro text
 ;
+-- Filigrane au nom de l'acheteur sur les PDF téléchargés (choix du créateur). -----------------------------------
+alter table products add column if not exists pdf_watermark boolean not null default false
+;
+-- Accès progressif aux formations : un module s'ouvre N jours après l'achat. ------------------------------------
+alter table course_modules add column if not exists unlock_after_days integer not null default 0
+;
+alter table course_modules drop constraint if exists course_modules_unlock_check
+;
+alter table course_modules add constraint course_modules_unlock_check check (unlock_after_days between 0 and 365)
+;

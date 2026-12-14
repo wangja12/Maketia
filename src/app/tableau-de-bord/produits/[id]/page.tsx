@@ -17,6 +17,7 @@ import {
   deleteSubtitles,
   generateVariants,
   removeSample,
+  setModuleUnlock,
   setReviewStatus,
   setProductStatus,
   setVariantStatus,
@@ -76,6 +77,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     accepts_maketia_offer: boolean;
     exit_offer: string;
     exit_product_id: string | null;
+    pdf_watermark: boolean;
   }>`select * from products where id = ${id} and creator_id = ${user.id}`;
   if (!product) return notFound();
 
@@ -102,8 +104,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const [files, modules, lessons, variants, metrics, extras, reviews] = await Promise.all([
     q<{ id: string; filename: string; size_bytes: string | number | null; is_bump: boolean }>`
       select id, filename, size_bytes, is_bump from product_files where product_id = ${id} order by created_at`,
-    q<{ id: string; title: string; position: number }>`
-      select id, title, position from course_modules where product_id = ${id} order by position`,
+    q<{ id: string; title: string; position: number; unlock_after_days: number }>`
+      select id, title, position, unlock_after_days from course_modules where product_id = ${id} order by position`,
     q<{ id: string; module_id: string; title: string; position: number; video_status: string }>`
       select id, module_id, title, position, video_status from lessons where product_id = ${id} order by position`,
     q<{ id: string; label: string; angle: string; status: string; weight: number; content: unknown; design: unknown; custom_html: string | null; created_by: string }>`
@@ -416,6 +418,14 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           {modules.map((m) => (
             <div key={m.id} style={{ marginBottom: 16 }}>
               <h3>{m.title}</h3>
+              <form action={setModuleUnlock} className="row small" style={{ gap: 6 }}>
+                <input type="hidden" name="product_id" value={id} />
+                <input type="hidden" name="module_id" value={m.id} />
+                <label htmlFor={`unlock-${m.id}`} style={{ margin: 0 }}>S'ouvre</label>
+                <input id={`unlock-${m.id}`} name="days" inputMode="numeric" defaultValue={m.unlock_after_days} style={{ width: 70 }} />
+                <span>jours après l'achat (0 = tout de suite)</span>
+                <button type="submit" className="secondary small-btn">OK</button>
+              </form>
               <ol>
                 {lessons.filter((l) => l.module_id === m.id).map((l) => (
                   <li key={l.id}>
@@ -565,6 +575,10 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <input name="download_ttl_hours" defaultValue={product.download_ttl_hours} inputMode="numeric" />
           <label>Téléchargements maximum par fichier et par achat</label>
           <input name="download_max" defaultValue={product.download_max} inputMode="numeric" />
+          <label className="row" style={{ fontWeight: 400 }}>
+            <input type="checkbox" name="pdf_watermark" defaultChecked={product.pdf_watermark} /> Écrire le nom et l'e-mail de l'acheteur en bas de
+            chaque page des PDF téléchargés (décourage le partage)
+          </label>
           <label className="row" style={{ fontWeight: 400 }}>
             <input type="checkbox" name="autopilot" defaultChecked={product.autopilot} /> Pilote automatique : couper seul les variantes perdantes
             (les changements de prix et de texte attendent toujours ton accord)

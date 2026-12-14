@@ -111,3 +111,24 @@ export async function storeBytes(pathname: string, bytes: Uint8Array, contentTyp
   const { put } = await import("@vercel/blob");
   await put(pathname, Buffer.from(bytes), { access: "private", contentType, addRandomSuffix: false });
 }
+
+/** Lit un fichier stocké en entier (pour le filigrane des PDF, limité en taille par l'appelant). */
+export async function readStoredBytes(pathname: string, maxBytes: number): Promise<Uint8Array | null> {
+  if (storageDriver() === "disk") {
+    const full = diskPath(pathname);
+    const info = await stat(full);
+    if (info.size > maxBytes) return null;
+    const { readFile } = await import("node:fs/promises");
+    return new Uint8Array(await readFile(full));
+  }
+  const { issueSignedToken, presignUrl } = await import("@vercel/blob");
+  const validUntil = Date.now() + 2 * 60_000;
+  const signed = await issueSignedToken({ pathname, operations: ["get"], validUntil });
+  const { presignedUrl } = await presignUrl(signed, { operation: "get", pathname, access: "private", validUntil });
+  const res = await fetch(presignedUrl, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Lecture du fichier : ${res.status}`);
+  const len = Number(res.headers.get("content-length") ?? 0);
+  if (len > maxBytes) return null;
+  const buf = new Uint8Array(await res.arrayBuffer());
+  return buf.byteLength > maxBytes ? null : buf;
+}
