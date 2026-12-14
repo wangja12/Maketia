@@ -17,7 +17,7 @@ export function DemoVisit({ index = 0 }: { index?: number }) {
         <img src={d.plan} alt="Plan de maison de départ" width={480} height={270} loading="lazy" />
         <video src={d.video} poster={d.poster} controls muted playsInline preload="none" width={640} height={360} />
       </div>
-      <figcaption>Exemple : le plan envoyé, puis la visite créée à partir de lui.</figcaption>
+      <figcaption>Exemple de visite créée à partir d'un plan de maison.</figcaption>
     </figure>
   );
 }

@@ -103,11 +103,12 @@ export function CreationStatus(props: {
         </a>
       )}
       {props.files.length > 0 && (
-        <ul className="merci-files">
+        <ul className="mto-files">
           {props.files.filter((f) => f !== film).map((f) => (
             <li key={f.id}>
-              <span className="merci-file"><b>{f.filename}</b> <span className="small muted">{size(f.size)}</span></span>
-              <a className="button secondary merci-btn" href={f.url}><FaDownload aria-hidden /> Télécharger</a>
+              <a href={f.url}>
+                <FaDownload aria-hidden /> <span>{f.filename}</span> <span className="small muted">{size(f.size)}</span>
+              </a>
             </li>
           ))}
         </ul>

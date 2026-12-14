@@ -695,3 +695,9 @@ details.faq p.tip-note { font-size: 14px; line-height: 1.5; margin-top: 10px; }
 .mto-jobs { list-style: none; padding: 0; margin: 8px 0 0; }
 .mto-jobs li { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); }
 .mto-jobs .row { flex-wrap: wrap; gap: 8px; }
+.mto-files { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 2px; }
+.mto-files a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 2px; color: inherit; text-decoration: none; border-top: 1px solid var(--border); }
+.mto-files li:first-child a { border-top: 0; }
+.mto-files a span:first-of-type { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.mto-files svg { width: 14px; height: 14px; flex: none; }
+.mto-files .muted { margin-left: auto; }

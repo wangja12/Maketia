@@ -98,7 +98,7 @@ export function MerciPaid(props: {
           </ul>
         </div>
       )}
-      {props.type === "file" && links.length === 0 && !(props.pack && props.pack.length) && (
+      {props.type === "file" && links.length === 0 && !props.creation && !(props.pack && props.pack.length) && (
         <div className="card">
           <p>Le créateur n'a pas encore ajouté de fichier. Reviens sur cette page un peu plus tard, ou réponds à l'e-mail reçu.</p>
         </div>
