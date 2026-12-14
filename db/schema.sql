@@ -84,6 +84,16 @@ alter table product_files add column if not exists sha256 text
 ;
 alter table product_files add column if not exists scan_status text
 ;
+-- Antivirus : dernière analyse réussie, détail (nom du virus ou erreur), dernier essai.
+alter table product_files add column if not exists scanned_at timestamptz
+;
+alter table product_files add column if not exists scan_detail text
+;
+alter table product_files add column if not exists scan_attempt_at timestamptz
+;
+-- Logiciel : le créateur a certifié en avoir le droit et qu'il ne contient rien de malveillant.
+alter table product_files add column if not exists certified_at timestamptz
+;
 create table if not exists course_modules (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references products(id) on delete cascade,
@@ -531,4 +541,15 @@ create table if not exists bundle_items (
 alter table access_grants drop constraint if exists access_grants_order_id_key
 ;
 create unique index if not exists access_grants_order_product_idx on access_grants (order_id, product_id)
+;
+-- Signalements d'acheteurs sur un fichier (virus, faux logiciel, ne s'installe pas…).
+create table if not exists file_reports (
+  id uuid primary key default gen_random_uuid(),
+  file_id uuid not null references product_files(id) on delete cascade,
+  order_id uuid not null references orders(id) on delete cascade,
+  reason text not null check (reason in ('virus','faux','installation','autre')),
+  message text,
+  created_at timestamptz not null default now(),
+  unique (file_id, order_id)
+)
 ;

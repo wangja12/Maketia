@@ -14,7 +14,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get -y upgrade
-apt-get -y install ca-certificates curl gnupg ufw fail2ban unattended-upgrades sudo rclone
+apt-get -y install ca-certificates curl gnupg ufw fail2ban unattended-upgrades sudo rclone dnsutils openssl netcat-openbsd
 
 # 1. Un utilisateur à part, avec la même clé SSH que root.
 if ! id "$UTILISATEUR" >/dev/null 2>&1; then

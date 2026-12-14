@@ -15,11 +15,16 @@ services:
       NEXT_PUBLIC_SITE_URL: https://${DOMAINE}
       SMTP_HOST: mail.${DOMAINE}
       SMTP_PORT: "587"
+      CLAMD_HOST: antivirus
+      CLAMD_PORT: "3310"
     volumes:
+      # Fichiers vendus : stockés ici, jamais servis par Caddy ni exécutés ; ils sortent seulement en téléchargement.
       - fichiers:/data/fichiers
     depends_on:
       db:
         condition: service_healthy
+      antivirus:
+        condition: service_started
     restart: unless-stopped
     read_only: true
     tmpfs:
@@ -45,6 +50,18 @@ services:
     security_opt:
       - no-new-privileges:true
     # Aucun port publié : la base n'est joignable que par le site, à l'intérieur de Docker.
+
+  # Antivirus ClamAV : le site lui envoie chaque fichier en flux pour analyse. Il n'a accès à aucun fichier
+  # et aucun port n'est ouvert sur Internet. Ses listes de virus se mettent à jour seules plusieurs fois par jour.
+  # Mémoire : environ 1,2 Go, jusqu'à 2,4 Go pendant les mises à jour. Serveur de 4 Go au minimum, 8 Go conseillés.
+  antivirus:
+    image: clamav/clamav:stable
+    volumes:
+      - ./clamd.conf:/etc/clamav/clamd.conf:ro
+      - antivirus:/var/lib/clamav
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
 
   caddy:
     image: caddy:2-alpine
@@ -121,6 +138,7 @@ services:
 volumes:
   base:
   fichiers:
+  antivirus:
   caddy_data:
   caddy_config:
   mail:

@@ -83,12 +83,60 @@ export function matchesSignature(name: string, head: Uint8Array): boolean | null
   }
 }
 
-/** État de vérification d'un fichier, enregistré avec lui. */
-export type ScanStatus = "ok" | "unchecked" | "blocked" | "mismatch";
+/**
+ * Types que personne ne vend honnêtement et qui servent surtout à piéger : scripts Windows,
+ * raccourcis, économiseurs d'écran. Refusés à l'envoi.
+ */
+const FORBIDDEN = new Set([
+  "scr", "pif", "com", "bat", "cmd", "vbs", "vbe", "js", "jse", "wsf", "wsh", "hta",
+  "lnk", "cpl", "reg", "ps1", "psm1", "msc", "scf", "url", "inf", "gadget",
+]);
+
+/** Extensions de documents qu'un pirate met devant un exécutable : « facture.pdf.exe ». */
+const DOC_LOOK = /\.(pdf|docx?|xlsx?|pptx?|txt|jpe?g|png|gif|webp|mp3|mp4|mov|epub)\s*\.[a-z0-9]{1,6}$/i;
+
+/** Raison du refus d'un nom de fichier, ou null s'il est acceptable. */
+export function refusedName(name: string): string | null {
+  const ext = extOf(name);
+  if (FORBIDDEN.has(ext)) return `Les fichiers .${ext} ne sont pas acceptés : ils servent surtout à piéger les appareils. Vends le logiciel complet (EXE, MSI, APK, DMG, PKG) ou une archive ZIP.`;
+  if (isApp(fileKind(name)) && DOC_LOOK.test(name)) return "Ce nom fait passer un logiciel pour un document. Renomme le fichier avec une seule extension.";
+  return null;
+}
+
+/** Nom affiché à l'acheteur : sans caractères invisibles qui retournent le texte (« fdp.exe » lu « exe.pdf »). */
+export function cleanDisplayName(name: string): string {
+  return name.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, 200) || "fichier";
+}
+
+/** Extraits gratuits : téléchargeables sans achat, donc jamais un logiciel ni une archive. */
+export function sampleAllowed(name: string): boolean {
+  const k = fileKind(name);
+  return !isApp(k) && !isArchive(k) && !FORBIDDEN.has(extOf(name)) && extOf(name) !== "jar";
+}
+
+/**
+ * État de vérification d'un fichier, enregistré avec lui :
+ * ok (analysé, sain), pending (analyse pas encore faite), blocked (virus), mismatch (contenu ≠ extension),
+ * unchecked (ancien état, avant l'antivirus).
+ */
+export type ScanStatus = "ok" | "pending" | "unchecked" | "blocked" | "mismatch";
 
 export const SCAN_LABEL: Record<ScanStatus, string> = {
-  ok: "Vérifié : aucun virus connu",
-  unchecked: "Pas encore vérifié",
-  blocked: "Bloqué : virus connu",
+  ok: "Analysé par l'antivirus : rien de suspect",
+  pending: "Analyse antivirus en cours",
+  unchecked: "Pas encore analysé",
+  blocked: "Bloqué : l'antivirus a trouvé un virus",
   mismatch: "Bloqué : le fichier ne correspond pas à son extension",
 };
+
+/**
+ * L'acheteur peut-il télécharger ce fichier ?
+ * Un logiciel ou une archive ne sort que s'il a été analysé et trouvé sain.
+ * Un document (PDF, vidéo…) sort tant qu'il n'est ni bloqué ni en cours d'analyse.
+ */
+export function downloadAllowed(name: string, status: string | null): boolean {
+  if (status === "blocked" || status === "mismatch" || status === "pending") return false;
+  const k = fileKind(name);
+  if (isApp(k) || isArchive(k)) return status === "ok";
+  return true;
+}

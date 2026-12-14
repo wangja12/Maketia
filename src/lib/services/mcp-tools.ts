@@ -13,8 +13,8 @@ import "server-only";
 import { z } from "zod";
 import { one, q } from "../db/index.ts";
 import { removeStored, safeFileName, storeBytes } from "../storage.ts";
-import { contentTypeFor } from "../core/file-kinds.ts";
-import { inspectStoredFile } from "./file-scan.ts";
+import { cleanDisplayName, contentTypeFor, fileKind, isApp, refusedName } from "../core/file-kinds.ts";
+import { inspectStoredFile, refusalMessage } from "./file-scan.ts";
 import { uniqueSlug } from "../core/slug.ts";
 import { MCP_FILE_MAX_BYTES, decodeBase64, randomHex, sniffImage } from "../core/upload.ts";
 import { siteUrl } from "../env.ts";
@@ -513,19 +513,24 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
       const bytes = decodeBase64(a.base64);
       if (!bytes) throw new ToolError("base64 illisible.");
       if (bytes.byteLength > MCP_FILE_MAX_BYTES) throw new ToolError("Fichier trop lourd pour passer par l'IA : 3 Mo au plus. Envoie-le depuis le tableau de bord.");
-      const name = safeFileName(a.nom);
-      const path = `produits/${creatorId}/${p.id}/${randomHex()}-${name}`;
-      await storeBytes(path, bytes, contentTypeFor(a.nom));
-      const check = await inspectStoredFile(path, a.nom);
-      if (check && (check.status === "blocked" || check.status === "mismatch")) {
+      const nom = cleanDisplayName(a.nom);
+      const badName = refusedName(nom);
+      if (badName) throw new ToolError(badName);
+      if (isApp(fileKind(nom))) throw new ToolError("Un logiciel s'envoie depuis le tableau de bord, où le créateur certifie qu'il en a le droit et qu'il ne contient rien de dangereux.");
+      const path = `produits/${creatorId}/${p.id}/${randomHex()}-${safeFileName(nom)}`;
+      await storeBytes(path, bytes, contentTypeFor(nom));
+      const check = await inspectStoredFile(path, nom);
+      const refusal = refusalMessage(check);
+      if (refusal) {
         await removeStored(path).catch(() => {});
-        throw new ToolError(check.status === "blocked" ? "Fichier refusé : il correspond à un virus connu." : "Fichier refusé : son contenu ne correspond pas à son extension.");
+        throw new ToolError(refusal);
       }
       const row = await one<{ id: string }>`
-        insert into product_files (product_id, storage_path, filename, size_bytes, is_bump, sha256, scan_status)
-        values (${p.id}, ${path}, ${a.nom.slice(0, 200)}, ${bytes.byteLength}, ${a.pour_ajout_panier ?? false}, ${check?.sha256 ?? null}, ${check?.status ?? null})
+        insert into product_files (product_id, storage_path, filename, size_bytes, is_bump, sha256, scan_status, scan_detail, scanned_at)
+        values (${p.id}, ${path}, ${nom}, ${bytes.byteLength}, ${a.pour_ajout_panier ?? false}, ${check.sha256}, ${check.status},
+          ${check.detail}, ${check.scanned ? new Date() : null})
         returning id`;
-      return textResult({ fichier_id: row!.id, nom: a.nom, octets: bytes.byteLength });
+      return textResult({ fichier_id: row!.id, nom, octets: bytes.byteLength, analyse: check.status ?? "non analysé" });
     }
 
     case "ajouter_module": {

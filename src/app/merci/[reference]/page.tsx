@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { one, q } from "@/lib/db/index.ts";
 import { confirmPayment } from "@/lib/services/orders.ts";
 import { downloadLink } from "@/lib/services/downloads.ts";
+import { downloadAllowed } from "@/lib/core/file-kinds.ts";
 import { formatXof } from "@/lib/core/money.ts";
 import { MerciPaid } from "./MerciPaid.tsx";
 import { AutoRefresh } from "./AutoRefresh.tsx";
@@ -121,20 +122,21 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
   const pack = await Promise.all(
     packGrants.map(async (g) => {
       if (g.type === "course") return { id: g.product_id, title: g.title, type: g.type, href: `/merci/${reference}/formation?produit=${g.product_id}`, files: [] };
-      const fs = await q<{ id: string; filename: string; size_bytes: string | number | null }>`
-        select id, filename, size_bytes from product_files where product_id = ${g.product_id} and not is_bump order by created_at`;
-      const files = await Promise.all(fs.map(async (f) => ({ id: f.id, filename: f.filename, size: Number(f.size_bytes ?? 0), url: await downloadLink(g.id, f.id, g.download_ttl_hours) })));
+      const fs = await q<{ id: string; filename: string; size_bytes: string | number | null; sha256: string | null; scan_status: string | null }>`
+        select id, filename, size_bytes, sha256, scan_status from product_files where product_id = ${g.product_id} and not is_bump
+        and coalesce(scan_status, '') not in ('blocked', 'mismatch') order by created_at`;
+      const files = await Promise.all(fs.map(async (f) => ({ id: f.id, filename: f.filename, size: Number(f.size_bytes ?? 0), sha256: f.sha256, ready: downloadAllowed(f.filename, f.scan_status), url: await downloadLink(g.id, f.id, g.download_ttl_hours) })));
       return { id: g.product_id, title: g.title, type: g.type, href: null, files };
     }),
   );
   const files = grant
-    ? await q<{ id: string; filename: string; is_bump: boolean; size_bytes: string | number | null; sha256: string | null }>`
-        select id, filename, is_bump, size_bytes, sha256 from product_files where product_id = ${order.product_id}
+    ? await q<{ id: string; filename: string; is_bump: boolean; size_bytes: string | number | null; sha256: string | null; scan_status: string | null }>`
+        select id, filename, is_bump, size_bytes, sha256, scan_status from product_files where product_id = ${order.product_id}
         and coalesce(scan_status, '') not in ('blocked', 'mismatch') order by created_at`
     : [];
   const deliverable = files.filter((f) => !f.is_bump || grant?.includes_bump);
   const links = grant
-    ? await Promise.all(deliverable.map(async (f) => ({ ...f, url: await downloadLink(grant.id, f.id, product.download_ttl_hours) })))
+    ? await Promise.all(deliverable.map(async (f) => ({ ...f, ready: downloadAllowed(f.filename, f.scan_status), url: await downloadLink(grant.id, f.id, product.download_ttl_hours) })))
     : [];
 
   const adIds = await creatorAdIds(order.creator_id).catch(() => null);
@@ -149,7 +151,7 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       email={order.buyer_email}
       type={product.type}
       ttlHours={product.download_ttl_hours}
-      links={links.map((l) => ({ id: l.id, filename: l.filename, url: l.url, size: Number(l.size_bytes ?? 0), sha256: l.sha256 }))}
+      links={links.map((l) => ({ id: l.id, filename: l.filename, url: l.url, size: Number(l.size_bytes ?? 0), sha256: l.sha256, ready: l.ready }))}
       upsell={upsell}
       maketiaOffer={maketiaOffer && { productId: maketiaOffer.productId, title: maketiaOffer.title, pitch: maketiaOffer.pitch, priceXof: maketiaOffer.priceXof }}
       parentReference={order.kind !== "main" ? order.parent_reference : null}

@@ -87,6 +87,8 @@ export async function downloadResponse(pathname: string, filename: string): Prom
         "Content-Disposition": `attachment; filename="${safeFileName(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
+        // Le navigateur ne doit jamais afficher ni exécuter un fichier vendu sur notre site : il le télécharge.
+        "Content-Security-Policy": "sandbox; default-src 'none'",
       },
     });
   }
@@ -153,4 +155,16 @@ export async function readStoredHead(pathname: string, bytes = 64): Promise<Uint
   const res = await fetch(presignedUrl, { cache: "no-store", headers: { Range: `bytes=0-${bytes - 1}` } });
   if (!res.ok) throw new Error(`Lecture du début du fichier : ${res.status}`);
   return new Uint8Array(await res.arrayBuffer()).subarray(0, bytes);
+}
+
+/** Lit un fichier stocké morceau par morceau, sans le charger en mémoire (analyse antivirus, empreinte). */
+export async function openStoredStream(pathname: string): Promise<AsyncIterable<Uint8Array>> {
+  if (storageDriver() === "disk") return createReadStream(diskPath(pathname), { highWaterMark: 1024 * 1024 });
+  const { issueSignedToken, presignUrl } = await import("@vercel/blob");
+  const validUntil = Date.now() + 30 * 60_000;
+  const signed = await issueSignedToken({ pathname, operations: ["get"], validUntil });
+  const { presignedUrl } = await presignUrl(signed, { operation: "get", pathname, access: "private", validUntil });
+  const res = await fetch(presignedUrl, { cache: "no-store" });
+  if (!res.ok || !res.body) throw new Error(`Lecture du fichier : ${res.status}`);
+  return res.body as unknown as AsyncIterable<Uint8Array>;
 }

@@ -1,5 +1,6 @@
 "use server";
-import { inspectStoredFile } from "@/lib/services/file-scan.ts";
+import { inspectStoredFile, refusalMessage } from "@/lib/services/file-scan.ts";
+import { cleanDisplayName, fileKind, isApp, refusedName, sampleAllowed } from "@/lib/core/file-kinds.ts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { removeStored } from "@/lib/storage.ts";
@@ -123,21 +124,27 @@ export async function setProductStatus(fd: FormData) {
 // Fichiers et formation -------------------------------------------------------------------------
 
 /** Enregistre un fichier déjà envoyé dans le stockage privé par le navigateur du créateur. */
-export async function registerFile(input: { productId: string; storagePath: string; filename: string; size: number; isBump: boolean }) {
+export async function registerFile(input: { productId: string; storagePath: string; filename: string; size: number; isBump: boolean; certified?: boolean }) {
   const user = await requireOwnProduct(input.productId);
   if (!input.storagePath.startsWith(`produits/${user.id}/${input.productId}/`)) throw new Error("Chemin de fichier invalide.");
-  const check = await inspectStoredFile(input.storagePath, input.filename);
-  if (check && (check.status === "blocked" || check.status === "mismatch")) {
+  const filename = cleanDisplayName(input.filename);
+  const refuse = async (error: string) => {
     await removeStored(input.storagePath).catch(() => {});
-    return { error: check.status === "blocked"
-      ? "Fichier refusé : il correspond à un virus connu."
-      : "Fichier refusé : son contenu ne correspond pas à son extension. Envoie le vrai fichier." };
-  }
+    return { status: null, error };
+  };
+  const badName = refusedName(filename);
+  if (badName) return refuse(badName);
+  const app = isApp(fileKind(filename));
+  if (app && !input.certified) return refuse("Coche la case qui certifie que ce logiciel est le tien et qu'il ne contient rien de dangereux.");
+  const check = await inspectStoredFile(input.storagePath, filename);
+  const refusal = refusalMessage(check);
+  if (refusal) return refuse(refusal);
   await q`
-    insert into product_files (product_id, storage_path, filename, size_bytes, is_bump, sha256, scan_status)
-    values (${input.productId}, ${input.storagePath}, ${input.filename.slice(0, 200)}, ${input.size}, ${input.isBump}, ${check?.sha256 ?? null}, ${check?.status ?? null})`;
+    insert into product_files (product_id, storage_path, filename, size_bytes, is_bump, sha256, scan_status, scan_detail, scanned_at, certified_at)
+    values (${input.productId}, ${input.storagePath}, ${filename}, ${input.size}, ${input.isBump}, ${check.sha256}, ${check.status},
+      ${check.detail}, ${check.scanned ? new Date() : null}, ${app ? new Date() : null})`;
   revalidatePath(productPath(input.productId));
-  return { status: check?.status ?? null, error: null };
+  return { status: check.status, error: null };
 }
 
 export async function deleteFile(fd: FormData) {
@@ -351,6 +358,15 @@ export async function deleteSubtitles(fd: FormData) {
 export async function setSample(input: { productId: string; storagePath: string; filename: string; size: number }) {
   const user = await requireOwnProduct(input.productId);
   if (!input.storagePath.startsWith(`produits/${user.id}/${input.productId}/extrait/`)) throw new Error("Chemin de fichier invalide.");
+  if (!sampleAllowed(input.filename)) {
+    await removeStored(input.storagePath).catch(() => {});
+    return { error: "L'extrait gratuit doit être un document, une image, un son ou une vidéo : jamais un logiciel ni une archive, car tout le monde peut le télécharger." };
+  }
+  const check = await inspectStoredFile(input.storagePath, input.filename);
+  if (check.status === "blocked" || check.status === "mismatch") {
+    await removeStored(input.storagePath).catch(() => {});
+    return { error: refusalMessage(check) };
+  }
   const old = await one<{ sample_path: string | null }>`select sample_path from products where id = ${input.productId}`;
   await q`
     update products set sample_path = ${input.storagePath}, sample_filename = ${input.filename.slice(0, 200)},
@@ -364,6 +380,7 @@ export async function setSample(input: { productId: string; storagePath: string;
     }
   }
   revalidatePath(productPath(input.productId));
+  return { error: null };
 }
 
 export async function removeSample(fd: FormData) {

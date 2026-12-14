@@ -4,6 +4,7 @@ import { FaCircleCheck, FaDownload, FaPlay } from "react-icons/fa6";
 import { formatXof } from "@/lib/core/money.ts";
 import { AfterPurchaseOffers, type MaketiaOfferView } from "@/components/UpsellOffer.tsx";
 import { FileHelp } from "./FileHelp.tsx";
+import { ReportFile } from "./ReportFile.tsx";
 
 export interface MerciLink {
   id: string;
@@ -11,6 +12,8 @@ export interface MerciLink {
   url: string;
   size: number;
   sha256?: string | null;
+  /** false : l'antivirus n'a pas encore fini, le lien est remplacé par un message. */
+  ready: boolean;
 }
 
 export function MerciPaid(props: {
@@ -57,10 +60,9 @@ export function MerciPaid(props: {
                   <b>{l.filename}</b>
                   {l.size ? <span className="small muted"> · {fileSize(l.size)}</span> : null}
                 </span>
-                <a className="button merci-btn" href={l.url} download>
-                  <FaDownload aria-hidden /> Télécharger
-                </a>
+                <DownloadButton link={l} />
                 <FileHelp filename={l.filename} sha256={l.sha256} />
+                <ReportFile reference={reference} fileId={l.id} />
               </li>
             ))}
           </ul>
@@ -83,8 +85,9 @@ export function MerciPaid(props: {
                 it.files.map((f) => (
                   <li key={f.id}>
                     <span className="merci-file"><b>{f.filename}</b><span className="small muted"> · {it.title}{f.size ? ` · ${fileSize(f.size)}` : ""}</span></span>
-                    <a className="button merci-btn" href={f.url} download><FaDownload aria-hidden /> Télécharger</a>
-                    <FileHelp filename={f.filename} />
+                    <DownloadButton link={f} />
+                    <FileHelp filename={f.filename} sha256={f.sha256} />
+                    <ReportFile reference={reference} fileId={f.id} />
                   </li>
                 ))
               ),
@@ -112,4 +115,13 @@ export function fileSize(n: number): string {
   if (n >= 1024 * 1024 * 1024) return `${(n / 1024 / 1024 / 1024).toFixed(1).replace(".", ",")} Go`;
   if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`;
   return `${Math.max(1, Math.round(n / 1024))} Ko`;
+}
+
+function DownloadButton({ link }: { link: MerciLink }) {
+  if (!link.ready) return <span className="small muted merci-wait">Analyse antivirus en cours. Recharge la page dans quelques minutes.</span>;
+  return (
+    <a className="button merci-btn" href={link.url} download>
+      <FaDownload aria-hidden /> Télécharger
+    </a>
+  );
 }

@@ -30,3 +30,34 @@ test("signature du début de fichier", () => {
   assert.equal(matchesSignature("App.dmg", pk), null);
   assert.equal(matchesSignature("x.apk", new Uint8Array([0x50])), false);
 });
+
+import { cleanDisplayName, downloadAllowed, refusedName, sampleAllowed } from "../src/lib/core/file-kinds.ts";
+
+test("noms refusés : scripts et faux documents", () => {
+  assert.ok(refusedName("photo.scr"));
+  assert.ok(refusedName("install.bat"));
+  assert.ok(refusedName("Facture.pdf.exe"));
+  assert.equal(refusedName("MonAppli.apk"), null);
+  assert.equal(refusedName("guide.pdf"), null);
+  assert.equal(refusedName("Version 2.1.exe"), null);
+});
+
+test("nom affiché sans caractères qui retournent le texte", () => {
+  assert.equal(cleanDisplayName("photo‮gpj.exe"), "photogpj.exe");
+});
+
+test("téléchargement autorisé selon l'analyse", () => {
+  assert.equal(downloadAllowed("app.apk", "ok"), true);
+  assert.equal(downloadAllowed("app.apk", "pending"), false);
+  assert.equal(downloadAllowed("app.apk", null), false);
+  assert.equal(downloadAllowed("pack.zip", "unchecked"), false);
+  assert.equal(downloadAllowed("guide.pdf", null), true);
+  assert.equal(downloadAllowed("guide.pdf", "blocked"), false);
+  assert.equal(downloadAllowed("guide.pdf", "pending"), false);
+});
+
+test("extraits gratuits : jamais de logiciel", () => {
+  assert.equal(sampleAllowed("chapitre1.pdf"), true);
+  assert.equal(sampleAllowed("demo.apk"), false);
+  assert.equal(sampleAllowed("pack.zip"), false);
+});

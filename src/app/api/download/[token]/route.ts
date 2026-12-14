@@ -4,6 +4,7 @@ import { readDownloadToken } from "@/lib/services/downloads.ts";
 import { downloadResponse, readStoredBytes, safeFileName } from "@/lib/storage.ts";
 import { isPdfName, watermarkLine, WATERMARK_MAX_BYTES } from "@/lib/core/watermark-text.ts";
 import { stampPdf } from "@/lib/services/watermark.ts";
+import { downloadAllowed } from "@/lib/core/file-kinds.ts";
 
 export async function GET(req: Request, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params;
@@ -14,6 +15,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
     id: string;
     storage_path: string;
     filename: string;
+    scan_status: string | null;
     grant_id: string;
     download_max: number;
     used: number;
@@ -23,7 +25,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
     reference: string;
     paid_at: string | Date | null;
   }>`
-    select f.id, f.storage_path, f.filename, g.id as grant_id, p.download_max, p.pdf_watermark,
+    select f.id, f.storage_path, f.filename, f.scan_status, g.id as grant_id, p.download_max, p.pdf_watermark,
            o.buyer_email, o.buyer_name, o.reference, o.paid_at,
            (select count(*)::int from download_events d where d.grant_id = g.id and d.file_id = f.id) as used
     from access_grants g
@@ -33,6 +35,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
     where g.id = ${claims.g} and f.id = ${claims.f} and not g.revoked and (not f.is_bump or g.includes_bump)
       and coalesce(f.scan_status, '') not in ('blocked', 'mismatch')`;
   if (!file) return new NextResponse("Fichier introuvable.", { status: 404 });
+  if (!downloadAllowed(file.filename, file.scan_status)) {
+    return new NextResponse("Ce fichier est en cours d'analyse par notre antivirus. Réessaie dans quelques minutes depuis ta page d'accès.", { status: 423 });
+  }
   if (file.used >= file.download_max) {
     return new NextResponse("Nombre maximum de téléchargements atteint pour ce fichier. Contacte le vendeur si tu as besoin d'aide.", { status: 429 });
   }
@@ -52,6 +57,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
             "Content-Disposition": `attachment; filename="${safeFileName(file.filename)}"; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "sandbox; default-src 'none'",
           },
         });
       }

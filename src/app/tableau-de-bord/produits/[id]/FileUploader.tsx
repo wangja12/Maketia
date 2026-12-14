@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { registerFile, setSample } from "../../actions.ts";
-import { contentTypeFor } from "@/lib/core/file-kinds.ts";
+import { contentTypeFor, fileKind, isApp, refusedName, sampleAllowed } from "@/lib/core/file-kinds.ts";
 
 /** Envoi direct sur le serveur (mode disque), avec la progression. */
 function putToDisk(productId: string, file: File, onProgress: (p: number) => void, folder = ""): Promise<string> {
@@ -31,6 +31,7 @@ const SAMPLE_MAX_BYTES = 50 * 1024 * 1024;
 export function FileUploader({ productId, userId, isBump = false, sample = false, driver = "blob" }: { productId: string; userId: string; isBump?: boolean; sample?: boolean; driver?: "blob" | "disk" }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [certified, setCertified] = useState(false);
 
   async function onChange(e: React.ChangeEvent<HTMLInputElement>) {
     const input = e.target;
@@ -41,6 +42,14 @@ export function FileUploader({ productId, userId, isBump = false, sample = false
       input.value = "";
       return;
     }
+    const stop = (msg: string) => {
+      setStatus(msg);
+      input.value = "";
+    };
+    const badName = refusedName(file.name);
+    if (badName) return stop(badName);
+    if (sample && !sampleAllowed(file.name)) return stop("L'extrait gratuit doit être un document, une image, un son ou une vidéo : jamais un logiciel ni une archive, car tout le monde peut le télécharger.");
+    if (!sample && isApp(fileKind(file.name)) && !certified) return stop("C'est un logiciel : coche d'abord la case ci-dessous, puis choisis à nouveau le fichier.");
     setBusy(true);
     setStatus(`Envoi de ${file.name}…`);
     const progress = (p: number) => setStatus(`Envoi de ${file.name}… ${Math.round(p)} %`);
@@ -60,13 +69,15 @@ export function FileUploader({ productId, userId, isBump = false, sample = false
         storagePath = blob.pathname;
       }
       if (sample) {
-        await setSample({ productId, storagePath, filename: file.name, size: file.size });
-        setStatus(`${file.name} est en ligne.`);
+        setStatus(`Analyse de ${file.name}…`);
+        const res = await setSample({ productId, storagePath, filename: file.name, size: file.size });
+        setStatus(res.error ?? `${file.name} est en ligne.`);
       } else {
         setStatus(`Vérification de ${file.name}…`);
-        const res = await registerFile({ productId, storagePath, filename: file.name, size: file.size, isBump });
+        const res = await registerFile({ productId, storagePath, filename: file.name, size: file.size, isBump, certified });
         if (res.error) setStatus(res.error);
-        else if (res.status === "ok") setStatus(`${file.name} est en ligne. Vérifié : aucun virus connu.`);
+        else if (res.status === "ok") setStatus(`${file.name} est en ligne. Analysé par l'antivirus : rien de suspect.`);
+        else if (res.status === "pending") setStatus(`${file.name} est envoyé. Analyse antivirus en cours : tes acheteurs pourront le télécharger dès qu'elle sera finie.`);
         else setStatus(`${file.name} est en ligne.`);
       }
       input.value = "";
@@ -82,8 +93,17 @@ export function FileUploader({ productId, userId, isBump = false, sample = false
       <input type="file" onChange={onChange} disabled={busy} />
       {!sample && (
         <p className="small muted" style={{ margin: "6px 0 0" }}>
-          PDF, ZIP, APK, EXE, MSI, DMG ou PKG, jusqu'à 2 Go. Envoie ton application telle quelle, sans la mettre dans un ZIP. Pour une archive, préfère le ZIP : il s'ouvre partout sans appli.
+          PDF, ZIP, APK, EXE, MSI, DMG ou PKG, jusqu'à 2 Go. Envoie ton application telle quelle, sans la mettre dans un ZIP. Pour une archive, préfère le ZIP, sans mot de passe. Chaque fichier passe à l'antivirus avant d'être vendu.
         </p>
+      )}
+      {!sample && (
+        <label className="small" style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 8 }}>
+          <input type="checkbox" checked={certified} onChange={(e) => setCertified(e.target.checked)} style={{ marginTop: 3 }} />
+          <span>
+            Pour un logiciel : je certifie qu'il est à moi ou que j'ai le droit de le vendre, et qu'il ne contient rien qui puisse nuire à l'appareil de l'acheteur.{" "}
+            <a href="/regles-logiciels" target="_blank" rel="noopener">Règles des logiciels</a>
+          </span>
+        </label>
       )}
       {status && <p className="small muted">{status}</p>}
     </div>
