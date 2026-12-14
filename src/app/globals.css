@@ -487,7 +487,7 @@ button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decora
 }
 
 /* ---------- Accueil : promesse claire, preuve par l'exemple ---------- */
-.header-wrap { position: sticky; top: 0; z-index: 40; background: rgba(246, 245, 247, .94); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; }
+.header-wrap { position: sticky; top: 0; z-index: 40; background: #fff; border-bottom: 1px solid transparent; }
 .hero { padding: 40px 24px 48px; }
 .hero .kicker-line { margin: 0 0 12px; color: var(--violet); font-weight: 600; font-size: 16px; letter-spacing: .2px; }
 .hero h1 { font-size: 64px; line-height: 72px; max-width: 980px; }
@@ -580,7 +580,7 @@ section[id], [id="questions"] { scroll-margin-top: 84px; }
   --notice-border: #ecd3e6;
 }
 /* 14/12 au soir : fonds simples, sans dégradé, comme systeme.io. */
-.header-wrap { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.header-wrap { background: #fff; }
 /* Le flou de fond faisait du haut de page le cadre du menu du téléphone : le panneau restait coincé dans la barre.
    Sans flou, le menu s'ouvre sur toute la hauteur de l'écran. */
 .hero { background: #fff; }
