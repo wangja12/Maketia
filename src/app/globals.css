@@ -508,8 +508,9 @@ button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decora
 .demo-head .sub { color: var(--muted); font-size: 18px; margin: 0; }
 .why { padding: 80px 24px 60px; text-align: center; }
 .why .card2 { text-align: left; }
-.why .card2 h3 { margin: 18px 0 8px; font-size: 20px; }
-.why .card2 p { margin: 0; color: var(--muted); }
+.why.edge .card2 h3 { margin: 18px 0 8px; font-size: 20px; }
+.why.edge .card2 p { margin: 0; color: var(--muted); }
+.why.types { padding-top: 0; }
 .trust { max-width: 760px; margin: 0 auto 70px; padding: 40px 28px; text-align: center; border: 1px solid var(--border); border-radius: 16px; }
 .trust .avatar-icon { margin: 0 auto 16px; }
 .trust h2 { font-size: 30px; line-height: 38px; }

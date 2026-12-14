@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { FaCheck, FaEarthAfrica, FaMobileScreen, FaShieldHalved, FaWandMagicSparkles } from "react-icons/fa6";
+import { FaCheck, FaEarthAfrica, FaMobileScreen, FaWandMagicSparkles } from "react-icons/fa6";
+import { Icon } from "@/components/landing/Art.tsx";
 import { SiteFooter } from "@/components/SiteFooter.tsx";
 import { SiteHeader } from "@/components/landing/SiteHeader.tsx";
 import { Showcase } from "@/components/landing/Showcase.tsx";
@@ -32,6 +33,31 @@ const EDGE = [
     icon: <FaEarthAfrica />,
     title: "Pensé pour l'Afrique",
     text: "Prix en FCFA, pages légères pour les connexions lentes, tout se gère depuis ton téléphone. Fait pour les créateurs d'ici, pas adapté après coup.",
+  },
+];
+
+// Ce que Maketia fait pour chaque type de produit (bloc d'origine, remis à sa place).
+const WHY = [
+  {
+    icon: "book",
+    who: "E-books et guides",
+    role: "PDF, modèles, fichiers ZIP",
+    title: "Ton fichier livré à chaque vente",
+    text: "Dépose ton fichier une fois. À chaque paiement confirmé, ton client reçoit son lien de téléchargement par e-mail, sans que tu aies à répondre à un seul message.",
+  },
+  {
+    icon: "play",
+    who: "Formations vidéo",
+    role: "Modules, leçons, suivi",
+    title: "Ton espace membre prêt en une soirée",
+    text: "Range tes vidéos en modules. Tes élèves suivent leur progression sur téléphone, et leur adresse s'affiche sur la vidéo pour décourager le partage.",
+  },
+  {
+    icon: "layers",
+    who: "Pages de vente",
+    role: "Jusqu'à 6 versions par produit",
+    title: "Plusieurs versions de ta page, la meilleure gagne",
+    text: "Maketia écrit ta page sous plusieurs angles : le problème, le résultat, la démonstration. Tes visiteurs sont répartis entre les versions, et tu vois laquelle vend le plus.",
   },
 ];
 
@@ -79,7 +105,7 @@ export default function Home() {
       </section>
       <Showcase />
 
-      <section className="why" id="pourquoi">
+      <section className="why edge" id="pourquoi">
         <h2>Ce qui change avec Maketia</h2>
         <div className="cards">
           {EDGE.map((w) => (
@@ -92,11 +118,20 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="trust">
-        <span className="avatar-icon" aria-hidden="true"><FaShieldHalved /></span>
-        <h2>Maketia démarre, et on te le dit franchement</h2>
-        <p>Tu ne verras ici ni chiffres gonflés ni avis inventés. Même règle sur ta page : l'IA ne peut pas inventer de témoignages ni de résultats, et les avis affichés viennent uniquement de personnes qui ont payé.</p>
-        <p className="muted">Rejoins les premiers créateurs et dis-nous ce qu'il te manque.</p>
+      <section className="why types">
+        <div className="cards">
+          {WHY.map((w) => (
+            <article key={w.who} className="card2">
+              <div className="who">
+                <span className="avatar-icon"><Icon name={w.icon} size={26} /></span>
+                <div><b>{w.who}</b><span>{w.role}</span></div>
+              </div>
+              <div className="dots" aria-hidden="true"><i /><i /><i /></div>
+              <h3>{w.title}</h3>
+              <p>{w.text}</p>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="cta-box">
