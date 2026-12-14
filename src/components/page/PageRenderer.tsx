@@ -722,7 +722,7 @@ function renderStyled(s: SectionSpec, x: Ctx, tint: boolean): ReactNode | undefi
           <div className="pg-letter">
             <h2 className="pg-letter-h">Le prix</h2>
             <p>
-              {offerItems(x).join(". ")}. Le tout pour <b className="pg-letter-price">{price}</b>.
+              {offerItems(x).map((t) => t.replace(/[.\s]+$/, "")).join(". ")}. Le tout pour <b className="pg-letter-price">{price}</b>.
             </p>
             <div className="pg-letter-buy"><BuyBlock x={x} /></div>
           </div>
@@ -734,7 +734,7 @@ function renderStyled(s: SectionSpec, x: Ctx, tint: boolean): ReactNode | undefi
           <div className="pg-letter">
             {c.faq.map((f, i) => (
               <div key={i} className="pg-ps">
-                <p className="pg-ps-q"><span className="pg-ps-tag">{"P." + "P.".repeat(i) + "S."}</span> <T path={`faq.${i}.q`} value={f.q} /></p>
+                <p className="pg-ps-q">{i === 0 && <><span className="pg-ps-tag">P.S.</span> </>}<T path={`faq.${i}.q`} value={f.q} /></p>
                 <T as="p" path={`faq.${i}.a`} value={f.a} />
               </div>
             ))}

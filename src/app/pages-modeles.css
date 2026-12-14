@@ -431,7 +431,8 @@
 .pg-st-lettre .pg-btn { border-radius: 4px; box-shadow: none; font-family: var(--font-main), system-ui, sans-serif; }
 .pg-st-lettre .pg-letter-sec { padding: 8px 20px; }
 .pg-st-lettre .pg-letter-top { padding-top: 48px; }
-.pg-st-lettre .pg-letter-sec.pg-faq { padding-bottom: 64px; }
+.pg-st-lettre .pg-letter-sec.pg-faq { padding-top: 32px; padding-bottom: 64px; }
+.pg-letter .pg-img { justify-items: start; }
 .pg-letter { max-width: 620px; margin: 0 auto; }
 .pg-letter p { margin: 0 0 18px; }
 .pg-letter-kicker { font-family: var(--font-main), system-ui, sans-serif; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pg-ink); }
@@ -520,10 +521,11 @@
 .pg-program-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 25%, color-mix(in srgb, var(--pg-accent) 85%, #000) 100%); }
 .pg-program-noimg { min-height: 260px; }
 .pg-program-noimg::after { display: none; }
-.pg-program-title { position: relative; z-index: 1; width: 100%; padding: 32px 20px; }
+.pg-program-title { position: relative; z-index: 1; width: 100%; padding: 32px 20px; max-width: 1040px; }
 .pg-program-title .pg-over, .pg-program-title .pg-h1 { color: #ffffff; }
 .pg-program-title .pg-h1 { font-size: clamp(2rem, 7cqi, 3.6rem); max-width: 16em; }
-.pg-program-info { padding-top: 32px; }
+.pg-hero.pg-program { padding: 0; }
+.pg-program-info { padding-top: 32px; padding-bottom: 40px; }
 .pg-facts { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; border: 1px solid var(--pg-border); }
 .pg-facts > div { padding: 14px 16px; border-bottom: 1px solid var(--pg-border); }
 .pg-facts > div:last-child { border-bottom: 0; }
@@ -541,7 +543,7 @@
 
 @container (min-width: 760px) {
   .pg-st-editorial .pg-ed-hero .pg-ed-col { max-width: 860px; }
-  .pg-rules { grid-template-columns: 1fr 1fr; column-gap: 48px; max-width: none; }
+  .pg-rules { grid-template-columns: 1fr 1fr; column-gap: 48px; }
   .pg-st-lettre .pg-letter-top { padding-top: 80px; }
   .pg-st-bento .pg-sec { padding-top: 40px; padding-bottom: 40px; }
   .pg-bento { grid-template-columns: 1fr 1fr 1.2fr; grid-template-areas: "t t i" "p c i"; }
@@ -553,7 +555,7 @@
   .pg-bento-offer { grid-template-columns: 1fr 1fr; }
   .pg-cinema { min-height: 780px; padding: 160px 40px 96px; }
   .pg-program-banner { min-height: 480px; }
-  .pg-program-title { padding: 48px 40px; }
+  .pg-program-title { padding: 48px 40px; max-width: 1080px; }
   .pg-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pg-facts > div { border-bottom: 0; border-right: 1px solid var(--pg-border); }
   .pg-facts > div:last-child { border-right: 0; }
