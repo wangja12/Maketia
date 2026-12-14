@@ -37,18 +37,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0073ba",
+  themeColor: "#f6f5f7",
 };
-
-// Aperçu des palettes : ?palette=prune|encre|indigo (gardée pendant la visite), ?palette=bleu pour revenir. À retirer une fois la palette choisie.
-const PALETTE_SCRIPT = `try{var q=new URLSearchParams(location.search).get("palette"),k="mk-palette",ok=/^(prune|encre|indigo)$/;if(q){if(ok.test(q))sessionStorage.setItem(k,q);else sessionStorage.removeItem(k)}var p=sessionStorage.getItem(k);if(p&&ok.test(p))document.documentElement.setAttribute("data-palette",p)}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" suppressHydrationWarning className={`${outfit.variable} ${serif.variable} ${impact.variable} ${reading.variable} ${mono.variable}`}>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: PALETTE_SCRIPT }} />
-      </head>
+    <html lang="fr" className={`${outfit.variable} ${serif.variable} ${impact.variable} ${reading.variable} ${mono.variable}`}>
       <body>
         {children}
         <AdPixels ids={platformAdIds()} />

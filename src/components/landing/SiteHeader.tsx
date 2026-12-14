@@ -19,7 +19,6 @@ export function SiteHeader() {
       <div className="right">
         <Link className="login" href="/connexion">Connexion</Link>
         <Link className="button cta" href="/inscription">Commencer</Link>
-        <span className="lang-sm" aria-label="Langue : français">Fr</span>
         <MobileMenu links={LINKS} />
       </div>
     </header>

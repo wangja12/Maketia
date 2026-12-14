@@ -1,18 +1,18 @@
-/* Maketia : apparence calquée sur la mise en page de systeme.io (police Outfit, bleu vif, coins de 6 px). */
+/* Maketia : mise en page à la manière de systeme.io (police Outfit, coins de 6 px).
+   Palette « Encre » : boutons couleur encre, violet du logo en petites touches. Contrastes vérifiés (AA). */
 :root {
   --bg: #ffffff;
-  --soft: #f4f5f7;
+  --soft: #f6f5f7;
   --surface: #ffffff;
-  --text: #181c39;
-  --muted: #5f6377;
-  --border: #e3e4e8;
-  --field: #d7d8da;
-  /* Bleu foncé pour les boutons et les liens (contraste 4,6 à 5 sur blanc), bleu vif pour les décors. */
-  --accent: #0073ba;
-  --accent-dark: #005f99;
-  --accent-bright: #00a0ff;
-  /* Violet du logo : troisième couleur, en touches (soulignés, puces, détails), jamais pour les boutons ni les grands fonds. */
-  --violet: #720b64;
+  --text: #1d1430;
+  --muted: #615b6e;
+  --border: #e9e7ec;
+  --field: #d9d6de;
+  /* Encre pour les boutons (17:1 sur blanc), violet du logo pour les liens et les détails. */
+  --accent: #1d1430;
+  --accent-dark: #3a2d52;
+  --accent-bright: #730c66;
+  --violet: #730c66;
   --violet-bright: #b8219f;
   --violet-soft: #f8ecf6;
   --ok: #12a150;
@@ -20,34 +20,13 @@
   --danger: #d92d20;
   --star: #f2542d;
   --radius: 12px;
-  /* Couleurs dérivées, reprises par chaque palette */
-  --link: var(--accent);
-  --ring: rgba(0, 115, 186, 0.2);
-  --art: #00a0ff;
-  --art-soft: #7cc8ff;
-  --art-tint: #e5f5ff;
-  --notice-bg: #e8f6ff;
-  --notice-border: #bfe6ff;
-}
-/* Palettes à comparer sur l'aperçu (?palette=prune, encre ou indigo). Celle qu'on garde deviendra la palette par défaut. */
-[data-palette="prune"] {
-  --accent: #730c66; --accent-dark: #5a0950; --accent-bright: #b8219f;
-  --text: #1d1430; --muted: #615b6e; --soft: #f6f4f7; --border: #ebe6ee; --field: #dcd6e0;
-  --violet: #730c66; --violet-bright: #b8219f; --violet-soft: #f8ecf6;
-  --ring: rgba(115, 12, 102, 0.22); --art: #b8219f; --art-soft: #e3a6d8; --art-tint: #f8ecf6;
-  --notice-bg: #f8ecf6; --notice-border: #ecc9e5;
-}
-[data-palette="encre"] {
-  --accent: #1d1430; --accent-dark: #3a2d52; --accent-bright: #730c66; --link: #730c66;
-  --text: #1d1430; --muted: #615b6e; --soft: #f6f5f7; --border: #e9e7ec; --field: #d9d6de;
-  --ring: rgba(115, 12, 102, 0.25); --art: #730c66; --art-soft: #c99cc2; --art-tint: #f8ecf6;
-  --notice-bg: #f8ecf6; --notice-border: #ecc9e5;
-}
-[data-palette="indigo"] {
-  --accent: #3b2c9c; --accent-dark: #2e2280; --accent-bright: #6d5ce8;
-  --text: #1b1838; --muted: #5f5d77; --soft: #f5f5f9; --border: #e7e6ef; --field: #d8d6e4;
-  --ring: rgba(59, 44, 156, 0.22); --art: #6d5ce8; --art-soft: #b8aff5; --art-tint: #efedfd;
-  --notice-bg: #efedfd; --notice-border: #d3cdf8;
+  --link: #730c66;
+  --ring: rgba(115, 12, 102, 0.25);
+  --art: #730c66;
+  --art-soft: #c99cc2;
+  --art-tint: #f8ecf6;
+  --notice-bg: #f8ecf6;
+  --notice-border: #ecc9e5;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -158,7 +137,7 @@ nav.top .brand { font-weight: 700; }
 .why .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 400px)); justify-content: center; gap: 20px; }
 .why .card2 { border: 1px solid var(--border); border-radius: 16px; padding: 40px; background: #fff; }
 .why .who { display: flex; align-items: center; gap: 43px; margin-bottom: 22px; }
-.why .avatar-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #e8f6ff; color: var(--accent); flex: none; }
+.why .avatar-icon, .trust .avatar-icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--violet-soft); color: var(--violet); flex: none; font-size: 22px; }
 .why .who b { display: block; font-size: 18px; font-weight: 600; }
 .why .who span { color: var(--muted); font-size: 16px; }
 .why .dots { display: flex; gap: 6px; margin-bottom: 14px; }
@@ -473,7 +452,6 @@ button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decora
 .art [fill="#e5f5ff"] { fill: var(--art-tint); }
 
 /* ---------- Téléphone, à la manière de systeme.io ---------- */
-.lang-sm { display: none; font-weight: 600; font-size: 18px; color: var(--text); }
 .auth-card .switch { margin: 24px 0 0; color: var(--muted); font-size: 16px; }
 .auth-card .switch a { font-weight: 500; }
 .auth-card .foot { margin-top: 14px; font-size: 14px; }
@@ -496,9 +474,8 @@ button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decora
   .nav-mobile nav a.button:hover { background: var(--accent-dark); color: #fff; }
 }
 @media (max-width: 640px) {
-  .site-header .cta { display: none; }
-  .lang-sm { display: inline; }
-  .site-header .right { gap: 12px; }
+  .site-header .right { gap: 8px; }
+  .site-header .cta { padding: 9px 14px; font-size: 15px; }
   .capture { gap: 8px; }
   .capture input { height: 52px; font-size: 16px; padding: 12px; }
   .capture button { height: 52px; font-size: 16px; padding: 0 16px; }
@@ -507,4 +484,53 @@ button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decora
 }
 @media (prefers-reduced-motion: reduce) {
   .nav-mobile nav { animation: none; }
+}
+
+/* ---------- Accueil : promesse claire, preuve par l'exemple ---------- */
+.header-wrap { position: sticky; top: 0; z-index: 40; background: rgba(246, 245, 247, .94); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; }
+.hero { padding: 40px 24px 48px; }
+.hero .kicker-line { margin: 0 0 12px; color: var(--violet); font-weight: 600; font-size: 16px; letter-spacing: .2px; }
+.hero h1 { font-size: 64px; line-height: 72px; max-width: 980px; }
+.hero h1 .mark { background: linear-gradient(transparent 72%, rgba(184, 33, 159, .28) 72%); }
+.hero .sub { max-width: 640px; margin: 20px auto 26px; }
+.nocard { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+.nocard svg { color: var(--violet); font-size: 13px; }
+.points { list-style: none; padding: 0; margin: 26px auto 22px; max-width: 470px; text-align: left; display: grid; gap: 10px; }
+.points li { display: flex; align-items: flex-start; gap: 12px; font-size: 17px; line-height: 1.45; }
+.points svg { flex: none; margin-top: 4px; width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--violet-soft); color: var(--violet); box-sizing: content-box; }
+.example { max-width: 1080px; margin: 0 auto; padding: 80px 24px 40px; display: grid; grid-template-columns: 1fr 360px; gap: 56px; align-items: center; }
+.example h2, .demo-head h2, .why h2, .trust h2 { font-size: 40px; line-height: 48px; letter-spacing: -1px; margin: 0 0 14px; }
+.example p { font-size: 18px; line-height: 1.6; color: var(--muted); margin: 0 0 24px; }
+.example .phone { margin: 0; text-align: center; }
+.example .phone img { display: block; width: 100%; height: auto; border-radius: 28px; border: 8px solid var(--text); box-shadow: 0 30px 60px -30px rgba(29, 20, 48, .45); }
+.example figcaption { margin-top: 10px; color: var(--muted); font-size: 14px; }
+.demo-head { text-align: center; padding: 56px 24px 24px; background: var(--soft); }
+.demo-head .sub { color: var(--muted); font-size: 18px; margin: 0; }
+.why { padding: 80px 24px 60px; text-align: center; }
+.why .card2 { text-align: left; }
+.why .card2 h3 { margin: 18px 0 8px; font-size: 20px; }
+.why .card2 p { margin: 0; color: var(--muted); }
+.trust { max-width: 760px; margin: 0 auto 70px; padding: 40px 28px; text-align: center; border: 1px solid var(--border); border-radius: 16px; }
+.trust .avatar-icon { margin: 0 auto 16px; }
+.trust h2 { font-size: 30px; line-height: 38px; }
+.trust p { font-size: 17px; line-height: 1.6; margin: 0 0 10px; }
+.cta-box .nocard { margin-top: 16px; }
+@media (max-width: 1000px) {
+  .hero h1 { font-size: 46px; line-height: 54px; }
+  .example { grid-template-columns: 1fr; text-align: center; gap: 28px; padding-top: 56px; }
+  .example .phone { max-width: 300px; margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  .hero { padding: 24px 18px 32px; }
+  .hero .kicker-line { font-size: 14px; margin-bottom: 8px; }
+  .hero h1 { font-size: 34px; line-height: 41px; letter-spacing: -0.8px; }
+  .hero .sub { font-size: 17px; line-height: 25px; margin: 14px auto 18px; }
+  .points { margin: 20px auto 18px; gap: 8px; }
+  .points li { font-size: 16px; }
+  .example h2, .demo-head h2, .why h2 { font-size: 28px; line-height: 35px; letter-spacing: -0.5px; }
+  .trust { margin: 0 16px 48px; padding: 28px 18px; }
+  .trust h2 { font-size: 24px; line-height: 31px; }
+  .why { padding: 56px 16px 40px; }
+  .demo-head { padding: 40px 18px 18px; }
+  .example { padding: 44px 18px 24px; }
 }
