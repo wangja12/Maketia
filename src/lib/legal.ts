@@ -6,7 +6,7 @@
 
 export const EDITEUR = {
   // ── À remplir avant l'ouverture publique ──
-  nom: null as string | null, // Nom et prénoms de l'éditeur, aussi directeur de la publication
+  nom: "GUELI Wang-Ja" as string | null, // Nom et prénoms de l'éditeur, aussi directeur de la publication (donné le 14 déc. 2026)
   email: "maketia.africa@gmail.com" as string | null, // Adresse e-mail de contact publique (donnée par Wang-Ja le 14 déc. 2026)
   ville: "Abidjan" as string | null, // Ville de résidence
 
