@@ -660,3 +660,10 @@
   .pg-reviews-grid .pg-review-list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1000px; }
   .pg-st-programme .pg-fit-grid, .pg-st-programme .pg-review-list { margin: 0; }
 }
+
+/* Code promo au paiement (14 déc. 2026) */
+.pg-promo-open { display: inline-block; margin: 10px 0 4px; text-decoration: underline; font-size: 15px; min-height: 44px; }
+.pg-promo { margin: 10px 0 6px; }
+.pg-promo-row { display: flex; gap: 8px; }
+.pg-promo-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 0.04em; }
+.pg-promo .pg-promo-btn { flex: none; padding: 0 16px; min-height: 44px; border-radius: 6px; }

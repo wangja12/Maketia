@@ -483,3 +483,23 @@ alter table orders add column if not exists ad_context jsonb
 ;
 alter table orders add column if not exists ads_sent_at timestamptz
 ;
+-- Codes promo du créateur (plusieurs utilisations), à côté des codes de relance (une seule personne, une fois). -----
+alter table discounts add column if not exists kind text not null default 'recovery'
+;
+alter table discounts drop constraint if exists discounts_kind_check
+;
+alter table discounts add constraint discounts_kind_check check (kind in ('recovery','promo'))
+;
+alter table discounts add column if not exists max_uses integer check (max_uses is null or max_uses > 0)
+;
+alter table discounts add column if not exists uses integer not null default 0
+;
+alter table discounts alter column expires_at drop not null
+;
+-- Page boutique du créateur : /boutique/<adresse>
+alter table profiles add column if not exists shop_slug text
+;
+create unique index if not exists profiles_shop_slug_idx on profiles (shop_slug) where shop_slug is not null
+;
+alter table profiles add column if not exists shop_intro text
+;

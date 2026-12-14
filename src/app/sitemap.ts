@@ -22,5 +22,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (e) {
     console.error("[sitemap]", e);
   }
+  try {
+    const shops = await q<{ shop_slug: string }>`
+      select distinct c.shop_slug from profiles c join products p on p.creator_id = c.id
+      where c.shop_slug is not null and p.status = 'published' limit 5000`;
+    for (const s of shops) pages.push({ url: `${base}/boutique/${s.shop_slug}`, changeFrequency: "weekly", priority: 0.5 });
+  } catch (e) {
+    console.error("[sitemap] boutiques", e);
+  }
   return pages;
 }

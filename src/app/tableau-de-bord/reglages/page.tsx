@@ -33,11 +33,13 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     has_tiktok_token: boolean;
     google_tag_id: string | null;
     google_ads_conversion: string | null;
+    shop_slug: string | null;
+    shop_intro: string | null;
   }>`
     select display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error,
            telegram_chat_id, telegram_link_code, payment_mode, commission_bps,
            meta_pixel_id, meta_capi_token_enc is not null as has_meta_token, tiktok_pixel_id, tiktok_token_enc is not null as has_tiktok_token,
-           google_tag_id, google_ads_conversion
+           google_tag_id, google_ads_conversion, shop_slug, shop_intro
     from profiles where id = ${user.id}`;
   const keys = await q<{ id: string; name: string; hint: string; created_at: unknown; last_used_at: unknown }>`
     select id, name, hint, created_at, last_used_at from api_tokens
@@ -80,6 +82,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <input name="display_name" defaultValue={p?.display_name ?? ""} />
         <label>WhatsApp</label>
         <input name="whatsapp" defaultValue={p?.whatsapp ?? ""} />
+        <label htmlFor="shop_slug">Adresse de ta boutique</label>
+        <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+          <span className="small muted">{siteUrl().replace(/^https?:\/\//, "")}/boutique/</span>
+          <input id="shop_slug" name="shop_slug" defaultValue={p?.shop_slug ?? ""} placeholder="ton-nom" style={{ flex: 1 }} />
+        </div>
+        {p?.shop_slug && <p className="small"><a href={`/boutique/${p.shop_slug}`} target="_blank" rel="noreferrer">Voir ma boutique</a></p>}
+        <label htmlFor="shop_intro">Présentation de ta boutique (facultatif, écrite par toi)</label>
+        <textarea id="shop_intro" name="shop_intro" rows={3} maxLength={600} defaultValue={p?.shop_intro ?? ""} />
         <button type="submit" style={{ marginTop: 12 }}>Enregistrer</button>
       </form>
 

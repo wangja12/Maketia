@@ -5,7 +5,7 @@ import { removeStored } from "@/lib/storage.ts";
 import { currentUser } from "@/lib/auth/index.ts";
 import { one, q } from "@/lib/db/index.ts";
 import { parsePriceXof, requireText, normalizePhone } from "@/lib/core/validation.ts";
-import { uniqueSlug } from "@/lib/core/slug.ts";
+import { slugify, uniqueSlug } from "@/lib/core/slug.ts";
 import { ANGLE_LIST, auditContent, type SalesPageContent } from "@/lib/core/salespage.ts";
 import { encryptSecret } from "@/lib/core/cryptobox.ts";
 import { GenerationError } from "@/lib/services/ai.ts";
@@ -249,8 +249,21 @@ export async function answerProposal(fd: FormData) {
 
 export async function saveSettings(fd: FormData) {
   const user = await requireUser();
-  await q`update profiles set display_name = ${str(fd, "display_name") || null}, whatsapp = ${str(fd, "whatsapp") || null} where id = ${user.id}`;
+  const rawSlug = str(fd, "shop_slug");
+  const shopSlug = rawSlug ? slugify(rawSlug).slice(0, 40) : null;
+  if (rawSlug && (!shopSlug || shopSlug.length < 3)) throw new Error("L'adresse de ta boutique fait au moins 3 lettres ou chiffres.");
+  const reserved = ["admin", "maketia", "aide", "support", "boutique", "api", "connexion"];
+  if (shopSlug && reserved.includes(shopSlug)) throw new Error("Cette adresse est réservée, choisis-en une autre.");
+  if (shopSlug) {
+    const taken = await one<{ id: string }>`select id from profiles where shop_slug = ${shopSlug} and id <> ${user.id}`;
+    if (taken) throw new Error("Cette adresse de boutique est déjà prise.");
+  }
+  await q`
+    update profiles set display_name = ${str(fd, "display_name") || null}, whatsapp = ${str(fd, "whatsapp") || null},
+      shop_slug = ${shopSlug}, shop_intro = ${str(fd, "shop_intro").slice(0, 600) || null}
+    where id = ${user.id}`;
   revalidatePath("/tableau-de-bord/reglages");
+  if (shopSlug) revalidatePath(`/boutique/${shopSlug}`);
 }
 
 /** Le créateur donne son nom, son opérateur et son numéro : Maketia s'occupe du reste. */

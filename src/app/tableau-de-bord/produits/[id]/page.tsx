@@ -33,6 +33,8 @@ import { AffiliationPanel, OfferSettingsPanel } from "./AffiliationPanel.tsx";
 import { effectiveAffiliateBps } from "@/lib/core/affiliation.ts";
 import { maketiaReferralBps } from "@/lib/services/affiliation.ts";
 import { markCommissionPaid, setAffiliateBlocked, setMaketiaOffer, setPartnerRate } from "../../affiliation-actions.ts";
+import { endPromo } from "../../promo-actions.ts";
+import { PromoForm } from "./PromoForm.tsx";
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pages?: string }> }) {
   const sp = await searchParams;
@@ -80,6 +82,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const otherProducts = await q<{ id: string; title: string; price_xof: number; status: string }>`
     select id, title, price_xof, status from products where creator_id = ${user.id} and id <> ${id} order by created_at desc limit 50`;
   const me = await one<{ commission_bps: number; is_platform_owner: boolean }>`select commission_bps, is_platform_owner from profiles where id = ${user.id}`;
+  const promos = await q<{ id: string; code: string; percent: number; uses: number; max_uses: number | null; expires_at: string | Date | null }>`
+    select id, code, percent, uses, max_uses, expires_at from discounts where product_id = ${id} and kind = 'promo' order by created_at desc limit 50`;
   const [affiliates, owed] = await Promise.all([
     q<{ id: string; code: string; clicks: number; blocked: boolean; bps_override: number | null; name: string | null; email: string; sales: number; earned: number }>`
       select l.id, l.code, l.clicks, l.blocked, l.bps_override, a.display_name as name, a.email,
@@ -250,6 +254,44 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           }}
           otherProducts={otherProducts}
         />
+      </section>
+
+      <section className="card" id="codes-promo">
+        <h2>Codes promo</h2>
+        <p className="small muted">
+          L'acheteur saisit le code au paiement, ou ouvre ta page avec <code>?code=TONCODE</code> à la fin du lien : la réduction s'affiche avant de payer.
+        </p>
+        {promos.length > 0 && (
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Code</th><th>Réduction</th><th>Utilisé</th><th>Fin</th><th></th></tr></thead>
+              <tbody>
+                {promos.map((c) => {
+                  const ended = !!c.expires_at && new Date(c.expires_at) <= new Date();
+                  const full = c.max_uses != null && c.uses >= c.max_uses;
+                  return (
+                    <tr key={c.id}>
+                      <td><b>{c.code}</b></td>
+                      <td>−{c.percent} %</td>
+                      <td>{c.uses}{c.max_uses != null ? ` / ${c.max_uses}` : ""}</td>
+                      <td>{ended ? <span className="badge">terminé</span> : full ? <span className="badge">épuisé</span> : c.expires_at ? new Date(c.expires_at).toLocaleDateString("fr-FR") : "aucune"}</td>
+                      <td>
+                        {!ended && (
+                          <form action={endPromo}>
+                            <input type="hidden" name="product_id" value={id} />
+                            <input type="hidden" name="id" value={c.id} />
+                            <button type="submit" className="link small">Arrêter</button>
+                          </form>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <PromoForm productId={id} />
       </section>
 
       <section className="card" id="affiliation">

@@ -140,7 +140,10 @@ function Checkout(props: {
     shownAt.current = Date.now();
   }, []);
   const [error, setError] = useState("");
-  const total = product.priceXof + (bump && product.bump ? product.bump.priceXof : 0);
+  const [code, setCode] = useState(props.initialCode.toUpperCase());
+  const [applied, setApplied] = useState<{ code: string; percent: number; personal: boolean } | null>(null);
+  const sub = product.priceXof + (bump && product.bump ? product.bump.priceXof : 0);
+  const total = sub - Math.round((sub * (applied?.percent ?? 0)) / 100);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -160,7 +163,7 @@ function Checkout(props: {
         name,
         phone,
         bump,
-        code: props.initialCode,
+        code: applied?.code ?? code.trim(),
         site_web: hp,
         elapsedMs: Date.now() - shownAt.current,
         ads: adContextForCheckout(),
@@ -177,7 +180,6 @@ function Checkout(props: {
 
   return (
     <form onSubmit={submit}>
-      {props.initialCode && <p className="small">Code {props.initialCode} : la réduction sera appliquée s'il est encore valable.</p>}
       <label htmlFor="name">Ton nom</label>
       <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
       <label htmlFor="email">Ton e-mail (ton accès y sera envoyé)</label>
@@ -192,7 +194,8 @@ function Checkout(props: {
           {product.bump.description && <span className="small muted"> {product.bump.description}</span>}
         </label>
       )}
-      {product.bump && <OrderRecap price={product.priceXof} bump={bump ? product.bump : null} />}
+      <PromoField productId={product.id} code={code} setCode={setCode} applied={applied} setApplied={setApplied} />
+      {(product.bump || applied) && <OrderRecap price={product.priceXof} bump={bump && product.bump ? product.bump : null} percent={applied?.percent ?? 0} />}
       <button className="pg-btn pg-btn-lg" type="submit" disabled={busy || props.disabled}>{busy ? "Redirection vers le paiement…" : props.cta}</button>
       <PaymentLogos />
       {error && <p className="error" role="alert">{error}</p>}
@@ -201,12 +204,59 @@ function Checkout(props: {
 }
 
 /** Récapitulatif du panier, mis à jour quand l'acheteur coche l'ajout. */
-export function OrderRecap({ price, bump }: { price: number; bump: { title: string; priceXof: number } | null }) {
+export function OrderRecap({ price, bump, percent = 0 }: { price: number; bump: { title: string; priceXof: number } | null; percent?: number }) {
+  const sub = price + (bump ? bump.priceXof : 0);
+  const off = Math.round((sub * percent) / 100);
   return (
     <dl className="pg-recap" aria-live="polite">
       <div><dt>Produit</dt><dd>{formatXof(price)}</dd></div>
       {bump && <div><dt>{bump.title}</dt><dd>+ {formatXof(bump.priceXof)}</dd></div>}
-      <div className="pg-recap-total"><dt>Total</dt><dd>{formatXof(price + (bump ? bump.priceXof : 0))}</dd></div>
+      {off > 0 && <div><dt>Code promo ({percent} %)</dt><dd>− {formatXof(off)}</dd></div>}
+      <div className="pg-recap-total"><dt>Total</dt><dd>{formatXof(sub - off)}</dd></div>
     </dl>
+  );
+}
+
+/** Champ « code promo » : vérifie le code pour afficher le nouveau prix ; le serveur le revérifie au paiement. */
+function PromoField({ productId, code, setCode, applied, setApplied }: {
+  productId: string;
+  code: string;
+  setCode: (v: string) => void;
+  applied: { code: string; percent: number; personal: boolean } | null;
+  setApplied: (v: { code: string; percent: number; personal: boolean } | null) => void;
+}) {
+  const [open, setOpen] = useState(!!code);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  async function check(value = code) {
+    if (!value.trim()) return;
+    setBusy(true);
+    setMsg("");
+    const res = await fetch("/api/checkout/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId, code: value }) });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; percent?: number; code?: string; personal?: boolean; error?: string };
+    setBusy(false);
+    if (data.ok && data.percent && data.code) setApplied({ code: data.code, percent: data.percent, personal: !!data.personal });
+    else {
+      setApplied(null);
+      setMsg(data.error ?? "Ce code n'est pas valable.");
+    }
+  }
+  useEffect(() => {
+    if (code) void check(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!open) {
+    return <button type="button" className="link-plain pg-promo-open" onClick={() => setOpen(true)}>J'ai un code promo</button>;
+  }
+  return (
+    <div className="pg-promo">
+      <label htmlFor="promo">Code promo</label>
+      <div className="pg-promo-row">
+        <input id="promo" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setApplied(null); setMsg(""); }} autoComplete="off" maxLength={20} />
+        <button type="button" className="pg-promo-btn" onClick={() => check()} disabled={busy || !code.trim()}>{busy ? "…" : "Appliquer"}</button>
+      </div>
+      {applied && <p className="small" role="status">−{applied.percent} % appliqués{applied.personal ? " (valable avec l'adresse e-mail qui a reçu le code)" : ""}.</p>}
+      {msg && <p className="small error" role="alert">{msg}</p>}
+    </div>
   );
 }

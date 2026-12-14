@@ -7,6 +7,7 @@ import { spamReason } from "@/lib/core/antispam.ts";
 import { clientIp, overLimit } from "@/lib/services/ratelimit.ts";
 import { attributionFor } from "@/lib/services/affiliation.ts";
 import { parseAdContext } from "@/lib/core/adtracking.ts";
+import { discountValid, type DiscountRow } from "@/lib/core/promo.ts";
 
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
@@ -34,10 +35,9 @@ export async function POST(req: Request) {
   let discountId: string | null = null;
   const code = String(body.code ?? "").trim().toUpperCase();
   if (code) {
-    const d = await one<{ id: string; percent: number; buyer_email: string | null; expires_at: string | Date; used_at: string | Date | null }>`
-      select id, percent, buyer_email, expires_at, used_at from discounts where product_id = ${product.id} and code = ${code}`;
-    const valid = d && !d.used_at && new Date(d.expires_at) > new Date() && (!d.buyer_email || d.buyer_email.toLowerCase() === email);
-    if (valid) {
+    const d = await one<DiscountRow & { id: string }>`
+      select id, kind, percent, buyer_email, expires_at, used_at, max_uses, uses from discounts where product_id = ${product.id} and code = ${code}`;
+    if (d && discountValid(d, email)) {
       amount -= percentOf(amount, d.percent * 100);
       discountId = d.id;
     }

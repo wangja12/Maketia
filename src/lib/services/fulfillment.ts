@@ -77,7 +77,9 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
       values (${order.id}, ${order.product_id}, ${order.buyer_email}, ${order.bump_included})
       on conflict (order_id) do nothing`;
   }
-  if (order.discount_id) await q`update discounts set used_at = now() where id = ${order.discount_id}`;
+  if (order.discount_id) {
+    await q`update discounts set uses = uses + 1, used_at = case when kind = 'recovery' then now() else used_at end where id = ${order.discount_id}`;
+  }
 
   // Offre après paiement livrée par le créateur lui-même : on lui transmet les coordonnées de l'acheteur.
   if (order.kind === "upsell" && !order.delivers_access) {
