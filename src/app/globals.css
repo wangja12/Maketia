@@ -404,10 +404,14 @@ button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decora
 .exit-over { margin: 0; font-size: 14px; font-weight: 600; color: var(--accent-dark); }
 .exit-pitch { margin: 0 0 10px; color: var(--muted); }
 .exit-price { font-size: 26px; font-weight: 700; margin: 4px 0 12px; }
-.exit-go { display: block; width: 100%; }
-.exit-no { display: block; width: 100%; margin-top: 10px; color: var(--muted); text-decoration: underline; font-size: 15px; background: none; border: 0; cursor: pointer; min-height: 44px; }
-.exit-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; display: grid; place-items: center; }
+.exit-box .exit-go { display: block; width: 100%; background: var(--text); color: #fff; }
+.exit-box .exit-go:hover { background: #000; }
+.exit-box .exit-no { display: block; width: 100%; text-align: center; margin-top: 10px; color: var(--muted); text-decoration: underline; font-size: 15px; background: none; border: 0; cursor: pointer; min-height: 44px; }
+.exit-box .exit-close { padding: 0; border-radius: 8px;
+  position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; display: grid; place-items: center; }
 @media (prefers-reduced-motion: no-preference) {
   .exit-box { animation: exit-in 180ms ease-out; }
   @keyframes exit-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 }
+.exit-box .exit-close:hover { background: var(--soft); }
+.exit-box .exit-close svg { width: 20px; height: 20px; fill: currentColor; display: block; }
