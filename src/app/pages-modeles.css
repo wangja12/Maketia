@@ -625,6 +625,21 @@
 .pg-st-lettre .pg-review { border-top: 1px solid var(--pg-line); padding-top: 16px; }
 .pg-st-lettre .pg-sample-box { background: transparent; }
 .pg-st-lettre .pg-creator-bio, .pg-st-lettre .pg-review-body, .pg-st-lettre .pg-fit-col li { font-family: var(--font-reading), Georgia, serif; font-size: 1.08rem; }
+/* Dans la Lettre, les blocs ajoutés suivent le fil de la lettre : même colonne, même fond, titres sobres à gauche. */
+.pg-st-lettre :is(.pg-fit, .pg-creator, .pg-sample, .pg-reviews) { background: transparent; padding-top: 24px; padding-bottom: 24px; }
+.pg-st-lettre :is(.pg-fit, .pg-creator, .pg-sample, .pg-reviews) > .pg-wrap { max-width: 620px; }
+.pg-st-lettre :is(.pg-fit, .pg-reviews) .pg-head { text-align: left; margin-bottom: 12px; }
+.pg-st-lettre :is(.pg-fit, .pg-reviews, .pg-creator) .pg-over { display: none; }
+.pg-st-lettre :is(.pg-fit, .pg-reviews, .pg-creator, .pg-sample) .pg-h2 { font-family: var(--font-reading), Georgia, serif; text-transform: none; font-weight: 600; font-size: 1.35rem; letter-spacing: 0; text-align: left; }
+.pg-st-lettre .pg-fit-grid { max-width: none; margin: 0; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.pg-st-lettre .pg-fit-title { font-family: var(--font-reading), Georgia, serif; text-transform: none; letter-spacing: 0; font-size: 1rem; font-style: italic; }
+.pg-st-lettre .pg-creator-in { max-width: none; grid-template-columns: 88px minmax(0, 1fr); gap: 20px; align-items: start; }
+.pg-st-lettre .pg-creator-noimg .pg-creator-in { grid-template-columns: minmax(0, 1fr); }
+.pg-st-lettre .pg-creator-photo img { width: 88px; height: 88px; }
+.pg-st-lettre .pg-sample-box { max-width: none; grid-template-columns: minmax(0, 1fr); padding: 20px; }
+.pg-st-lettre .pg-sample .pg-over { font-family: var(--font-reading), Georgia, serif; font-style: italic; font-weight: 400; }
+.pg-st-lettre .pg-reviews-sum { justify-content: flex-start; }
+.pg-st-lettre .pg-review-list { max-width: none; }
 .pg-st-bento .pg-fit-col, .pg-st-bento .pg-review, .pg-st-bento .pg-sample-box { border-radius: 20px; border-style: solid; border-color: var(--pg-line); box-shadow: none; }
 .pg-st-bento .pg-fit-yes { background: var(--pg-accent); color: var(--pg-accent-text); border-color: transparent; }
 .pg-st-bento .pg-fit-yes .pg-fit-title, .pg-st-bento .pg-fit-yes .pg-li-ico { color: var(--pg-accent-text); }

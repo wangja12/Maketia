@@ -32,7 +32,7 @@ export default async function Apercu({
     heroImage: ph ? photoExemple(angle as Angle) : null,
     aboutImage: ph ? photoExemple(angle === "gain" ? "demo" : "gain") : null,
     faqImage: ph ? photoExemple(angle === "local" ? "proof" : "local") : null,
-    creatorImage: ph ? photoExemple("proof") : null,
+    creatorImage: ph ? photoExemple(angle === "pain" ? "demo" : "pain") : null,
     ...((LENGTHS as readonly string[]).includes(sp.longueur ?? "") ? { length: sp.longueur as PageLength } : {}),
   };
   // ?blocs=1 : remplit les blocs ajoutés (pour qui, créateur, extrait, avis) avec des textes de démonstration
