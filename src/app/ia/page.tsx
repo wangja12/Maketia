@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 
 // Exemples tirés des outils réellement proposés par le serveur MCP de Maketia (src/lib/services/mcp-tools.ts).
 const ASKS = [
-  "Crée un produit « Guide du budget familial » à 5 000 FCFA.",
+  "Crée un produit “Guide du budget familial” à 5 000 FCFA.",
   "Écris une nouvelle page de vente pour ce guide, angle Transformation.",
-  "Ajoute un module « Les bases » à ma formation, avec trois leçons.",
+  "Ajoute un module “Les bases” à ma formation, avec trois leçons.",
   "Quelle page de mon guide vend le plus ce mois-ci ?",
   "Mets la page gagnante seule en ligne et mets les autres en pause.",
   "Passe le prix de mon guide à 7 000 FCFA.",
