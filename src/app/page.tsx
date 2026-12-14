@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FaCheck, FaEarthAfrica, FaMobileScreen, FaWandMagicSparkles } from "react-icons/fa6";
+import { FaCheck } from "react-icons/fa6";
 import { Icon } from "@/components/landing/Art.tsx";
 import { SiteFooter } from "@/components/SiteFooter.tsx";
 import { SiteHeader } from "@/components/landing/SiteHeader.tsx";
@@ -18,23 +18,6 @@ const POINTS = [
 ];
 
 // Ce qui distingue Maketia, dit franchement.
-const EDGE = [
-  {
-    icon: <FaMobileScreen />,
-    title: "Le Mobile Money, de base",
-    text: "Wave, Orange Money, MTN, Moov et la carte sont prêts dès ton inscription. Pas de compte à ouvrir chez un prestataire de paiement.",
-  },
-  {
-    icon: <FaWandMagicSparkles />,
-    title: "L'IA écrit, tu choisis",
-    text: "Donne le nom et le prix de ton produit : Maketia écrit ta page sous plusieurs angles, répartit tes visiteurs entre les versions et garde celle qui vend le plus.",
-  },
-  {
-    icon: <FaEarthAfrica />,
-    title: "Pensé pour l'Afrique",
-    text: "Prix en FCFA, pages légères pour les connexions lentes, tout se gère depuis ton téléphone. Fait pour les créateurs d'ici, pas adapté après coup.",
-  },
-];
 
 // Ce que Maketia fait pour chaque type de produit (bloc d'origine, remis à sa place).
 const WHY = [
@@ -89,19 +72,6 @@ export default function Home() {
 
       <Showcase />
 
-
-      <section className="why edge" id="pourquoi">
-        <h2>Ce qui change avec Maketia</h2>
-        <div className="cards">
-          {EDGE.map((w) => (
-            <article key={w.title} className="card2">
-              <span className="avatar-icon" aria-hidden="true">{w.icon}</span>
-              <h3>{w.title}</h3>
-              <p>{w.text}</p>
-            </article>
-          ))}
-        </div>
-      </section>
 
       <section className="why types">
         <div className="cards">
