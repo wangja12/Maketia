@@ -6,6 +6,7 @@ import { openPayment, planPayment } from "@/lib/services/checkout.ts";
 import { spamReason } from "@/lib/core/antispam.ts";
 import { clientIp, overLimit } from "@/lib/services/ratelimit.ts";
 import { attributionFor } from "@/lib/services/affiliation.ts";
+import { parseAdContext } from "@/lib/core/adtracking.ts";
 
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
@@ -50,6 +51,11 @@ export async function POST(req: Request) {
   const aff = await attributionFor(req.headers.get("cookie"), product.id, product.creator_id, email);
 
   const reference = randomReference();
+  const adContext = parseAdContext(body.ads, {
+    ip: clientIp(req.headers),
+    ua: req.headers.get("user-agent") ?? undefined,
+    vid: typeof body.visitorId === "string" ? body.visitorId : null,
+  });
   const variantId = typeof body.variantId === "string" && body.variantId ? body.variantId : null;
   const visitorId = typeof body.visitorId === "string" ? body.visitorId.slice(0, 64) : null;
   const source = typeof body.source === "string" ? body.source.slice(0, 64) : null;
@@ -58,11 +64,11 @@ export async function POST(req: Request) {
     await q`
       insert into orders (reference, product_id, creator_id, variant_id, visitor_id, buyer_email, buyer_name, buyer_phone,
                           amount_xof, bump_included, discount_id, payment_mode, payment_provider, source,
-                          affiliate_link_id, affiliate_bps)
+                          affiliate_link_id, affiliate_bps, ad_context)
       values (${reference}, ${product.id}, ${product.creator_id},
               (select id from page_variants where id::text = ${variantId} and product_id = ${product.id}),
               ${visitorId}, ${email}, ${name}, ${phone}, ${amount}, ${bump}, ${discountId}, ${paymentMode}, ${provider}, ${source},
-              ${aff?.linkId ?? null}, ${aff?.bps ?? null})`;
+              ${aff?.linkId ?? null}, ${aff?.bps ?? null}, ${adContext ? JSON.stringify(adContext) : null}::jsonb)`;
   } catch (error) {
     console.error("[checkout]", error);
     return fail("Impossible de créer la commande.", 500);

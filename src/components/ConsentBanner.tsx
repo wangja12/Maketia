@@ -1,5 +1,5 @@
 "use client";
-// Bandeau de consentement : la mesure d'audience (Umami) ne se charge qu'après « Accepter ».
+// Bandeau de consentement : la mesure d'audience (Umami) et les pixels publicitaires ne se chargent qu'après « Accepter ».
 // Le choix est gardé sur l'appareil ; le lien « Gérer les cookies » du pied de page rouvre le bandeau.
 
 import Link from "next/link";
@@ -56,6 +56,7 @@ export function ConsentBanner({ umamiUrl, umamiId }: { umamiUrl: string | null; 
     }
     setOpen(false);
     if (c === "all" && umamiUrl && umamiId) loadUmami(umamiUrl, umamiId);
+    window.dispatchEvent(new CustomEvent("mk:consent", { detail: c }));
   }
 
   if (!open) return null;
@@ -63,7 +64,8 @@ export function ConsentBanner({ umamiUrl, umamiId }: { umamiUrl: string | null; 
     <div className="consent" role="dialog" aria-live="polite" aria-label="Cookies et mesure d'audience">
       <p>
         Maketia utilise ce qui est nécessaire pour te connecter et afficher la bonne page. Avec ton accord, nous mesurons aussi
-        l'audience, sans publicité et sans revendre tes données. <Link href="/confidentialite#cookies">En savoir plus</Link>
+        l'audience et l'efficacité des publicités (Meta, TikTok, Google). Tes données ne sont jamais vendues.{" "}
+        <Link href="/confidentialite#cookies">En savoir plus</Link>
       </p>
       <div className="consent-actions">
         <button type="button" className="secondary" onClick={() => choose("essential")}>Refuser</button>

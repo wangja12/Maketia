@@ -1,6 +1,7 @@
 import { currentUser } from "@/lib/auth/index.ts";
 import { iso, one, q } from "@/lib/db/index.ts";
 import { AiAccess } from "./AiAccess.tsx";
+import { TrackingForm } from "./TrackingForm.tsx";
 import { connectPayoutAction, savePaystackKey, saveSettings } from "../actions.ts";
 import { siteUrl } from "@/lib/env.ts";
 
@@ -26,9 +27,17 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     telegram_link_code: string | null;
     payment_mode: string;
     commission_bps: number;
+    meta_pixel_id: string | null;
+    has_meta_token: boolean;
+    tiktok_pixel_id: string | null;
+    has_tiktok_token: boolean;
+    google_tag_id: string | null;
+    google_ads_conversion: string | null;
   }>`
     select display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error,
-           telegram_chat_id, telegram_link_code, payment_mode, commission_bps
+           telegram_chat_id, telegram_link_code, payment_mode, commission_bps,
+           meta_pixel_id, meta_capi_token_enc is not null as has_meta_token, tiktok_pixel_id, tiktok_token_enc is not null as has_tiktok_token,
+           google_tag_id, google_ads_conversion
     from profiles where id = ${user.id}`;
   const keys = await q<{ id: string; name: string; hint: string; created_at: unknown; last_used_at: unknown }>`
     select id, name, hint, created_at, last_used_at from api_tokens
@@ -85,6 +94,15 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </p>
         )}
       </div>
+
+      <TrackingForm
+        metaPixelId={p?.meta_pixel_id ?? null}
+        hasMetaToken={!!p?.has_meta_token}
+        tiktokPixelId={p?.tiktok_pixel_id ?? null}
+        hasTiktokToken={!!p?.has_tiktok_token}
+        googleTagId={p?.google_tag_id ?? null}
+        googleAdsConversion={p?.google_ads_conversion ?? null}
+      />
 
       <AiAccess keys={keys.map((k) => ({ id: k.id, name: k.name, hint: k.hint, createdAt: iso(k.created_at)!, lastUsedAt: iso(k.last_used_at) }))} />
 

@@ -464,3 +464,22 @@ create table if not exists commissions (
 ;
 create index if not exists commissions_beneficiary_idx on commissions (beneficiary_id, status)
 ;
+-- Suivi publicitaire (14 déc. 2026) : pixels du créateur sur ses pages, jetons d'envoi côté serveur chiffrés. -------
+alter table profiles add column if not exists meta_pixel_id text
+;
+alter table profiles add column if not exists meta_capi_token_enc text
+;
+alter table profiles add column if not exists tiktok_pixel_id text
+;
+alter table profiles add column if not exists tiktok_token_enc text
+;
+alter table profiles add column if not exists google_tag_id text
+;
+alter table profiles add column if not exists google_ads_conversion text
+;
+-- Contexte publicitaire de la commande (cookies des régies, adresse IP, navigateur), gardé seulement avec l'accord du visiteur.
+-- Effacé une fois les conversions envoyées.
+alter table orders add column if not exists ad_context jsonb
+;
+alter table orders add column if not exists ads_sent_at timestamptz
+;

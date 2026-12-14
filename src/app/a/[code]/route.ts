@@ -18,6 +18,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
   const target = new URL(`/p/${link.slug}`, req.url);
   const source = new URL(req.url).searchParams.get("src");
   target.searchParams.set("src", source === "depart" ? "depart" : "affilie");
+  // Les identifiants de clic des annonces suivent le visiteur jusqu'à la page.
+  for (const k of ["fbclid", "ttclid", "gclid", "utm_source", "utm_medium", "utm_campaign"]) {
+    const v = new URL(req.url).searchParams.get(k);
+    if (v && v.length <= 300) target.searchParams.set(k, v);
+  }
   const res = NextResponse.redirect(target, 302);
   if (link.blocked) return res;
 

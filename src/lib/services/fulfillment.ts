@@ -7,6 +7,7 @@ import { sendMail } from "./email.ts";
 import { notifyCreator } from "./notify.ts";
 import { channelLabel } from "./paystack.ts";
 import { recordCommissions } from "./affiliation.ts";
+import { sendServerConversions } from "./ads.ts";
 
 /**
  * Passe une commande à « payée » et livre l'accès. Idempotent : un webhook reçu deux fois ne livre qu'une fois.
@@ -62,6 +63,12 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     await recordCommissions(order.id);
   } catch (e) {
     console.error(`[fulfill] commissions ${reference}`, e);
+  }
+  // Achat envoyé aux régies publicitaires (seulement si l'acheteur a accepté le bandeau).
+  try {
+    await sendServerConversions(order.id);
+  } catch (e) {
+    console.error(`[fulfill] régies ${reference}`, e);
   }
 
   if (order.delivers_access) {

@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/auth/index.ts";
 import { SalesPage, type PublicProduct, type PublicVariant } from "@/components/SalesPage.tsx";
 import { pageExtras } from "@/lib/services/page-extras.ts";
 import { exitOfferFor } from "@/lib/services/affiliation.ts";
+import { creatorAdIds } from "@/lib/services/ads.ts";
 
 async function load(slug: string) {
   const product = await one<{
@@ -94,5 +95,6 @@ export default async function PublicProductPage({
       console.error("[page] offre de départ", e);
     }
   }
-  return <SalesPage product={publicProduct} variants={variants} forcedLabel={forcedLabel} exitOffer={exitOffer} />;
+  const adIds = await creatorAdIds(product.creator_id).catch(() => null);
+  return <SalesPage product={publicProduct} variants={variants} forcedLabel={forcedLabel} exitOffer={exitOffer} adIds={adIds} />;
 }

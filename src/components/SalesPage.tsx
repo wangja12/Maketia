@@ -1,6 +1,8 @@
 "use client";
 import { PaymentLogos } from "./PaymentLogos.tsx";
 import { ExitOffer, type ExitOfferData } from "./ExitOffer.tsx";
+import { AdPixels, adContextForCheckout, adTrack } from "./AdPixels.tsx";
+import type { AdIds } from "@/lib/core/adtracking.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pickVariant } from "@/lib/core/abtest.ts";
 import { formatXof } from "@/lib/core/money.ts";
@@ -45,7 +47,7 @@ function send(payload: Record<string, unknown>) {
   else fetch("/api/track", { method: "POST", body, keepalive: true }).catch(() => {});
 }
 
-export function SalesPage({ product, variants, forcedLabel, exitOffer }: { product: PublicProduct; variants: PublicVariant[]; forcedLabel?: string | null; exitOffer?: ExitOfferData | null }) {
+export function SalesPage({ product, variants, forcedLabel, exitOffer, adIds }: { product: PublicProduct; variants: PublicVariant[]; forcedLabel?: string | null; exitOffer?: ExitOfferData | null; adIds?: AdIds | null }) {
   const [vid, setVid] = useState<string | null>(null);
   const [params, setParams] = useState<URLSearchParams | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
@@ -69,6 +71,7 @@ export function SalesPage({ product, variants, forcedLabel, exitOffer }: { produ
     if (!vid || !variant || preview) return;
     const base = { productId: product.id, variantId: variant.id, visitorId: vid, source };
     send({ ...base, type: "view" });
+    adTrack("view", { id: product.id, title: product.title, value: product.priceXof });
     const reached = new Set<number>();
     const onScroll = () => {
       const h = document.documentElement;
@@ -83,7 +86,7 @@ export function SalesPage({ product, variants, forcedLabel, exitOffer }: { produ
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
-  }, [vid, variant, preview, product.id, source]);
+  }, [vid, variant, preview, product.id, product.title, product.priceXof, source]);
 
   if (!vid) return <div className="sales muted">Chargement…</div>;
   if (!variant) return <div className="sales">Cette page n'est pas disponible pour le moment.</div>;
@@ -97,6 +100,7 @@ export function SalesPage({ product, variants, forcedLabel, exitOffer }: { produ
 
   return (
     <>
+    {adIds && !preview && <AdPixels ids={adIds} />}
     {exitOffer && !preview && <ExitOffer productId={product.id} offer={exitOffer} />}
     <PageRenderer
       content={c}
@@ -143,6 +147,7 @@ function Checkout(props: {
     if (props.disabled) return;
     setBusy(true);
     setError("");
+    adTrack("checkout", { id: product.id, title: product.title, value: total });
     const res = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -158,6 +163,7 @@ function Checkout(props: {
         code: props.initialCode,
         site_web: hp,
         elapsedMs: Date.now() - shownAt.current,
+        ads: adContextForCheckout(),
       }),
     });
     const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };

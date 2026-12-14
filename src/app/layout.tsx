@@ -4,6 +4,8 @@ import "./globals.css";
 import "./pages-modeles.css";
 import { siteUrl } from "@/lib/env.ts";
 import { ConsentBanner } from "@/components/ConsentBanner.tsx";
+import { AdPixels } from "@/components/AdPixels.tsx";
+import { platformAdIds } from "@/lib/services/ads.ts";
 
 const outfit = Outfit({ subsets: ["latin"], display: "swap", variable: "--font-main" });
 const serif = Playfair_Display({ subsets: ["latin"], display: "swap", variable: "--font-serif", weight: ["600", "700", "800"] });
@@ -43,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" className={`${outfit.variable} ${serif.variable} ${impact.variable} ${reading.variable} ${mono.variable}`}>
       <body>
         {children}
+        <AdPixels ids={platformAdIds()} />
         <ConsentBanner umamiUrl={process.env.UMAMI_SCRIPT_URL ?? null} umamiId={process.env.UMAMI_WEBSITE_ID ?? null} />
       </body>
     </html>

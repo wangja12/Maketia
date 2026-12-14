@@ -7,6 +7,8 @@ import { formatXof } from "@/lib/core/money.ts";
 import { MerciPaid } from "./MerciPaid.tsx";
 import { AutoRefresh } from "./AutoRefresh.tsx";
 import { maketiaOfferAfter } from "@/lib/services/affiliation.ts";
+import { creatorAdIds } from "@/lib/services/ads.ts";
+import { AdPixels, PurchasePixel } from "@/components/AdPixels.tsx";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Merci pour ton achat", robots: { index: false, follow: false } };
@@ -119,7 +121,11 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
     ? await Promise.all(deliverable.map(async (f) => ({ ...f, url: await downloadLink(grant.id, f.id, product.download_ttl_hours) })))
     : [];
 
+  const adIds = await creatorAdIds(order.creator_id).catch(() => null);
   return (
+    <>
+    {adIds && <AdPixels ids={adIds} />}
+    <PurchasePixel reference={reference} id={order.product_id} title={product.title} value={order.amount_xof} />
     <MerciPaid
       reference={reference}
       title={product.title}
@@ -132,5 +138,6 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       maketiaOffer={maketiaOffer && { productId: maketiaOffer.productId, title: maketiaOffer.title, pitch: maketiaOffer.pitch, priceXof: maketiaOffer.priceXof }}
       parentReference={order.kind !== "main" ? order.parent_reference : null}
     />
+    </>
   );
 }
