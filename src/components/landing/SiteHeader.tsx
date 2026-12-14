@@ -19,7 +19,6 @@ export function SiteHeader() {
       </nav>
       <div className="right">
         <Link className="login" href="/connexion">Connexion</Link>
-        <Link className="button cta" href="/inscription">Commencer</Link>
         <MobileMenu links={LINKS} />
       </div>
     </header>
