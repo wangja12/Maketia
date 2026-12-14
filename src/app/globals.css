@@ -701,3 +701,22 @@ details.faq p.tip-note { font-size: 14px; line-height: 1.5; margin-top: 10px; }
 .mto-files a span:first-of-type { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .mto-files svg { width: 14px; height: 14px; flex: none; }
 .mto-files .muted { margin-left: auto; }
+.merci-note p { white-space: pre-line; margin: 0 0 10px; }
+
+/* Volet « Vendre plus » de la fiche produit. */
+#vendre-plus details { border-top: 1px solid var(--border); padding: 10px 0; }
+#vendre-plus details:first-of-type { border-top: 0; }
+#vendre-plus summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+.sell-form { display: grid; gap: 10px; }
+.sell-form label { display: grid; gap: 4px; font-size: 14px; }
+.sell-form label.row { display: flex; gap: 8px; align-items: center; }
+.sell-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.sell-field { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+@media (max-width: 560px) { .sell-field { grid-template-columns: 1fr 1fr; } .sell-field input[type="text"], .sell-field input:not([type]) { grid-column: 1 / -1; } }
+.sell-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+.sell-table th, .sell-table td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--border); vertical-align: top; }
+.sell-add { gap: 8px; flex-wrap: wrap; }
+.sell-add input { flex: 1; min-width: 180px; }
+.sell-autos, .sell-sales { list-style: none; padding: 0; margin: 8px 0; }
+.sell-autos li, .sell-sales li { padding: 8px 0; border-top: 1px solid var(--border); display: grid; gap: 4px; }
+.exit-from { margin: -6px 0 12px; font-size: 13px; color: var(--muted); }

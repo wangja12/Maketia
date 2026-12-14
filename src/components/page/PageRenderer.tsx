@@ -23,6 +23,8 @@ export interface RenderProduct {
   title: string;
   type: "file" | "course";
   priceXof: number;
+  /** Prix normal barré pendant une promo datée. */
+  compareAtXof?: number | null;
   /** Nom public du créateur (profil), utilisé si la page n'en donne pas d'autre. */
   creatorName?: string | null;
   /** Lien de l'extrait gratuit, s'il existe, et sa description (« PDF, 1,2 Mo »). */
@@ -100,6 +102,17 @@ function hasContent(t: SectionType, c: SalesPageContent, product: RenderProduct)
     case "faq": return c.faq.length > 0;
     default: return true;
   }
+}
+
+/** Prix, avec le prix normal barré pendant une promo. */
+function PriceTag({ product, plain }: { product: RenderProduct; plain?: boolean }) {
+  const now = nbsp(formatXof(product.priceXof));
+  return (
+    <>
+      {plain ? now : <b>{now}</b>}
+      {product.compareAtXof ? <> <s className="pg-was" aria-label={`au lieu de ${formatXof(product.compareAtXof)}`}>{nbsp(formatXof(product.compareAtXof))}</s></> : null}
+    </>
+  );
 }
 
 export function PageRenderer({
@@ -183,7 +196,7 @@ export function PageRenderer({
       <div className="pg-sticky">
         <div className="pg-sticky-in">
           <span className="pg-sticky-price">
-            <b>{nbsp(formatXof(product.priceXof))}</b>
+            <PriceTag product={product} />
           </span>
           <button type="button" className="pg-btn" onClick={cta}>
             {content.cta}
@@ -263,7 +276,7 @@ function renderSection(s: SectionSpec, x: Ctx, tint: boolean): ReactNode {
               <T as="p" className="pg-lead" path="subheadline" value={c.subheadline} />
               <div className="pg-hero-cta">
                 <BuyButton c={c} cta={x.cta} />
-                <p className="pg-hero-price"><b>{nbsp(formatXof(product.priceXof))}</b></p>
+                <p className="pg-hero-price"><PriceTag product={product} /></p>
               </div>
               <ProductImage src={design.heroImage} alt={product.title} slot="hero" className="pg-hero-wide" />
             </div>
@@ -280,7 +293,7 @@ function renderSection(s: SectionSpec, x: Ctx, tint: boolean): ReactNode {
             <div className="pg-hero-cta">
               {v !== "split" && <T as="p" className="pg-lead pg-hero-lead" path="subheadline" value={c.subheadline} />}
               <BuyButton c={c} cta={x.cta} />
-              <p className="pg-hero-price"><b>{nbsp(formatXof(product.priceXof))}</b></p>
+              <p className="pg-hero-price"><PriceTag product={product} /></p>
             </div>
           </div>
         </header>
@@ -618,7 +631,7 @@ function renderSection(s: SectionSpec, x: Ctx, tint: boolean): ReactNode {
           <div className="pg-wrap pg-center-col">
             {/* Rappel court : le nom et le prix, sans répéter une phrase déjà lue plus haut. */}
             <h2 className="pg-h2">{product.title}</h2>
-            <p className="pg-band-price"><b>{nbsp(formatXof(product.priceXof))}</b></p>
+            <p className="pg-band-price"><PriceTag product={product} /></p>
             <BuyButton c={c} cta={x.cta} />
           </div>
         </section>
@@ -654,7 +667,7 @@ function BuyBlock({ x }: { x: Ctx }) {
 function OfferBox({ x, className = "" }: { x: Ctx; className?: string }) {
   return (
     <div className={`pg-offer${className ? ` ${className}` : ""}`}>
-      <p className="pg-offer-price">{nbsp(formatXof(x.product.priceXof))}</p>
+      <p className="pg-offer-price"><PriceTag product={x.product} plain /></p>
       <ul className="pg-offer-list">
         {offerItems(x).map((t, i) => (
           <li key={i}><FaCheck {...ICO} className="pg-li-ico" /><span>{t}</span></li>

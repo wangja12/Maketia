@@ -30,6 +30,8 @@ export function MerciPaid(props: {
   pack?: { id: string; title: string; type: "file" | "course"; href: string | null; files: MerciLink[] }[];
   /** Produit fait sur commande : état de la création et fichiers créés. */
   creation?: React.ReactNode;
+  /** Message du créateur après achat (texte brut, balises déjà remplacées). */
+  instructions?: string | null;
 }) {
   const { reference, links, upsell } = props;
   return (
@@ -44,6 +46,12 @@ export function MerciPaid(props: {
         </div>
       </div>
       {props.creation}
+      {props.instructions && (
+        <div className="card merci-note">
+          <h2>Un mot du créateur</h2>
+          {props.instructions.split(/\n{2,}/).map((para, i) => <p key={i}>{linkify(para)}</p>)}
+        </div>
+      )}
       {props.type === "course" && (
         <div className="card merci-access">
           <h2>Ta formation est prête</h2>
@@ -126,5 +134,14 @@ function DownloadButton({ link }: { link: MerciLink }) {
     <a className="button merci-btn" href={link.url} download>
       <FaDownload aria-hidden /> Télécharger
     </a>
+  );
+}
+
+/** Les liens https du message du créateur deviennent cliquables (texte brut sinon, jamais de HTML). */
+function linkify(text: string): React.ReactNode[] {
+  return text.split(/(https:\/\/[^\s<>"]+)/g).map((part, i) =>
+    /^https:\/\//.test(part)
+      ? <a key={i} href={part} rel="noopener noreferrer nofollow" target="_blank">{part}</a>
+      : part,
   );
 }

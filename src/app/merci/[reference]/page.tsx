@@ -9,6 +9,7 @@ import { MerciPaid } from "./MerciPaid.tsx";
 import { AutoRefresh } from "./AutoRefresh.tsx";
 import { CreationStatus } from "./CreationStatus.tsx";
 import { creationForOrder } from "@/lib/services/creation.ts";
+import { fillTags } from "@/lib/core/selling.ts";
 import { maketiaOfferAfter } from "@/lib/services/affiliation.ts";
 import { creatorAdIds } from "@/lib/services/ads.ts";
 import { AdPixels, PurchasePixel } from "@/components/AdPixels.tsx";
@@ -41,10 +42,12 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
     parent_reference: string | null;
     parent_upsell_title: string | null;
     creator_id: string;
+    after_purchase: string | null;
+    buyer_name: string | null;
   }>`
     select o.id, o.creator_id, o.status, o.amount_xof, o.buyer_email, o.product_id, p.title, p.type, p.slug, p.download_ttl_hours,
            o.kind, o.delivers_access, p.upsell_title, p.upsell_description, p.upsell_price_xof,
-           po.reference as parent_reference, pp.upsell_title as parent_upsell_title
+           po.reference as parent_reference, pp.upsell_title as parent_upsell_title, p.after_purchase, o.buyer_name
     from orders o
     join products p on p.id = o.product_id
     left join orders po on po.id = o.parent_order_id
@@ -162,6 +165,7 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       maketiaOffer={maketiaOffer && { productId: maketiaOffer.productId, title: maketiaOffer.title, pitch: maketiaOffer.pitch, priceXof: maketiaOffer.priceXof }}
       parentReference={order.kind !== "main" ? order.parent_reference : null}
       pack={pack}
+      instructions={order.after_purchase ? fillTags(order.after_purchase, { name: order.buyer_name, product: product.title, email: order.buyer_email, link: `/merci/${reference}` }) : null}
       creation={creation && (
         <CreationStatus
           reference={reference}

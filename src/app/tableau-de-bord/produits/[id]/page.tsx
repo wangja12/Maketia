@@ -38,6 +38,8 @@ import { markCommissionPaid, setAffiliateBlocked, setMaketiaOffer, setPartnerRat
 import { endPromo } from "../../promo-actions.ts";
 import { PromoForm } from "./PromoForm.tsx";
 import { MadeToOrderPanel, type JobRow } from "./MadeToOrderPanel.tsx";
+import { SellingPanel, type AutomationRow, type CampaignRow, type RecentSale, type SellingProduct } from "./SellingPanel.tsx";
+import { parseCheckoutFields } from "@/lib/core/selling.ts";
 import { parseCreation, parsePersonalization } from "@/lib/core/made-to-order.ts";
 import { countNameFields } from "@/lib/core/personalize.ts";
 import { readStoredBytes } from "@/lib/storage.ts";
@@ -86,8 +88,33 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     personalization: unknown;
     creation: unknown;
     creation_key_enc: string | null;
+    sale_price_xof: number | null;
+    sale_ends_at: string | Date | null;
+    sale_renew_days: number | null;
+    banner: SellingProduct["banner"];
+    sales_limit: number | null;
+    sales_count_display: string;
+    unlisted: boolean;
+    after_purchase: string | null;
+    checkout_fields: unknown;
   }>`select * from products where id = ${id} and creator_id = ${user.id}`;
   if (!product) return notFound();
+  const [campaigns, automations, recentSales, soldRow] = await Promise.all([
+    q<CampaignRow>`
+      select c.id, c.name, c.code,
+             (select count(*)::int from events e where e.product_id = c.product_id and e.type = 'view' and e.source = c.code) as visits,
+             (select count(*)::int from orders o where o.product_id = c.product_id and o.status = 'paid' and o.source = c.code) as sales,
+             (select coalesce(sum(o.amount_xof), 0)::int from orders o where o.product_id = c.product_id and o.status = 'paid' and o.source = c.code) as revenue
+      from campaigns c where c.product_id = ${id} order by c.created_at desc limit 30`,
+    q<AutomationRow>`
+      select a.id, a.trigger, a.delay_hours, a.subject, a.body, a.active,
+             (select count(*)::int from automation_sends s where s.automation_id = a.id) as sent
+      from automations a where a.product_id = ${id} order by a.created_at`,
+    q<RecentSale>`
+      select reference, buyer_email, amount_xof, paid_at, answers, source from orders
+      where product_id = ${id} and status = 'paid' order by paid_at desc limit 15`,
+    one<{ n: number }>`select count(*)::int as n from orders where product_id = ${id} and status = 'paid' and kind = 'main'`,
+  ]);
   const personalization = parsePersonalization(product.personalization);
   const creation = parseCreation(product.creation);
   const creationJobs = await q<JobRow>`
@@ -254,6 +281,27 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           </div>
         )}
       </section>
+
+      <SellingPanel
+        p={{
+          id,
+          slugUrl: `${siteUrl()}/p/${product.slug}`,
+          price_xof: product.price_xof,
+          sale_price_xof: product.sale_price_xof,
+          sale_ends_at: product.sale_ends_at,
+          sale_renew_days: product.sale_renew_days,
+          banner: product.banner,
+          sales_limit: product.sales_limit,
+          sales_count_display: product.sales_count_display,
+          unlisted: product.unlisted,
+          after_purchase: product.after_purchase,
+          fields: parseCheckoutFields(product.checkout_fields),
+          sold: soldRow?.n ?? 0,
+        }}
+        campaigns={campaigns}
+        automations={automations}
+        sales={recentSales}
+      />
 
       <section className="card">
         <h2>Offres complémentaires</h2>

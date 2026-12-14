@@ -20,7 +20,7 @@ const VARS = {
   "--pg-ink": "#1d1430",
 } as React.CSSProperties;
 
-export default async function ApercuCommande({ searchParams }: { searchParams: Promise<{ etat?: string; prenom?: string }> }) {
+export default async function ApercuCommande({ searchParams }: { searchParams: Promise<{ etat?: string; prenom?: string; questions?: string }> }) {
   if (process.env.VERCEL_ENV === "production") notFound();
   const sp = await searchParams;
   if (sp.etat === "attente" || sp.etat === "prete") {
@@ -56,20 +56,31 @@ export default async function ApercuCommande({ searchParams }: { searchParams: P
     );
   }
   const livre = sp.prenom === "1";
+  // ?questions=1 : places limitées, nombre de ventes et deux questions du créateur.
+  const questions = sp.questions === "1";
   return (
     <main className="container narrow" style={{ paddingTop: 24, paddingBottom: 48, ...VARS }}>
-      <h1 style={{ fontSize: 24 }}>{livre ? "Le livre où ton enfant est le héros" : "Visite vidéo de ta maison"}</h1>
+      <h1 style={{ fontSize: 24 }}>{questions ? "Atelier Excel en direct" : livre ? "Le livre où ton enfant est le héros" : "Visite vidéo de ta maison"}</h1>
       <div className="pg-price-box" style={{ border: "1px solid var(--border)", borderRadius: 8, padding: 16 }}>
         <p style={{ fontSize: 22, fontWeight: 700, margin: "0 0 12px" }}>{livre ? "3 000 FCFA" : "6 500 FCFA"}</p>
         <form>
-          {!livre && <DemoVisit />}
+          {questions && <p className="pg-scarcity">Plus que 7 places. <span>Déjà 50+ acheteurs.</span></p>}
+          {!livre && !questions && <DemoVisit />}
+          {questions && (
+            <>
+              <label htmlFor="q1">Ton numéro WhatsApp</label>
+              <input id="q1" type="tel" inputMode="tel" />
+              <label htmlFor="q2">Ta ville (facultatif)</label>
+              <input id="q2" />
+            </>
+          )}
           {livre && (
             <>
               <label htmlFor="personal-name">Prénom de l'enfant</label>
               <input id="personal-name" maxLength={40} placeholder="Il sera écrit dans le livre" />
             </>
           )}
-          {!livre && <ApercuFichier />}
+          {!livre && !questions && <ApercuFichier />}
           <label htmlFor="name">Ton nom</label>
           <input id="name" />
           <label htmlFor="email">Ton e-mail (ton accès y sera envoyé)</label>

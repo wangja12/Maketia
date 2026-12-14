@@ -597,3 +597,52 @@ create table if not exists creation_files (
 ;
 create index if not exists creation_files_job_idx on creation_files (job_id, position)
 ;
+-- Outils de vente repris de Chariow : prix promo daté, message après achat, questions au paiement, bannière,
+-- limite de ventes, produit masqué, nombre de ventes affiché, liens de campagne, messages automatiques.
+alter table products add column if not exists sale_price_xof integer
+;
+alter table products add column if not exists sale_ends_at timestamptz
+;
+alter table products add column if not exists sale_renew_days integer
+;
+alter table products add column if not exists after_purchase text
+;
+alter table products add column if not exists checkout_fields jsonb
+;
+alter table products add column if not exists banner jsonb
+;
+alter table products add column if not exists sales_limit integer
+;
+alter table products add column if not exists unlisted boolean not null default false
+;
+alter table products add column if not exists sales_count_display text not null default 'hidden'
+;
+alter table orders add column if not exists answers jsonb
+;
+create table if not exists campaigns (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references products(id) on delete cascade,
+  name text not null,
+  code text not null,
+  created_at timestamptz not null default now(),
+  unique (product_id, code)
+)
+;
+create table if not exists automations (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references products(id) on delete cascade,
+  trigger text not null check (trigger in ('paid','abandoned','failed')),
+  delay_hours integer not null default 24,
+  subject text not null,
+  body text not null,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+)
+;
+create table if not exists automation_sends (
+  automation_id uuid not null references automations(id) on delete cascade,
+  order_id uuid not null references orders(id) on delete cascade,
+  sent_at timestamptz not null default now(),
+  primary key (automation_id, order_id)
+)
+;

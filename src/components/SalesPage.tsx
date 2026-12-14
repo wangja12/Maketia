@@ -1,5 +1,7 @@
 "use client";
 import { DemoVisit, OrderFile } from "./MadeToOrder.tsx";
+import { PromoBanner } from "./PromoBanner.tsx";
+import type { Banner, CheckoutField } from "@/lib/core/selling.ts";
 import { PaymentLogos } from "./PaymentLogos.tsx";
 import { ExitOffer, type ExitOfferData } from "./ExitOffer.tsx";
 import { AdPixels, adContextForCheckout, adTrack } from "./AdPixels.tsx";
@@ -30,6 +32,12 @@ export interface PublicProduct extends RenderProduct {
   bump: { title: string; description: string | null; priceXof: number } | null;
   /** Ce que l'acheteur donne au paiement : prénom à écrire dans le livre, fichier pour un produit fait sur commande. */
   ask?: { nameLabel: string | null; file: { label: string; kind: "visit_video" | "images" } | null } | null;
+  banner?: Banner | null;
+  /** Places restantes quand le créateur limite les ventes. */
+  spotsLeft?: number | null;
+  /** Vrai nombre de ventes, arrondi ou exact selon le choix du créateur. */
+  salesLabel?: string | null;
+  fields?: CheckoutField[];
 }
 
 function visitorId(): string {
@@ -104,7 +112,8 @@ export function SalesPage({ product, variants, forcedLabel, exitOffer, adIds }: 
   return (
     <>
     {adIds && !preview && <AdPixels ids={adIds} />}
-    {exitOffer && !preview && <ExitOffer productId={product.id} offer={exitOffer} />}
+    {exitOffer && !preview && <ExitOffer productId={product.id} offer={exitOffer} fromPriceXof={product.priceXof} />}
+    {product.banner && <PromoBanner banner={product.banner} />}
     <PageRenderer
       content={c}
       design={design}
@@ -137,6 +146,8 @@ function Checkout(props: {
   const [phone, setPhone] = useState("");
   const [personalName, setPersonalName] = useState("");
   const [inputToken, setInputToken] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const soldOut = product.spotsLeft === 0;
   const [bump, setBump] = useState(false);
   const [hp, setHp] = useState("");
   const [busy, setBusy] = useState(false);
@@ -175,6 +186,7 @@ function Checkout(props: {
         code: applied?.code ?? code.trim(),
         personalName: product.ask?.nameLabel ? personalName : undefined,
         inputToken: inputToken ?? undefined,
+        answers,
         site_web: hp,
         elapsedMs: Date.now() - shownAt.current,
         ads: adContextForCheckout(),
@@ -191,6 +203,13 @@ function Checkout(props: {
 
   return (
     <form onSubmit={submit}>
+      {(product.spotsLeft != null || product.salesLabel) && (
+        <p className="pg-scarcity">
+          {product.spotsLeft != null && (soldOut ? "Toutes les places sont vendues." : `Plus que ${product.spotsLeft} place${product.spotsLeft > 1 ? "s" : ""}.`)}
+          {product.spotsLeft != null && product.salesLabel ? " " : ""}
+          {product.salesLabel && <span>Déjà {product.salesLabel}.</span>}
+        </p>
+      )}
       {product.ask?.file?.kind === "visit_video" && <DemoVisit />}
       {product.ask?.nameLabel && (
         <>
@@ -199,6 +218,20 @@ function Checkout(props: {
         </>
       )}
       {product.ask?.file && <OrderFile productId={product.id} label={product.ask.file.label} onToken={setInputToken} />}
+      {(product.fields ?? []).map((f) => (
+        <div key={f.id}>
+          <label htmlFor={`f-${f.id}`}>{f.label}{f.required ? "" : " (facultatif)"}</label>
+          <input
+            id={`f-${f.id}`}
+            type={f.type}
+            inputMode={f.type === "tel" ? "tel" : f.type === "email" ? "email" : undefined}
+            required={f.required}
+            maxLength={200}
+            value={answers[f.id] ?? ""}
+            onChange={(e) => setAnswers((a) => ({ ...a, [f.id]: e.target.value }))}
+          />
+        </div>
+      ))}
       <label htmlFor="name">Ton nom</label>
       <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
       <label htmlFor="email">Ton e-mail (ton accès y sera envoyé)</label>
@@ -215,7 +248,7 @@ function Checkout(props: {
       )}
       <PromoField productId={product.id} code={code} setCode={setCode} applied={applied} setApplied={setApplied} />
       {(product.bump || applied) && <OrderRecap price={product.priceXof} bump={bump && product.bump ? product.bump : null} percent={applied?.percent ?? 0} />}
-      <button className="pg-btn pg-btn-lg" type="submit" disabled={busy || props.disabled}>{busy ? "Redirection vers le paiement…" : props.cta}</button>
+      <button className="pg-btn pg-btn-lg" type="submit" disabled={busy || props.disabled || soldOut}>{busy ? "Redirection vers le paiement…" : props.cta}</button>
       <PaymentLogos />
       {error && <p className="error" role="alert">{error}</p>}
     </form>

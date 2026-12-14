@@ -9,6 +9,7 @@ import { channelLabel } from "./paystack.ts";
 import { recordCommissions } from "./affiliation.ts";
 import { sendServerConversions } from "./ads.ts";
 import { advanceJob, startCreation } from "./creation.ts";
+import { fillTags } from "../core/selling.ts";
 
 /**
  * Passe une commande à « payée » et livre l'accès. Idempotent : un webhook reçu deux fois ne livre qu'une fois.
@@ -33,10 +34,12 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     buyer_phone: string | null;
     upsell_title: string | null;
     parent_reference: string | null;
+    after_purchase: string | null;
+    answers: Record<string, string> | null;
   }>`
     select o.id, o.status, o.amount_xof, o.product_id, o.creator_id, o.buyer_email, o.buyer_name, o.bump_included, o.discount_id,
            p.title, p.type, c.commission_bps, o.kind, o.delivers_access, o.buyer_phone,
-           pp.upsell_title, po.reference as parent_reference
+           pp.upsell_title, po.reference as parent_reference, p.after_purchase, o.answers
     from orders o
     join products p on p.id = o.product_id
     join profiles c on c.id = o.creator_id
@@ -126,6 +129,11 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
   const product = { title: order.title, type: order.type };
   const title = product?.title ?? "ton achat";
   const accessUrl = `${siteUrl()}/merci/${reference}`;
+  // Message du créateur après achat (balises remplacées), dans l'e-mail comme sur la page d'accès.
+  const instructions = order.after_purchase
+    ? `\n\nUn mot du créateur :\n${fillTags(order.after_purchase, { name: order.buyer_name, product: title, email: order.buyer_email, link: accessUrl })}`
+    : "";
+  const answerLines = order.answers ? "\n" + Object.entries(order.answers).map(([k, v]) => `${k} : ${v}`).join("\n") : "";
   const courseLine =
     product?.type === "course"
       ? `\n\nPour revenir à la formation plus tard, va sur ${siteUrl()}/mes-achats et connecte-toi avec cette adresse e-mail.`
@@ -135,13 +143,13 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     sendMail({
       to: order.buyer_email,
       subject: `Ton accès : ${title}`,
-      text: `Bonjour${order.buyer_name ? " " + order.buyer_name : ""},\n\nMerci pour ton achat de « ${title} » (${formatXof(order.amount_xof)}).\n\nTon accès est ici : ${accessUrl}${courseLine}\n\nGarde cet e-mail : le lien te permet de récupérer ton accès à tout moment.`,
+      text: `Bonjour${order.buyer_name ? " " + order.buyer_name : ""},\n\nMerci pour ton achat de « ${title} » (${formatXof(order.amount_xof)}).\n\nTon accès est ici : ${accessUrl}${courseLine}${instructions}\n\nGarde cet e-mail : le lien te permet de récupérer ton accès à tout moment.`,
     }),
     notifyCreator(
       order.creator_id,
       "sale",
       `Nouvelle vente : ${title}`,
-      saleAlert({ productTitle: title, amount: order.amount_xof, bump: order.bump_included, channel: channelLabel(paid.channel) }),
+      saleAlert({ productTitle: title, amount: order.amount_xof, bump: order.bump_included, channel: channelLabel(paid.channel) }) + answerLines,
     ),
   ]);
   return "done";

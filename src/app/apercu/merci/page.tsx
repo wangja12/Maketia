@@ -6,7 +6,7 @@ import { MerciPaid } from "../../merci/[reference]/MerciPaid.tsx";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-export default async function ApercuMerci({ searchParams }: { searchParams: Promise<{ type?: string; offre?: string; maketia?: string; pack?: string; logiciel?: string }> }) {
+export default async function ApercuMerci({ searchParams }: { searchParams: Promise<{ type?: string; offre?: string; maketia?: string; pack?: string; logiciel?: string; message?: string }> }) {
   if (process.env.VERCEL_ENV === "production") notFound();
   const sp = await searchParams;
   const course = sp.type === "course";
@@ -35,6 +35,7 @@ export default async function ApercuMerci({ searchParams }: { searchParams: Prom
       upsell={sp.offre === "1" ? { title: "Le pack de 30 modèles prêts à remplir", pitch: "Caisse, stock, dépenses, factures : à ouvrir et utiliser tout de suite.", priceXof: 3000 } : null}
       maketiaOffer={sp.maketia === "1" ? { productId: "apercu", title: "Exemple d'offre Maketia", pitch: "Exemple : le texte de la page du produit Maketia s'affiche ici.", priceXof: 2000 } : null}
       parentReference={null}
+      instructions={sp.message === "1" ? "Merci Awa ! Commence par la page 3 : le tableau de caisse se remplit en 10 minutes.\n\nUne question ? Écris-moi sur WhatsApp, je réponds le soir. Exemple de lien : https://exemple.com" : null}
       pack={sp.pack === "1" ? [
         { id: "p1", title: "Excel pour les commerçants (formation)", type: "course", href: "#", files: [] },
         { id: "p2", title: "Modèles de factures", type: "file", href: null, files: [{ id: "f1", filename: "Modeles-factures.xlsx", url: "#", size: 120_000, ready: true }] },

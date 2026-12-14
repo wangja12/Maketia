@@ -17,7 +17,7 @@ async function load(slug: string) {
     select p.slug, p.title, p.price_xof, p.type,
       (select v.design->>'heroImage' from page_variants v where v.product_id = p.id and v.status <> 'paused' and v.design ? 'heroImage' order by v.label limit 1) as hero,
       (select v.content->>'subheadline' from page_variants v where v.product_id = p.id and v.status <> 'paused' order by v.label limit 1) as subtitle
-    from products p where p.creator_id = ${shop.id} and p.status = 'published' order by p.created_at desc limit 60`;
+    from products p where p.creator_id = ${shop.id} and p.status = 'published' and not p.unlisted order by p.created_at desc limit 60`;
   return { shop, items };
 }
 

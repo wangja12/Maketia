@@ -9,6 +9,7 @@ import { attributionFor } from "@/lib/services/affiliation.ts";
 import { parseAdContext } from "@/lib/core/adtracking.ts";
 import { discountValid, type DiscountRow } from "@/lib/core/promo.ts";
 import { cleanPersonalName, parseCreation, parsePersonalization } from "@/lib/core/made-to-order.ts";
+import { checkAnswers, effectivePrice, parseCheckoutFields } from "@/lib/core/selling.ts";
 import { verifyToken } from "@/lib/core/tokens.ts";
 import { env } from "@/lib/env.ts";
 
@@ -28,9 +29,21 @@ export async function POST(req: Request) {
   if (!isEmail(email)) return fail("Adresse e-mail invalide.");
   if (body.phone && !phone) return fail("Numéro de téléphone invalide.");
 
-  const product = await one<{ id: string; creator_id: string; title: string; price_xof: number; bump_price_xof: number | null; status: string; personalization: unknown; creation: unknown; creation_key_enc: string | null }>`
-    select id, creator_id, title, price_xof, bump_price_xof, status, personalization, creation, creation_key_enc from products where id::text = ${productId}`;
+  const product = await one<{ id: string; creator_id: string; title: string; price_xof: number; bump_price_xof: number | null; status: string; personalization: unknown; creation: unknown; creation_key_enc: string | null;
+    sale_price_xof: number | null; sale_ends_at: Date | null; sale_renew_days: number | null; checkout_fields: unknown; sales_limit: number | null }>`
+    select id, creator_id, title, price_xof, bump_price_xof, status, personalization, creation, creation_key_enc,
+           sale_price_xof, sale_ends_at, sale_renew_days, checkout_fields, sales_limit
+    from products where id::text = ${productId}`;
   if (!product || product.status !== "published") return fail("Produit indisponible.", 404);
+
+  // Limite de ventes fixée par le créateur.
+  if (product.sales_limit) {
+    const sold = await one<{ n: number }>`select count(*)::int as n from orders where product_id = ${product.id} and status = 'paid' and kind = 'main'`;
+    if ((sold?.n ?? 0) >= product.sales_limit) return fail("Désolé, il n'y a plus de place : toutes les places ont été vendues.", 409);
+  }
+  // Questions du créateur au paiement.
+  const checked = checkAnswers(parseCheckoutFields(product.checkout_fields), body.answers);
+  if (!checked.ok) return fail(checked.error);
 
   // Produit personnalisé : le prénom à écrire dans le livre.
   const personal = parsePersonalization(product.personalization);
@@ -51,7 +64,8 @@ export async function POST(req: Request) {
   }
 
   const bump = body.bump === true && product.bump_price_xof != null;
-  let amount = orderTotal(product.price_xof, product.bump_price_xof, bump);
+  // Prix promo en cours (date de fin et renouvellement compris) : toujours recalculé ici, jamais pris du navigateur.
+  let amount = orderTotal(effectivePrice(product).price, product.bump_price_xof, bump);
 
   let discountId: string | null = null;
   const code = String(body.code ?? "").trim().toUpperCase();
@@ -85,12 +99,12 @@ export async function POST(req: Request) {
     await q`
       insert into orders (reference, product_id, creator_id, variant_id, visitor_id, buyer_email, buyer_name, buyer_phone,
                           amount_xof, bump_included, discount_id, payment_mode, payment_provider, source,
-                          affiliate_link_id, affiliate_bps, ad_context, personalization, creation_input_path, creation_input_name)
+                          affiliate_link_id, affiliate_bps, ad_context, personalization, creation_input_path, creation_input_name, answers)
       values (${reference}, ${product.id}, ${product.creator_id},
               (select id from page_variants where id::text = ${variantId} and product_id = ${product.id}),
               ${visitorId}, ${email}, ${name}, ${phone}, ${amount}, ${bump}, ${discountId}, ${paymentMode}, ${provider}, ${source},
               ${aff?.linkId ?? null}, ${aff?.bps ?? null}, ${adContext ? JSON.stringify(adContext) : null}::jsonb,
-              ${personalName}, ${input?.path ?? null}, ${input?.name ?? null})`;
+              ${personalName}, ${input?.path ?? null}, ${input?.name ?? null}, ${checked.answers ? JSON.stringify(checked.answers) : null}::jsonb)`;
   } catch (error) {
     console.error("[checkout]", error);
     return fail("Impossible de créer la commande.", 500);

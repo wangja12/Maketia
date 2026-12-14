@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { one, q } from "@/lib/db/index.ts";
 import { currentUser } from "@/lib/auth/index.ts";
 import { parseCreation, parsePersonalization } from "@/lib/core/made-to-order.ts";
+import { bannerFor, effectivePrice, parseCheckoutFields, salesCountLabel, spotsLeft, type CountDisplay } from "@/lib/core/selling.ts";
 import { SalesPage, type PublicProduct, type PublicVariant } from "@/components/SalesPage.tsx";
 import { pageExtras } from "@/lib/services/page-extras.ts";
 import { exitOfferFor } from "@/lib/services/affiliation.ts";
@@ -21,8 +22,19 @@ async function load(slug: string) {
     bump_price_xof: number | null;
     personalization: unknown;
     creation: unknown;
+    sale_price_xof: number | null;
+    sale_ends_at: Date | null;
+    sale_renew_days: number | null;
+    checkout_fields: unknown;
+    banner: unknown;
+    sales_limit: number | null;
+    sales_count_display: string;
+    unlisted: boolean;
+    sold: number;
   }>`
-    select id, creator_id, title, type, price_xof, status, bump_title, bump_description, bump_price_xof, personalization, creation
+    select id, creator_id, title, type, price_xof, status, bump_title, bump_description, bump_price_xof, personalization, creation,
+           sale_price_xof, sale_ends_at, sale_renew_days, checkout_fields, banner, sales_limit, sales_count_display, unlisted,
+           (select count(*)::int from orders o where o.product_id = products.id and o.status = 'paid' and o.kind = 'main') as sold
     from products where slug = ${slug}`;
   if (!product) return null;
   const variants = await q<{ id: string; label: string; status: string; weight: number; angle: string; content: unknown; design: unknown; custom_html: string | null }>`
@@ -47,6 +59,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: { absolute: data.product.title },
     description,
     alternates: { canonical: `/p/${slug}` },
+    // Produit masqué : visible seulement avec le lien, jamais dans les moteurs de recherche.
+    ...(data.product.unlisted ? { robots: { index: false, follow: false } } : {}),
     openGraph: { type: "website", title: first?.headline || data.product.title, description },
   };
 }
@@ -85,12 +99,18 @@ export default async function PublicProductPage({
     }));
 
   const extras = await pageExtras(product.id);
+  const sale = effectivePrice(product);
   const publicProduct: PublicProduct = {
     ...extras,
     id: product.id,
     title: product.title,
     type: product.type,
-    priceXof: product.price_xof,
+    priceXof: sale.price,
+    compareAtXof: sale.compareAt,
+    banner: bannerFor(product.banner, sale),
+    spotsLeft: spotsLeft(product.sales_limit, product.sold),
+    salesLabel: salesCountLabel(product.sold, (product.sales_count_display as CountDisplay) ?? "hidden"),
+    fields: parseCheckoutFields(product.checkout_fields),
     bump:
       product.bump_price_xof != null && product.bump_title
         ? { title: product.bump_title, description: product.bump_description, priceXof: product.bump_price_xof }
