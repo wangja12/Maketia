@@ -9,7 +9,7 @@ export function LogoMark({ size = 34 }: { size?: number }) {
 
 /** Logo complet (M en ruban + « aketia »). size = hauteur en pixels. */
 export function Logo({ href = "/", size = 34 }: { href?: string; size?: number }) {
-  const width = Math.round((size * 1412) / 242);
+  const width = Math.round((size * 1200) / 202);
   return (
     <Link href={href} className="logo" aria-label="Maketia, accueil">
       {/* eslint-disable-next-line @next/next/no-img-element */}
