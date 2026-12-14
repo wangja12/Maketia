@@ -549,8 +549,8 @@
   .pg-bento { grid-template-columns: 1fr 1fr 1.2fr; grid-template-areas: "t t i" "p c i"; }
   .pg-bento.pg-bento-noimg { grid-template-columns: 1fr 1fr; grid-template-areas: "t t" "p c"; }
   .pg-tile-img { position: relative; min-height: 260px; }
-  .pg-tile-pic { position: absolute; inset: 12px; width: auto; }
-  .pg-tile-pic img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+  .pg-tile-img > .pg-tile-pic { position: absolute; inset: 12px; width: auto; }
+  .pg-tile-img > .pg-tile-pic img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
   .pg-tile-title { padding: 40px; }
   .pg-bento-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pg-bento-grid li:first-child { grid-column: auto; grid-row: span 2; }
