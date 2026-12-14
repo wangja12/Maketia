@@ -534,3 +534,6 @@ button.linklike { all: unset; color: var(--accent); cursor: pointer; text-decora
   .demo-head { padding: 40px 18px 18px; }
   .example { padding: 44px 18px 24px; }
 }
+
+/* Les ancres ne passent pas sous l'en-tête collant. */
+section[id], [id="questions"] { scroll-margin-top: 84px; }
