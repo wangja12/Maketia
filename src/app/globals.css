@@ -631,3 +631,9 @@ section[id], [id="questions"] { scroll-margin-top: 84px; }
   details.faq p { font-size: 16px; line-height: 26px; }
   .ia-asks li, .ia-steps ol { font-size: 16px; }
 }
+details.tip ol { margin: 14px 0 0; padding-left: 22px; color: var(--text); font-size: 16px; line-height: 1.55; }
+details.tip ol li { margin: 6px 0; }
+.prompt { margin: 14px 0 0; background: var(--butter); border-radius: 12px; padding: 12px 14px; }
+.prompt .prompt-label { display: block; font-size: 13px; font-weight: 600; color: var(--amber-ink); margin-bottom: 6px; }
+details.faq .prompt p { color: var(--text); font-size: 15px; line-height: 1.5; margin: 0 0 10px; }
+details.faq p.tip-note { font-size: 14px; line-height: 1.5; margin-top: 10px; }

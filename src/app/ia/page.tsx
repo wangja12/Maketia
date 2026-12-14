@@ -37,7 +37,7 @@ export default function IaPage() {
           <ol>
             <li>Dans ton tableau de bord, ouvre Réglages puis « Connecter ton IA ».</li>
             <li>Crée une adresse et copie-la.</li>
-            <li>Colle-la dans Claude (Connecteurs) ou dans ChatGPT (mode développeur).</li>
+            <li>Dans Claude : Personnaliser › Connecteurs › + Ajouter › « Ajouter un connecteur personnalisé ». Colle l'adresse. Ça marche même avec un compte gratuit.</li>
           </ol>
           <p className="muted small">Les pages écrites par ton IA arrivent en pause : personne ne les voit tant que tu ne les as pas validées. Tu peux retirer son accès à tout moment.</p>
           <Link className="button" href="/inscription">Créer mon compte</Link>

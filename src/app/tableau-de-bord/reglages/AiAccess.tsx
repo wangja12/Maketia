@@ -65,7 +65,7 @@ export function AiAccess({ keys }: { keys: AiKeyRow[] }) {
             <button type="button" className="secondary" onClick={() => setMade(null)}>J'ai fini</button>
           </div>
           <ol className="small" style={{ marginBottom: 0 }}>
-            <li>Dans Claude : Paramètres, Connecteurs, « Ajouter un connecteur personnalisé ». Colle l'adresse, puis enregistre.</li>
+            <li>Dans Claude : Personnaliser, Connecteurs, + Ajouter, « Ajouter un connecteur personnalisé ». Colle l'adresse, choisis « Sans connexion », puis Ajouter. Un compte gratuit accepte un connecteur personnalisé.</li>
             <li>Dans ChatGPT (mode développeur activé) : ajoute un connecteur avec cette adresse, sans authentification.</li>
             <li>Ensuite, demande par exemple : « Écris une nouvelle page de vente pour mon produit, angle Transformation ».</li>
           </ol>
