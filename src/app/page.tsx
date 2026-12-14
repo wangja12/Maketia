@@ -78,7 +78,7 @@ export default function Home() {
       <section className="cta-box">
         <h2>Tout ce qu'il faut pour vendre tes produits digitaux</h2>
         <p className="sub">Ta page, le paiement en Mobile Money, la livraison et les relances, réunis au même endroit</p>
-        <Capture label="Créer mon espace GRATUIT" />
+        <Capture label="Créer mon compte GRATUIT" />
         <div className="checkline"><Icon name="check" />Pas de carte bancaire</div>
       </section>
 

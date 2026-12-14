@@ -11,6 +11,10 @@
   --accent: #0073ba;
   --accent-dark: #005f99;
   --accent-bright: #00a0ff;
+  /* Violet du logo : troisième couleur, en touches (soulignés, puces, détails), jamais pour les boutons ni les grands fonds. */
+  --violet: #720b64;
+  --violet-bright: #b8219f;
+  --violet-soft: #f8ecf6;
   --ok: #12a150;
   --warn: #c27803;
   --danger: #d92d20;
@@ -67,6 +71,8 @@ nav.top .brand { font-weight: 700; }
 /* Logo Maketia */
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.45rem; color: var(--text); letter-spacing: -0.5px; }
 .logo:hover { text-decoration: none; }
+.logo-img { display: block; height: auto; max-width: 46vw; }
+.logo-mark-img { display: inline-block; flex: none; object-fit: contain; }
 .logo-mark { width: 34px; height: 34px; border-radius: 9px; display: inline-grid; place-items: center; color: #fff; font-weight: 700; font-size: 1.1rem; background: var(--accent); flex: none; }
 
 /* Page de vente publique */
@@ -95,7 +101,7 @@ nav.top .brand { font-weight: 700; }
 
 .hero { background: var(--soft); text-align: center; padding: 72px 24px 56px; }
 .hero h1 { font-size: 75px; line-height: 86px; letter-spacing: -2px; margin: 0 auto; max-width: 1100px; }
-.hero .typed { display: inline-block; min-height: 86px; border-bottom: 6px solid var(--accent-bright); line-height: 80px; }
+.hero .typed { display: inline-block; min-height: 86px; border-bottom: 6px solid var(--violet-bright); line-height: 80px; }
 .hero .caret { display: inline-block; width: 3px; height: 64px; background: var(--text); margin-left: 2px; vertical-align: -6px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .hero .sub { font-size: 20px; line-height: 30px; margin: 32px 0 34px; }
@@ -105,9 +111,9 @@ nav.top .brand { font-weight: 700; }
 .capture button { height: 53px; font-size: 18px; padding: 12px 24px; white-space: nowrap; font-weight: 600; }
 .chips { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
 .chip { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--field); border-radius: 999px; background: #fff; font-size: 17px; color: var(--text); }
-.chip svg { width: 18px; height: 18px; }
+.chip svg { width: 18px; height: 18px; color: var(--violet); }
 .checkline { display: inline-flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 17px; }
-.checkline svg { width: 18px; height: 18px; }
+.checkline svg { width: 18px; height: 18px; color: var(--violet); }
 
 .showcase-band { background: var(--soft); padding: 0 0 40px; overflow: hidden; }
 .showcase { position: relative; height: 430px; }
@@ -128,7 +134,9 @@ nav.top .brand { font-weight: 700; }
 .why .who b { display: block; font-size: 18px; font-weight: 600; }
 .why .who span { color: var(--muted); font-size: 16px; }
 .why .dots { display: flex; gap: 6px; margin-bottom: 14px; }
-.why .dots i { width: 16px; height: 16px; border-radius: 50%; background: var(--accent-bright); display: block; opacity: .85; }
+.why .dots i { width: 16px; height: 16px; border-radius: 50%; background: var(--violet-bright); display: block; opacity: .85; }
+.why .dots i:nth-child(2) { background: var(--violet); }
+.why .dots i:nth-child(3) { background: var(--accent-bright); }
 .why h3 { font-size: 18px; font-weight: 600; margin: 0 0 12px; line-height: 26px; }
 .why p { color: var(--muted); font-size: 17px; line-height: 28px; margin: 0; }
 

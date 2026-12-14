@@ -1,12 +1,21 @@
 // Illustrations de Maketia, dessinées en SVG pour ce site.
 import Link from "next/link";
 
+/** Le M en ruban du logo Maketia, seul (icône). */
 export function LogoMark({ size = 34 }: { size?: number }) {
-  return <span className="logo-mark" aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.5 }}>M</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="logo-mark-img" src="/brand/maketia-m.png" alt="" aria-hidden="true" width={size} height={size} />;
 }
 
+/** Logo complet (M en ruban + « aketia »). size = hauteur en pixels. */
 export function Logo({ href = "/", size = 34 }: { href?: string; size?: number }) {
-  return <Link href={href} className="logo"><LogoMark size={size} />Maketia</Link>;
+  const width = Math.round((size * 1412) / 242);
+  return (
+    <Link href={href} className="logo" aria-label="Maketia, accueil">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/maketia-logo@2x.png" srcSet="/brand/maketia-logo.png 1x, /brand/maketia-logo@2x.png 2x" alt="Maketia" width={width} height={size} className="logo-img" />
+    </Link>
+  );
 }
 
 const T = "#181c39", M = "#8a8fa3", L = "#e8eaf0", B = "#00a0ff", S = "#f4f5f7";

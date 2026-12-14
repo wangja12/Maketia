@@ -4,7 +4,7 @@ import Link from "next/link";
 export function MobileCta() {
   return (
     <div className="mobile-cta">
-      <Link className="button" href="/connexion">Créer mon espace gratuit</Link>
+      <Link className="button" href="/connexion">Créer mon compte gratuit</Link>
     </div>
   );
 }

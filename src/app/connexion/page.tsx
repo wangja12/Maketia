@@ -4,7 +4,7 @@ import { Logo, LogoMark } from "@/components/landing/Art.tsx";
 
 export const metadata = {
   title: "Connexion",
-  description: "Crée ton espace Maketia gratuitement ou connecte-toi avec ton e-mail ou ton compte Google.",
+  description: "Crée ton compte Maketia gratuitement ou connecte-toi avec ton e-mail ou ton compte Google.",
   alternates: { canonical: "/connexion" },
 };
 
@@ -27,7 +27,7 @@ export default async function ConnexionPage({ searchParams }: { searchParams: Pr
       <div className="top"><Logo size={30} /><span className="muted">Français</span></div>
       <div className="auth-card">
         <LogoMark size={52} />
-        <h1>Crée ton espace ou connecte-toi</h1>
+        <h1>Crée ton compte ou connecte-toi</h1>
         {sp.erreur === "lien" && <p className="error">Ce lien de connexion n'est plus valable. Demandes-en un nouveau.</p>}
         {sp.erreur === "google" && <p className="error">La connexion avec Google n'a pas abouti. Réessaie, ou reçois un lien par e-mail.</p>}
         <LoginForm next={next} initialEmail={typeof sp.email === "string" ? sp.email.slice(0, 200) : ""} />
