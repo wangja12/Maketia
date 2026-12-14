@@ -7,7 +7,7 @@
 export const EDITEUR = {
   // ── À remplir avant l'ouverture publique ──
   nom: null as string | null, // Nom et prénoms de l'éditeur, aussi directeur de la publication
-  email: null as string | null, // Adresse e-mail de contact publique
+  email: "maketia.africa@gmail.com" as string | null, // Adresse e-mail de contact publique (donnée par Wang-Ja le 14 déc. 2026)
   ville: "Abidjan" as string | null, // Ville de résidence
 
   // ── Facultatif : affiché seulement une fois renseigné ──
@@ -30,4 +30,4 @@ export const HEBERGEUR = {
   site: "https://vercel.com",
 };
 
-export const MISE_A_JOUR = "13 décembre 2026";
+export const MISE_A_JOUR = "14 décembre 2026";
