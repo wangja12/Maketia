@@ -55,11 +55,24 @@ export interface Theme {
   cards?: boolean;
 }
 
+/** Style d'ensemble d'une page : typographie, formes et façon de raconter. Indépendant de la couleur. */
+export const STYLES = ["classique", "editorial", "lettre", "bento", "cinema", "programme"] as const;
+export type PageStyle = (typeof STYLES)[number];
+export const STYLE_LABELS: Record<PageStyle, string> = {
+  classique: "Classique",
+  editorial: "Éditorial",
+  lettre: "Lettre",
+  bento: "Mosaïque",
+  cinema: "Cinéma",
+  programme: "Programme",
+};
+
 export interface Template {
   id: string;
   name: string;
   angle: Angle;
   themeId: string;
+  style: PageStyle;
   sections: SectionSpec[];
   /** Auteur : « maketia » pour les modèles fournis ; un identifiant de créateur pour la place de marché. */
   author: string;
@@ -70,6 +83,8 @@ export interface PageDesign {
   v: 1;
   templateId: string;
   themeId: string;
+  /** Style d'ensemble (absent sur les pages enregistrées avant les styles : « classique »). */
+  style?: PageStyle;
   /** Couleur principale choisie par le créateur, à la place de celle du thème. */
   accent?: string | null;
   /** Images choisies par le créateur (adresse https ou image envoyée sur Maketia), facultatives :
@@ -128,7 +143,7 @@ export const THEMES: Theme[] = [
  *  différentes. Toutes gardent les mêmes règles : sur-titre de couleur, titres en capitales, images du créateur,
  *  icônes pleines, pas de badges. L'angle change les textes ; le thème change la couleur ; la recette change la mise en page. */
 const R = (...specs: [SectionType, string][]): SectionSpec[] => specs.map(([type, variant]) => ({ type, variant }));
-const RECIPE_LIST: { key: string; name: string; sections: SectionSpec[] }[] = [
+const RECIPE_LIST: { key: string; name: string; style?: PageStyle; sections: SectionSpec[] }[] = [
   // A : la page de référence (texte et image, présentation, questions, gains, offre).
   { key: "a", name: "Référence", sections: R(["hero", "split"], ["contents", "steps"], ["faq", "accordion"], ["benefits", "grid"], ["price", "box"]) },
   // B : ouvre sur la douleur, puis le programme pas à pas, les doutes, une offre en deux colonnes.
@@ -141,6 +156,18 @@ const RECIPE_LIST: { key: string; name: string; sections: SectionSpec[] }[] = [
   { key: "e", name: "Courte", sections: R(["hero", "center"], ["benefits", "list"], ["price", "box"], ["faq", "accordion"]) },
   // F : complète, pour un prix plus élevé : tout ce qui rassure avant de payer.
   { key: "f", name: "Complète", sections: R(["hero", "split"], ["problem", "cards"], ["beforeAfter", "columns"], ["contents", "cards"], ["benefits", "numbers"], ["objections", "cards"], ["price", "split"], ["faq", "accordion"]) },
+  // Styles nouveaux (14 déc. 2026, demande de Wang-Ja : « rien à voir avec les 6 ») : chacun change la typographie,
+  // les formes et la façon de raconter, pas seulement l'ordre des sections.
+  // G : magazine. Titres à empattement en minuscules, filets fins, sommaire comme dans un livre, colonne de lecture.
+  { key: "g", name: "Éditorial", style: "editorial", sections: R(["hero", "editorial"], ["problem", "quote"], ["contents", "toc"], ["benefits", "rules"], ["price", "ticket"], ["faq", "rules"]) },
+  // H : lettre du créateur. Une seule colonne étroite, ton de conversation, prix dans le fil du texte, P.S. à la fin.
+  { key: "h", name: "Lettre", style: "lettre", sections: R(["hero", "letter"], ["problem", "letter"], ["contents", "letter"], ["benefits", "letter"], ["price", "letter"], ["faq", "ps"]) },
+  // I : mosaïque. Tuiles de tailles différentes, coins arrondis, comme une page de produit moderne.
+  { key: "i", name: "Mosaïque", style: "bento", sections: R(["hero", "bento"], ["benefits", "bento"], ["contents", "bento"], ["price", "bento"], ["faq", "accordion"]) },
+  // J : cinéma. Fond sombre, grande image plein écran derrière le titre, gros chiffres.
+  { key: "j", name: "Cinéma", style: "cinema", sections: R(["hero", "cinema"], ["problem", "quote"], ["benefits", "numbers"], ["contents", "timeline"], ["faq", "accordion"], ["price", "box"]) },
+  // K : programme. Comme une fiche de formation d'université : bandeau photo, fiche d'infos, titres en marge.
+  { key: "k", name: "Programme", style: "programme", sections: R(["hero", "program"], ["contents", "syllabus"], ["benefits", "list"], ["faq", "columns"], ["price", "box"]) },
 ];
 /** Recette la plus adaptée à chaque angle, mise en premier pour cet angle. */
 const ANGLE_RECIPE: Record<Angle, string> = { pain: "b", gain: "c", demo: "d", proof: "a", objection: "f", local: "e" };
@@ -162,7 +189,7 @@ const ANGLE_PALETTE: Record<Angle, string> = {
 export const TEMPLATES: Template[] = (Object.keys(ANGLE_RECIPE) as Angle[]).flatMap((angle) =>
   [...RECIPE_LIST]
     .sort((x, y) => Number(y.key === ANGLE_RECIPE[angle]) - Number(x.key === ANGLE_RECIPE[angle]))
-    .map((r) => ({ id: `${angle}-${r.key}`, name: r.name, angle, themeId: ANGLE_PALETTE[angle], sections: r.sections, author: "maketia" })),
+    .map((r) => ({ id: `${angle}-${r.key}`, name: r.name, angle, themeId: ANGLE_PALETTE[angle], style: r.style ?? "classique", sections: r.sections, author: "maketia" })),
 );
 
 /** Nombre de mises en page différentes (recettes). */
@@ -182,7 +209,7 @@ export function pickTemplate(angle: Angle, _salt = 0): Template {
 }
 
 export function designFromTemplate(t: Template): PageDesign {
-  return { v: 1, templateId: t.id, themeId: t.themeId, accent: null, sections: t.sections.map((s) => ({ ...s })) };
+  return { v: 1, templateId: t.id, themeId: t.themeId, style: t.style, accent: null, sections: t.sections.map((s) => ({ ...s })) };
 }
 
 export function defaultDesign(angle: Angle): PageDesign {
@@ -190,17 +217,17 @@ export function defaultDesign(angle: Angle): PageDesign {
 }
 
 const SECTION_VARIANTS: Record<SectionType, string[]> = {
-  hero: ["split", "center", "mirror", "band"],
-  problem: ["cards"],
+  hero: ["split", "center", "mirror", "band", "editorial", "letter", "bento", "cinema", "program"],
+  problem: ["cards", "quote", "letter"],
   promise: ["banner", "quote"],
   beforeAfter: ["columns"],
-  benefits: ["grid", "list", "numbers"],
-  contents: ["steps", "timeline", "cards"],
+  benefits: ["grid", "list", "numbers", "rules", "letter", "bento"],
+  contents: ["steps", "timeline", "cards", "toc", "letter", "bento", "syllabus"],
   objections: ["cards"],
   bonus: ["card"],
   guarantee: ["seal"],
-  price: ["box", "split", "band"],
-  faq: ["accordion", "columns"],
+  price: ["box", "split", "band", "ticket", "letter", "bento"],
+  faq: ["accordion", "columns", "rules", "ps"],
   facts: ["strip"],
   how: ["line"],
   pay: ["strip"],
@@ -234,6 +261,7 @@ export function parseDesign(input: unknown, fallbackAngle: Angle = "pain"): Page
   const themeId = typeof d.themeId === "string" && THEMES.some((t) => t.id === d.themeId) ? d.themeId : base.themeId;
   const templateId = typeof d.templateId === "string" && d.templateId.length <= 80 ? d.templateId : base.templateId;
   const accent = typeof d.accent === "string" && HEX.test(d.accent) ? d.accent : null;
+  const style: PageStyle = (STYLES as readonly string[]).includes(d.style as string) ? (d.style as PageStyle) : templateById(templateId)?.style ?? "classique";
   const heroImage = imageUrl(d.heroImage);
   const aboutImage = imageUrl(d.aboutImage);
   const faqImage = imageUrl(d.faqImage);
@@ -247,7 +275,7 @@ export function parseDesign(input: unknown, fallbackAngle: Angle = "pain"): Page
     sections.push({ type, variant, hidden: !!s.hidden });
   }
   if (!seen.has("price")) sections.push({ type: "price", variant: "box" });
-  return { v: 1, templateId, themeId, accent, heroImage, aboutImage, faqImage, sections: sections.length > 1 ? sections : base.sections };
+  return { v: 1, templateId, themeId, style, accent, heroImage, aboutImage, faqImage, sections: sections.length > 1 ? sections : base.sections };
 }
 
 /** Adresse d'image acceptée : https, ou image envoyée sur Maketia (servie par /api/images). */
@@ -266,8 +294,15 @@ export function sectionVariants(type: SectionType): string[] {
 
 /** Variables CSS du thème, avec la couleur choisie par le créateur si elle existe. */
 export function themeVars(design: PageDesign): Record<string, string> {
-  const t = themeById(design.themeId);
-  const accent = design.accent ?? t.accent;
+  const base = themeById(design.themeId);
+  // Style « Cinéma » : fond presque noir et texte ivoire, quelle que soit la couleur choisie ; la couleur
+  // est éclaircie pour rester lisible et calme sur le fond sombre.
+  const t: Theme =
+    design.style === "cinema"
+      ? { ...base, dark: true, bg: "#0c0d10", surface: "#15171b", text: "#f3f1ec", muted: "#a9a69e", border: "#2a2d33",
+          accent: mix(design.accent ?? base.accent, "#ffffff", 0.55), accentText: "#0c0d10" }
+      : base;
+  const accent = design.style === "cinema" ? t.accent : design.accent ?? t.accent;
   const fonts = { sans: "var(--font-main), system-ui, sans-serif", serif: "var(--font-serif), Georgia, serif", impact: "var(--font-impact), Impact, sans-serif" };
   return {
     "--pg-bg": t.bg,

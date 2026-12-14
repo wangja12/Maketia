@@ -113,7 +113,7 @@ export function PageRenderer({
   const has = (t: SectionType) => visible.some((s) => s.type === t);
 
   const page = (
-    <div className={`pg pg-${theme.id}${theme.dark ? " pg-dark" : ""}`} style={style}>
+    <div className={`pg pg-${theme.id} pg-st-${design.style ?? "classique"}${theme.dark || design.style === "cinema" ? " pg-dark" : ""}`} style={style}>
       {notice}
       {codeHtml && !edit ? (
         <>
@@ -220,6 +220,8 @@ function BuyButton({ c, cta }: { c: SalesPageContent; cta: () => void }) {
 }
 
 function renderSection(s: SectionSpec, x: Ctx, tint: boolean): ReactNode {
+  const styled = renderStyled(s, x, tint);
+  if (styled !== undefined) return styled;
   const { c, product, design } = x;
   const course = product.type === "course";
   const bg = tint ? " pg-tint" : "";
@@ -499,25 +501,42 @@ function renderSection(s: SectionSpec, x: Ctx, tint: boolean): ReactNode {
   }
 }
 
-function Offer({ x, tint, variant }: { x: Ctx; tint: boolean; variant: string }) {
-  const { c, product, cta, checkout } = x;
-  const course = product.type === "course";
-  const items = [
-    course ? `La formation complète, ${c.contents.length} leçons` : `Tout le contenu, ${c.contents.length} parties`,
+/** Ce que contient l'offre, tiré du produit seulement. */
+function offerItems(x: Ctx): string[] {
+  const { c, product } = x;
+  return [
+    product.type === "course" ? `La formation complète, ${c.contents.length} leçons` : `Tout le contenu, ${c.contents.length} parties`,
     ...(c.bonus ? [`En bonus : ${lowerFirst(c.bonus)}`] : []),
   ];
-  const box = (
-    <div className="pg-offer">
-      <p className="pg-offer-price">{nbsp(formatXof(product.priceXof))}</p>
+}
+
+/** Bloc d'achat : le formulaire de paiement (page publique) ou le bouton (aperçu), puis les moyens de paiement. */
+function BuyBlock({ x }: { x: Ctx }) {
+  return (
+    <>
+      <div className="pg-price-box">{x.checkout ?? <BuyButton c={x.c} cta={x.cta} />}</div>
+      {!x.checkout && <PayLogos />}
+    </>
+  );
+}
+
+function OfferBox({ x, className = "" }: { x: Ctx; className?: string }) {
+  return (
+    <div className={`pg-offer${className ? ` ${className}` : ""}`}>
+      <p className="pg-offer-price">{nbsp(formatXof(x.product.priceXof))}</p>
       <ul className="pg-offer-list">
-        {items.map((t, i) => (
+        {offerItems(x).map((t, i) => (
           <li key={i}><FaCheck {...ICO} className="pg-li-ico" /><span>{t}</span></li>
         ))}
       </ul>
-      <div className="pg-price-box">{checkout ?? <BuyButton c={c} cta={cta} />}</div>
-      {!checkout && <PayLogos />}
+      <BuyBlock x={x} />
     </div>
   );
+}
+
+function Offer({ x, tint, variant }: { x: Ctx; tint: boolean; variant: string }) {
+  const { product } = x;
+  const box = <OfferBox x={x} />;
   // Deux colonnes seulement avec une image à montrer à côté de l'offre (une image que la page n'affiche pas déjà).
   // Sinon, l'offre seule : aucune phrase ni liste déjà lue plus haut n'est répétée.
   const side = variant === "split" ? splitImage(x.design) : null;
@@ -542,6 +561,337 @@ function Offer({ x, tint, variant }: { x: Ctx; tint: boolean; variant: string })
       </div>
     </section>
   );
+}
+
+/* ------------------------------------------------------------------
+   Styles nouveaux (14 déc. 2026) : Éditorial, Lettre, Mosaïque, Cinéma, Programme.
+   Chaque variante ci-dessous n'existe que dans un de ces styles. Les textes affichés
+   viennent du contenu de la page ou du produit ; rien n'est inventé.
+   Renvoie undefined pour les variantes du style classique.
+   ------------------------------------------------------------------ */
+function renderStyled(s: SectionSpec, x: Ctx, tint: boolean): ReactNode | undefined {
+  const { c, product, design } = x;
+  const course = product.type === "course";
+  const price = nbsp(formatXof(product.priceXof));
+  const unit = course ? "leçon" : "partie";
+  const key = `${s.type}:${s.variant}`;
+  switch (key) {
+    /* ---------- Éditorial ---------- */
+    case "hero:editorial":
+      return (
+        <header className="pg-sec pg-hero pg-ed-hero">
+          <div className="pg-wrap pg-ed-col">
+            <p className="pg-ed-kicker"><span>{product.title}</span><span>{price}</span></p>
+            <Headline value={c.headline} />
+            <T as="p" className="pg-ed-lead" path="subheadline" value={c.subheadline} />
+            <div className="pg-ed-cta"><BuyButton c={c} cta={x.cta} /></div>
+          </div>
+          <div className="pg-wrap">
+            <ProductImage src={design.heroImage} alt={product.title} slot="hero" className="pg-ed-figure" />
+          </div>
+        </header>
+      );
+    case "problem:quote":
+      return (
+        <section className={`pg-sec pg-quotes${tint ? " pg-tint" : ""}`}>
+          <div className="pg-wrap pg-ed-col">
+            <p className="pg-ed-label">Tu te reconnais ?</p>
+            <ul className="pg-quote-list">
+              {c.problem.map((p, i) => (
+                <li key={i}><T path={`problem.${i}`} value={p} /></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      );
+    case "contents:toc":
+      return (
+        <section className={`pg-sec pg-about${tint ? " pg-tint" : ""}`} id="pg-contenu">
+          <div className="pg-wrap pg-ed-col">
+            <p className="pg-ed-label">{course ? "Au programme" : "Sommaire"}</p>
+            <T as="h2" className="pg-h2" path="promise" value={c.promise} />
+            <ProductImage src={design.aboutImage} alt={product.title} slot="about" className="pg-ed-figure pg-ed-figure-sm" />
+            <ol className="pg-toc">
+              {c.contents.map((b, i) => (
+                <li key={i}>
+                  <T path={`contents.${i}`} value={b} />
+                  <span className="pg-toc-dots" aria-hidden />
+                  <span className="pg-toc-n">{String(i + 1).padStart(2, "0")}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      );
+    case "benefits:rules":
+      return (
+        <section className={`pg-sec pg-gains${tint ? " pg-tint" : ""}`}>
+          <div className="pg-wrap">
+            <div className="pg-ed-col"><p className="pg-ed-label">Ce que tu y gagnes</p></div>
+            <ul className="pg-rules">
+              {c.benefits.slice(0, 4).map((b, i) => (
+                <li key={i}><span className="pg-rules-n" aria-hidden>{String(i + 1).padStart(2, "0")}</span><T as="p" path={`benefits.${i}`} value={b} /></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      );
+    case "price:ticket":
+      return (
+        <section className={`pg-sec pg-offer-sec${tint ? " pg-tint" : ""}`} id="pg-commande">
+          <div className="pg-wrap pg-ed-col">
+            <p className="pg-ed-label">Obtenir {product.title}</p>
+            <OfferBox x={x} className="pg-ticket" />
+          </div>
+        </section>
+      );
+    case "faq:rules":
+      return (
+        <section className={`pg-sec pg-faq${tint ? " pg-tint" : ""}`} id="pg-questions">
+          <div className="pg-wrap pg-ed-col">
+            <p className="pg-ed-label">Tes questions</p>
+            <dl className="pg-qa-rules">
+              {c.faq.map((f, i) => (
+                <div key={i}>
+                  <dt><T path={`faq.${i}.q`} value={f.q} /></dt>
+                  <dd><T path={`faq.${i}.a`} value={f.a} /></dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      );
+
+    /* ---------- Lettre ---------- */
+    case "hero:letter":
+      return (
+        <header className="pg-sec pg-hero pg-letter-sec pg-letter-top">
+          <div className="pg-letter">
+            <p className="pg-letter-kicker">{product.title}</p>
+            <Headline value={c.headline} />
+            <ProductImage src={design.heroImage} alt={product.title} slot="hero" className="pg-letter-img" />
+            <p className="pg-letter-hello">Bonjour,</p>
+            <T as="p" path="subheadline" value={c.subheadline} />
+          </div>
+        </header>
+      );
+    case "problem:letter":
+      return (
+        <section className="pg-sec pg-letter-sec">
+          <div className="pg-letter">
+            <p>Peut-être que tu te reconnais ici :</p>
+            <ul className="pg-letter-list">
+              {c.problem.map((p, i) => (
+                <li key={i}><T path={`problem.${i}`} value={p} /></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      );
+    case "contents:letter":
+      return (
+        <section className="pg-sec pg-letter-sec" id="pg-contenu">
+          <div className="pg-letter">
+            <T as="h2" className="pg-letter-h" path="promise" value={c.promise} />
+            <ProductImage src={design.aboutImage} alt={product.title} slot="about" className="pg-letter-img" />
+            <p>{course ? "Voici le programme, leçon par leçon :" : "Voici ce que tu reçois, partie par partie :"}</p>
+            <ol className="pg-letter-ol">
+              {c.contents.map((b, i) => (
+                <li key={i}><T path={`contents.${i}`} value={b} /></li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      );
+    case "benefits:letter":
+      return (
+        <section className="pg-sec pg-letter-sec">
+          <div className="pg-letter">
+            <p>Concrètement, voici ce que ça change pour toi :</p>
+            <ul className="pg-letter-checks">
+              {c.benefits.slice(0, 6).map((b, i) => (
+                <li key={i}><FaCheck {...ICO} className="pg-li-ico" /><T path={`benefits.${i}`} value={b} /></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      );
+    case "price:letter":
+      return (
+        <section className="pg-sec pg-letter-sec pg-offer-sec" id="pg-commande">
+          <div className="pg-letter">
+            <h2 className="pg-letter-h">Le prix</h2>
+            <p>
+              {offerItems(x).join(". ")}. Le tout pour <b className="pg-letter-price">{price}</b>.
+            </p>
+            <div className="pg-letter-buy"><BuyBlock x={x} /></div>
+          </div>
+        </section>
+      );
+    case "faq:ps":
+      return (
+        <section className="pg-sec pg-letter-sec pg-faq" id="pg-questions">
+          <div className="pg-letter">
+            {c.faq.map((f, i) => (
+              <div key={i} className="pg-ps">
+                <p className="pg-ps-q"><span className="pg-ps-tag">{"P." + "P.".repeat(i) + "S."}</span> <T path={`faq.${i}.q`} value={f.q} /></p>
+                <T as="p" path={`faq.${i}.a`} value={f.a} />
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+
+    /* ---------- Mosaïque ---------- */
+    case "hero:bento":
+      return (
+        <header className="pg-sec pg-hero pg-bento-hero">
+          <div className={`pg-wrap pg-bento${design.heroImage || x.edit ? "" : " pg-bento-noimg"}`}>
+            <div className="pg-tile pg-tile-title">
+              <p className="pg-over">{product.title}</p>
+              <Headline value={c.headline} />
+              <T as="p" className="pg-lead" path="subheadline" value={c.subheadline} />
+            </div>
+            {(design.heroImage || x.edit) && (
+              <div className="pg-tile pg-tile-img"><ProductImage src={design.heroImage} alt={product.title} slot="hero" className="pg-tile-pic" /></div>
+            )}
+            <div className="pg-tile pg-tile-price">
+              <p className="pg-tile-label">{course ? `${c.contents.length} leçons` : `${c.contents.length} parties`}</p>
+              <p className="pg-tile-big">{price}</p>
+            </div>
+            <div className="pg-tile pg-tile-cta"><BuyButton c={c} cta={x.cta} /></div>
+          </div>
+        </header>
+      );
+    case "benefits:bento": {
+      const icons = [FaArrowTrendUp, FaClock, FaCircleCheck, FaCheck];
+      return (
+        <section className="pg-sec pg-gains">
+          <div className="pg-wrap">
+            <Head over={product.title} title="Ce que tu y gagnes" />
+            <ul className="pg-bento-grid">
+              {c.benefits.slice(0, 4).map((b, i) => {
+                const Ico = icons[i % icons.length];
+                return (
+                  <li key={i} className={`pg-tile${i === 0 ? " pg-tile-wide pg-tile-accent" : ""}`}>
+                    <Ico {...ICO} className="pg-ico pg-tile-ico" />
+                    <T as="p" path={`benefits.${i}`} value={b} />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      );
+    }
+    case "contents:bento":
+      return (
+        <section className="pg-sec pg-about" id="pg-contenu">
+          <div className="pg-wrap">
+            <Head over={product.title} title={`C'est quoi, ${product.title} ?`} />
+            <div className="pg-bento-about">
+              <div className="pg-tile pg-tile-promise">
+                <T as="h3" className="pg-h3" path="promise" value={c.promise} />
+                <ProductImage src={design.aboutImage} alt={product.title} slot="about" className="pg-tile-pic" />
+              </div>
+              <ol className="pg-bento-list">
+                {c.contents.map((b, i) => (
+                  <li key={i} className="pg-tile"><span className="pg-tile-label">{unit} {i + 1}</span><T path={`contents.${i}`} value={b} /></li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+      );
+    case "price:bento":
+      return (
+        <section className="pg-sec pg-offer-sec" id="pg-commande">
+          <div className="pg-wrap">
+            <Head over={product.title} title={`Obtiens ${product.title}`} />
+            <div className="pg-bento-offer">
+              <div className="pg-tile pg-tile-accent">
+                <p className="pg-tile-label">Tu reçois</p>
+                <ul className="pg-offer-list">
+                  {offerItems(x).map((t, i) => (
+                    <li key={i}><FaCheck {...ICO} className="pg-li-ico" /><span>{t}</span></li>
+                  ))}
+                </ul>
+              </div>
+              <div className="pg-tile pg-tile-pay">
+                <p className="pg-offer-price">{price}</p>
+                <BuyBlock x={x} />
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+
+    /* ---------- Cinéma ---------- */
+    case "hero:cinema":
+      return (
+        <header className={`pg-hero pg-cinema${design.heroImage ? "" : " pg-cinema-noimg"}`}>
+          {design.heroImage && <img className="pg-cinema-bg" src={design.heroImage} alt="" decoding="async" loading="eager" />}
+          <div className="pg-wrap pg-cinema-in">
+            <p className="pg-over">{product.title}</p>
+            <Headline value={c.headline} />
+            <T as="p" className="pg-lead" path="subheadline" value={c.subheadline} />
+            <div className="pg-cinema-cta">
+              <BuyButton c={c} cta={x.cta} />
+              <p className="pg-hero-price"><b>{price}</b></p>
+            </div>
+          </div>
+        </header>
+      );
+
+    /* ---------- Programme ---------- */
+    case "hero:program":
+      return (
+        <header className="pg-hero pg-program">
+          <div className={`pg-program-banner${design.heroImage ? "" : " pg-program-noimg"}`}>
+            {design.heroImage && <img src={design.heroImage} alt="" decoding="async" loading="eager" />}
+            <div className="pg-wrap pg-program-title">
+              <p className="pg-over">{product.title}</p>
+              <Headline value={c.headline} />
+            </div>
+          </div>
+          <div className="pg-sec pg-program-info">
+            <div className="pg-wrap">
+              <dl className="pg-facts">
+                <div><dt>Format</dt><dd>{course ? "Formation en ligne" : "Produit à télécharger"}</dd></div>
+                <div><dt>Contenu</dt><dd>{c.contents.length} {unit}s</dd></div>
+                <div><dt>Prix</dt><dd>{price}</dd></div>
+              </dl>
+              <div className="pg-program-intro">
+                <T as="p" className="pg-lead" path="subheadline" value={c.subheadline} />
+                <BuyButton c={c} cta={x.cta} />
+              </div>
+            </div>
+          </div>
+        </header>
+      );
+    case "contents:syllabus":
+      return (
+        <section className={`pg-sec pg-about${tint ? " pg-tint" : ""}`} id="pg-contenu">
+          <div className="pg-wrap pg-side">
+            <header className="pg-side-head">
+              <p className="pg-over">{course ? "Programme" : "Contenu"}</p>
+              <h2 className="pg-h2">{course ? "Leçon par leçon" : "Partie par partie"}</h2>
+            </header>
+            <div>
+              <T as="h3" className="pg-h3" path="promise" value={c.promise} />
+              <ol className="pg-syllabus">
+                {c.contents.map((b, i) => (
+                  <li key={i}><span className="pg-syl-n">{unit} {String(i + 1).padStart(2, "0")}</span><T path={`contents.${i}`} value={b} /></li>
+                ))}
+              </ol>
+              <ProductImage src={design.aboutImage} alt={product.title} slot="about" className="pg-syl-img" />
+            </div>
+          </div>
+        </section>
+      );
+    default:
+      return undefined;
+  }
 }
 
 function splitImage(d: PageDesign): string | null {

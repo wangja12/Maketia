@@ -587,7 +587,7 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
 function guide(site: string) {
   return {
     angles: ANGLE_LIST.map((a) => ({ angle: a, nom: ANGLES[a].label, emotion: ANGLES[a].emotion, idee: ANGLES[a].brief })),
-    modeles: TEMPLATES.map((t) => ({ templateId: t.id, mise_en_page: t.name, angle: t.angle, sections: t.sections.map((x) => `${x.type}:${x.variant}`) })),
+    modeles: TEMPLATES.map((t) => ({ templateId: t.id, mise_en_page: t.name, style: t.style, angle: t.angle, sections: t.sections.map((x) => `${x.type}:${x.variant}`) })),
     couleurs: PALETTE_IDS.map((id) => ({ themeId: id, nom: themeById(id).name, couleur: themeById(id).accent })),
     note_couleurs: "Cinq couleurs sobres seulement : un modèle est une mise en page, pas une couleur.",
     sections_affichees: ["hero", "problem", "beforeAfter", "contents", "benefits", "objections", "faq", "ctaband", "price"].map((s) => ({ type: s, nom: SECTION_LABELS[s as keyof typeof SECTION_LABELS] })),

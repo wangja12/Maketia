@@ -16,13 +16,15 @@ test("chaque angle a au moins deux modèles, tous avec une section prix", () => 
   assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, TEMPLATES.length);
 });
 
-test("un modèle est une mise en page : six recettes différentes par angle, cinq couleurs sobres seulement", async () => {
-  const { PALETTE_IDS, RECIPE_COUNT } = await import("../src/lib/core/design.ts");
-  assert.equal(RECIPE_COUNT, 6);
+test("un modèle est une mise en page : onze recettes différentes par angle, cinq couleurs sobres seulement", async () => {
+  const { PALETTE_IDS, RECIPE_COUNT, STYLES } = await import("../src/lib/core/design.ts");
+  assert.equal(RECIPE_COUNT, 11);
   for (const a of ANGLE_LIST) {
     const mine = TEMPLATES.filter((t) => t.angle === a);
-    assert.equal(mine.length, 6);
-    assert.equal(new Set(mine.map((t) => JSON.stringify(t.sections))).size, 6, a);
+    assert.equal(mine.length, 11);
+    assert.equal(new Set(mine.map((t) => JSON.stringify(t.sections))).size, 11, a);
+    // Les six styles sont proposés pour chaque angle.
+    assert.equal(new Set(mine.map((t) => t.style)).size, STYLES.length, a);
     assert.equal(mine[0].id, pickTemplate(a).id);
   }
   assert.equal(PALETTE_IDS.length, 5);
@@ -116,4 +118,17 @@ test("images de page : https ou image envoyée sur Maketia, rien d'autre", async
   assert.equal(imageUrl(`/api/images?p=${encodeURIComponent("produits/u1/p1/fichier-vendu.pdf")}`), null);
   assert.equal(imageUrl("javascript:alert(1)"), null);
   assert.equal(imageUrl("http://exemple.com/a.jpg"), null);
+});
+
+test("le style suit le modèle et se vérifie à la lecture", async () => {
+  const { designFromTemplate, templateById, parseDesign, themeVars } = await import("../src/lib/core/design.ts");
+  const g = designFromTemplate(templateById("pain-g")!);
+  assert.equal(g.style, "editorial");
+  // Un style inconnu est remplacé par celui du modèle.
+  assert.equal(parseDesign({ ...g, style: "nimporte" }).style, "editorial");
+  // Ancienne page sans style : celui de son modèle, « classique » pour les six premiers.
+  assert.equal(parseDesign({ templateId: "pain-b", sections: g.sections }).style, "classique");
+  // Cinéma : fond sombre et texte clair, quelle que soit la couleur choisie.
+  const j = themeVars(designFromTemplate(templateById("gain-j")!));
+  assert.equal(j["--pg-bg"], "#0c0d10");
 });

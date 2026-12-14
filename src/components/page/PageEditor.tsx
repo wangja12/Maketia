@@ -43,10 +43,19 @@ const VARIANT_LABELS: Record<string, string> = {
   dark: "Sombre",
   accordion: "Accordéon",
   card: "Encadré",
-  bento: "Bande",
+  bento: "Mosaïque",
   strip: "Bande",
   line: "Étapes",
   photo: "Bandeau",
+  editorial: "Magazine",
+  letter: "Lettre",
+  cinema: "Plein écran",
+  program: "Bandeau et fiche",
+  toc: "Sommaire",
+  rules: "Filets",
+  ticket: "Encadré fin",
+  ps: "P.S.",
+  syllabus: "Programme",
 };
 
 function getPath(c: SalesPageContent, path: string): string {
