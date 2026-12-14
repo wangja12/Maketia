@@ -78,7 +78,7 @@ export default function Home() {
       <section className="hero">
         <p className="kicker-line">Pour les créateurs d'Afrique</p>
         <h1>Vends tes <span className="mark">e-books, formations</span> et fichiers</h1>
-        <p className="sub">Tes clients paient en Wave, Orange Money, MTN ou Moov. Maketia livre et relance pour toi.</p>
+        <p className="sub">Tes clients paient par Wave, Orange Money, MTN ou Moov. Maketia livre et relance pour toi.</p>
         <Capture label="Commencer" />
         <p className="nocard"><FaCheck aria-hidden="true" />Gratuit, sans carte bancaire</p>
         <ul className="points">
