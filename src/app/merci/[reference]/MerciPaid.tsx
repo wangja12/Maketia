@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { FaCircleCheck, FaDownload, FaPlay } from "react-icons/fa6";
 import { formatXof } from "@/lib/core/money.ts";
-import { UpsellOffer } from "@/components/UpsellOffer.tsx";
+import { AfterPurchaseOffers, type MaketiaOfferView } from "@/components/UpsellOffer.tsx";
 
 export interface MerciLink {
   id: string;
@@ -20,6 +20,7 @@ export function MerciPaid(props: {
   ttlHours: number;
   links: MerciLink[];
   upsell: { title: string; pitch: string | null; priceXof: number } | null;
+  maketiaOffer?: MaketiaOfferView | null;
   parentReference: string | null;
 }) {
   const { reference, links, upsell } = props;
@@ -69,7 +70,7 @@ export function MerciPaid(props: {
           <p>Le créateur n'a pas encore ajouté de fichier. Reviens sur cette page un peu plus tard, ou réponds à l'e-mail reçu.</p>
         </div>
       )}
-      {upsell && <UpsellOffer reference={reference} offer={upsell} />}
+      {(upsell || props.maketiaOffer) && <AfterPurchaseOffers reference={reference} upsell={upsell} maketia={props.maketiaOffer ?? null} />}
       <p className="small muted">
         Tous tes achats restent dans <Link href="/mes-achats">Mes achats</Link> : il suffit de ton e-mail ou de ton numéro.
       </p>

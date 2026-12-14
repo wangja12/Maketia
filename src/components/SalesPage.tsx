@@ -1,5 +1,6 @@
 "use client";
 import { PaymentLogos } from "./PaymentLogos.tsx";
+import { ExitOffer, type ExitOfferData } from "./ExitOffer.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pickVariant } from "@/lib/core/abtest.ts";
 import { formatXof } from "@/lib/core/money.ts";
@@ -44,7 +45,7 @@ function send(payload: Record<string, unknown>) {
   else fetch("/api/track", { method: "POST", body, keepalive: true }).catch(() => {});
 }
 
-export function SalesPage({ product, variants, forcedLabel }: { product: PublicProduct; variants: PublicVariant[]; forcedLabel?: string | null }) {
+export function SalesPage({ product, variants, forcedLabel, exitOffer }: { product: PublicProduct; variants: PublicVariant[]; forcedLabel?: string | null; exitOffer?: ExitOfferData | null }) {
   const [vid, setVid] = useState<string | null>(null);
   const [params, setParams] = useState<URLSearchParams | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
@@ -95,6 +96,8 @@ export function SalesPage({ product, variants, forcedLabel }: { product: PublicP
   }
 
   return (
+    <>
+    {exitOffer && !preview && <ExitOffer productId={product.id} offer={exitOffer} />}
     <PageRenderer
       content={c}
       design={design}
@@ -108,6 +111,7 @@ export function SalesPage({ product, variants, forcedLabel }: { product: PublicP
         </div>
       }
     />
+    </>
   );
 }
 

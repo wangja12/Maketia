@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 const ITEMS = [
   { href: "/tableau-de-bord", label: "Mes produits", exact: true },
   { href: "/tableau-de-bord/produits/nouveau", label: "Nouveau produit", exact: true },
+  { href: "/tableau-de-bord/affiliation", label: "Affiliation", exact: false },
   { href: "/tableau-de-bord/reglages", label: "Réglages", exact: false },
 ];
 

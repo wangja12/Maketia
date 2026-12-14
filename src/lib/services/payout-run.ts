@@ -23,7 +23,11 @@ export async function runPayouts(now = new Date()): Promise<{ payouts: number; s
       select id, amount_xof from orders
       where creator_id = ${c.id} and status = 'paid' and payment_mode = 'platform' and payout_id is null and paid_at <= ${cutoff}`;
     if (!orders.length) continue;
-    const total = orders.reduce((s, o) => s + computeSplit(o.amount_xof, c.commission_bps).creator, 0);
+    // Part des affiliés payée par Maketia sur ces ventes : retirée du versement du créateur.
+    const aff = await one<{ n: number }>`
+      select coalesce(sum(amount_xof), 0)::int as n from commissions
+      where order_id = any(${orders.map((o) => o.id)}::uuid[]) and kind = 'affiliate' and payer = 'platform' and status <> 'cancelled'`;
+    const total = orders.reduce((s, o) => s + computeSplit(o.amount_xof, c.commission_bps).creator, 0) - (aff?.n ?? 0);
     if (total < 500) continue;
 
     const payout = await one<{ id: string }>`
@@ -80,5 +84,55 @@ export async function runPayouts(now = new Date()): Promise<{ payouts: number; s
     }
     count++;
   }
+  count += await payCommissions(now);
   return { payouts: count, skipped: "" };
+}
+
+/**
+ * Commissions dues par Maketia (affiliés des ventes encaissées par Maketia, parts des offres Maketia) :
+ * regroupées par bénéficiaire, une fois le délai passé, vers son numéro Mobile Money.
+ */
+async function payCommissions(now: Date): Promise<number> {
+  const due = await q<{ beneficiary_id: string; total: number; ids: string[]; payout_name: string | null; payout_phone: string | null; payout_operator: string | null }>`
+    select c.beneficiary_id, sum(c.amount_xof)::int as total, array_agg(c.id::text) as ids,
+           p.payout_name, p.payout_phone, p.payout_operator
+    from commissions c join profiles p on p.id = c.beneficiary_id
+    where c.payer = 'platform' and c.status = 'pending' and c.payout_id is null and c.available_at <= ${now.toISOString()}
+      and p.payout_phone is not null and p.payout_operator is not null
+    group by c.beneficiary_id, p.payout_name, p.payout_phone, p.payout_operator`;
+  let count = 0;
+  for (const d of due) {
+    if (d.total < 500 || !d.payout_phone || !d.payout_operator) continue;
+    const payout = await one<{ id: string }>`
+      insert into payouts (creator_id, amount_xof, mobile, operator)
+      values (${d.beneficiary_id}, ${d.total}, ${d.payout_phone}, ${d.payout_operator}) returning id`;
+    if (!payout) continue;
+    await q`update commissions set payout_id = ${payout.id} where id = any(${d.ids}::uuid[]) and payout_id is null`;
+    if (!envOptional("GENIUSPAY_PAYOUT_WALLET_ID")) {
+      await q`update payouts set status = 'manual' where id = ${payout.id}`;
+      count++;
+      continue;
+    }
+    try {
+      const res = await geniusPayPayout({
+        amountXof: d.total,
+        name: d.payout_name,
+        phone: d.payout_phone,
+        operator: d.payout_operator as "wave" | "orange" | "mtn" | "moov",
+        idempotencyKey: payout.id,
+      });
+      const ok = res.status === "completed";
+      await q`
+        update payouts set status = ${ok ? "succeeded" : "processing"}, provider_ref = ${res.reference}, fee_xof = ${res.fees}, sent_at = now()
+        where id = ${payout.id}`;
+      if (ok) await q`update commissions set status = 'paid', paid_at = now() where payout_id = ${payout.id}`;
+      await notifyCreator(d.beneficiary_id, "payout", "Commissions versées", `💸 ${formatXof(d.total)} de commissions viennent d'être envoyés sur ton numéro Mobile Money.`);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "erreur inconnue";
+      await q`update payouts set status = 'failed', error = ${msg}, sent_at = now() where id = ${payout.id}`;
+      await q`update commissions set payout_id = null where payout_id = ${payout.id}`;
+    }
+    count++;
+  }
+  return count;
 }

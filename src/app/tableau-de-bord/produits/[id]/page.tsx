@@ -29,6 +29,10 @@ import { storageDriver } from "@/lib/storage.ts";
 import { LessonUploader } from "./LessonUploader.tsx";
 import { pageExtras } from "@/lib/services/page-extras.ts";
 import { humanSize } from "@/lib/core/reviews.ts";
+import { AffiliationPanel, OfferSettingsPanel } from "./AffiliationPanel.tsx";
+import { effectiveAffiliateBps } from "@/lib/core/affiliation.ts";
+import { maketiaReferralBps } from "@/lib/services/affiliation.ts";
+import { markCommissionPaid, setAffiliateBlocked, setMaketiaOffer, setPartnerRate } from "../../affiliation-actions.ts";
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pages?: string }> }) {
   const sp = await searchParams;
@@ -58,11 +62,38 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     sample_path: string | null;
     sample_filename: string | null;
     sample_size: string | number | null;
+    category: string | null;
+    affiliate_bps: number | null;
+    affiliate_bps_next: number | null;
+    affiliate_bps_next_at: string | Date | null;
+    affiliate_ends_at: string | Date | null;
+    affiliate_private: boolean;
+    affiliate_invite: string | null;
+    affiliate_notes: string | null;
+    maketia_offer: boolean;
+    accepts_maketia_offer: boolean;
+    exit_offer: string;
+    exit_product_id: string | null;
   }>`select * from products where id = ${id} and creator_id = ${user.id}`;
   if (!product) return notFound();
 
-  const otherProducts = await q<{ id: string; title: string }>`
-    select id, title from products where creator_id = ${user.id} and id <> ${id} order by created_at desc limit 50`;
+  const otherProducts = await q<{ id: string; title: string; price_xof: number; status: string }>`
+    select id, title, price_xof, status from products where creator_id = ${user.id} and id <> ${id} order by created_at desc limit 50`;
+  const me = await one<{ commission_bps: number; is_platform_owner: boolean }>`select commission_bps, is_platform_owner from profiles where id = ${user.id}`;
+  const [affiliates, owed] = await Promise.all([
+    q<{ id: string; code: string; clicks: number; blocked: boolean; bps_override: number | null; name: string | null; email: string; sales: number; earned: number }>`
+      select l.id, l.code, l.clicks, l.blocked, l.bps_override, a.display_name as name, a.email,
+             (select count(*)::int from orders o where o.affiliate_link_id = l.id and o.status = 'paid') as sales,
+             (select coalesce(sum(c.amount_xof), 0)::int from commissions c join orders o on o.id = c.order_id
+               where o.affiliate_link_id = l.id and c.kind = 'affiliate' and c.status <> 'cancelled') as earned
+      from affiliate_links l join profiles a on a.id = l.affiliate_id
+      where l.product_id = ${id} and l.source = 'affiliate' order by earned desc, l.created_at limit 100`,
+    q<{ id: string; amount_xof: number; created_at: string | Date; reference: string; name: string | null; email: string; payout_phone: string | null }>`
+      select c.id, c.amount_xof, c.created_at, o.reference, a.display_name as name, a.email, a.payout_phone
+      from commissions c join orders o on o.id = c.order_id join profiles a on a.id = c.beneficiary_id
+      where o.product_id = ${id} and o.creator_id = ${user.id} and c.payer = 'creator' and c.status = 'pending'
+      order by c.created_at limit 100`,
+  ]);
 
   const [files, modules, lessons, variants, metrics, extras, reviews] = await Promise.all([
     q<{ id: string; filename: string; size_bytes: string | number | null; is_bump: boolean }>`
@@ -219,6 +250,109 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           }}
           otherProducts={otherProducts}
         />
+      </section>
+
+      <section className="card" id="affiliation">
+        <h2>Affiliation</h2>
+        <p className="small muted">
+          D'autres personnes recommandent ton produit avec leur lien et touchent une part de chaque vente qu'elles amènent.
+          Le dernier lien cliqué compte pendant 30 jours.
+        </p>
+        <AffiliationPanel
+          productId={id}
+          priceXof={product.price_xof}
+          platformBps={me?.commission_bps ?? 700}
+          category={product.category}
+          bps={product.affiliate_bps}
+          nextBps={product.affiliate_bps_next}
+          nextAt={product.affiliate_bps_next_at ? new Date(product.affiliate_bps_next_at).toISOString() : null}
+          endsAt={product.affiliate_ends_at ? new Date(product.affiliate_ends_at).toISOString() : null}
+          isPrivate={product.affiliate_private}
+          inviteUrl={product.affiliate_invite ? `${siteUrl()}/tableau-de-bord/affiliation?produit=${id}&cle=${product.affiliate_invite}` : null}
+          notes={product.affiliate_notes}
+        />
+        {affiliates.length > 0 && (
+          <>
+            <h3>Tes affiliés</h3>
+            <div className="table-scroll">
+              <table>
+                <thead><tr><th>Affilié</th><th>Clics</th><th>Ventes</th><th>Commissions</th><th>Part</th><th></th></tr></thead>
+                <tbody>
+                  {affiliates.map((a) => (
+                    <tr key={a.id}>
+                      <td>{a.name || a.email}{a.blocked && <span className="badge warn"> bloqué</span>}</td>
+                      <td>{a.clicks}</td>
+                      <td>{a.sales}</td>
+                      <td>{formatXof(a.earned)}</td>
+                      <td>
+                        <form action={setPartnerRate} className="row" style={{ gap: 6 }}>
+                          <input type="hidden" name="link_id" value={a.id} />
+                          <input name="percent" inputMode="decimal" style={{ width: 70 }} aria-label="Part personnelle en %"
+                            defaultValue={a.bps_override != null ? a.bps_override / 100 : ""}
+                            placeholder={(() => { const b = effectiveAffiliateBps(product); return b != null ? String(b / 100) : ""; })()} />
+                          <button type="submit" className="secondary small-btn">OK</button>
+                        </form>
+                      </td>
+                      <td>
+                        <form action={setAffiliateBlocked}>
+                          <input type="hidden" name="link_id" value={a.id} />
+                          <input type="hidden" name="blocked" value={a.blocked ? "0" : "1"} />
+                          <button type="submit" className="link small">{a.blocked ? "Débloquer" : "Bloquer"}</button>
+                        </form>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="small muted">Une part personnelle remplace la part du produit pour cet affilié seulement. Laisse vide pour revenir à la part du produit.</p>
+          </>
+        )}
+        {owed.length > 0 && (
+          <>
+            <h3>Commissions à verser à tes affiliés</h3>
+            <p className="small muted">
+              Ces ventes ont été encaissées sur ton compte : c'est toi qui verses la part de l'affilié, puis tu la marques comme versée.
+            </p>
+            <ul className="plain-list">
+              {owed.map((c) => (
+                <li key={c.id} className="row">
+                  <span><b>{formatXof(c.amount_xof)}</b> à {c.name || c.email}{c.payout_phone ? ` (${c.payout_phone})` : ""} · vente {c.reference}</span>
+                  <form action={markCommissionPaid}>
+                    <input type="hidden" name="commission_id" value={c.id} />
+                    <button type="submit" className="secondary small-btn">Marquer versée</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="card" id="offres-maketia">
+        <h2>Offre Maketia et offre de départ</h2>
+        {me?.is_platform_owner ? (
+          <>
+            <p className="small muted">Ce produit appartient à Maketia. Tu peux le proposer aux acheteurs des autres créateurs.</p>
+            <p>{product.maketia_offer ? <span className="badge ok">proposé aux autres créateurs</span> : <span className="badge">pas proposé</span>}</p>
+            <form action={setMaketiaOffer}>
+              <input type="hidden" name="product_id" value={id} />
+              <input type="hidden" name="on" value={product.maketia_offer ? "0" : "1"} />
+              <button type="submit" className="secondary">{product.maketia_offer ? "Ne plus le proposer" : "Le proposer comme offre Maketia"}</button>
+            </form>
+            {!product.category && <p className="small error">Choisis sa catégorie dans le bloc Affiliation : sans elle, il n'est jamais proposé.</p>}
+          </>
+        ) : (
+          <OfferSettingsPanel
+            productId={id}
+            category={product.category}
+            acceptsMaketiaOffer={product.accepts_maketia_offer}
+            sharePercent={maketiaReferralBps() / 100}
+            exitOffer={product.exit_offer}
+            exitProductId={product.exit_product_id}
+            cheaperProducts={otherProducts.filter((p) => p.status === "published" && p.price_xof < product.price_xof)}
+          />
+        )}
       </section>
 
       {product.type === "file" ? (

@@ -6,6 +6,7 @@ import { siteUrl } from "../env.ts";
 import { sendMail } from "./email.ts";
 import { notifyCreator } from "./notify.ts";
 import { channelLabel } from "./paystack.ts";
+import { recordCommissions } from "./affiliation.ts";
 
 /**
  * Passe une commande à « payée » et livre l'accès. Idempotent : un webhook reçu deux fois ne livre qu'une fois.
@@ -55,6 +56,13 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     where id = ${order.id} and status <> 'paid'
     returning id`;
   if (!updated.length) return "already";
+
+  // Commissions (affilié, ou créateur qui a amené l'acheteur vers une offre Maketia). Une erreur ici ne bloque pas la livraison.
+  try {
+    await recordCommissions(order.id);
+  } catch (e) {
+    console.error(`[fulfill] commissions ${reference}`, e);
+  }
 
   if (order.delivers_access) {
     await q`

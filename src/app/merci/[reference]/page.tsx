@@ -6,6 +6,7 @@ import { downloadLink } from "@/lib/services/downloads.ts";
 import { formatXof } from "@/lib/core/money.ts";
 import { MerciPaid } from "./MerciPaid.tsx";
 import { AutoRefresh } from "./AutoRefresh.tsx";
+import { maketiaOfferAfter } from "@/lib/services/affiliation.ts";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Merci pour ton achat", robots: { index: false, follow: false } };
@@ -34,8 +35,9 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
     upsell_price_xof: number | null;
     parent_reference: string | null;
     parent_upsell_title: string | null;
+    creator_id: string;
   }>`
-    select o.id, o.status, o.amount_xof, o.buyer_email, o.product_id, p.title, p.type, p.slug, p.download_ttl_hours,
+    select o.id, o.creator_id, o.status, o.amount_xof, o.buyer_email, o.product_id, p.title, p.type, p.slug, p.download_ttl_hours,
            o.kind, o.delivers_access, p.upsell_title, p.upsell_description, p.upsell_price_xof,
            po.reference as parent_reference, pp.upsell_title as parent_upsell_title
     from orders o
@@ -92,8 +94,18 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
   let upsell: { title: string; pitch: string | null; priceXof: number } | null = null;
   if (order.kind === "main" && order.upsell_title && order.upsell_price_xof != null) {
     const taken = await one<{ n: number }>`
-      select count(*)::int as n from orders where parent_order_id = ${order.id} and status = 'paid'`;
+      select count(*)::int as n from orders where parent_order_id = ${order.id} and kind = 'upsell' and status = 'paid'`;
     if (!taken || taken.n === 0) upsell = { title: order.upsell_title, pitch: order.upsell_description, priceXof: order.upsell_price_xof };
+  }
+
+  // Offre Maketia : après l'offre du créateur, seulement si le créateur l'accepte et que rien ne lui fait concurrence.
+  let maketiaOffer: Awaited<ReturnType<typeof maketiaOfferAfter>> = null;
+  if (order.kind === "main") {
+    try {
+      maketiaOffer = await maketiaOfferAfter({ ...order, reference });
+    } catch (e) {
+      console.error("[merci] offre Maketia", e);
+    }
   }
 
   const grant = await one<{ id: string; includes_bump: boolean }>`
@@ -117,7 +129,8 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       ttlHours={product.download_ttl_hours}
       links={links.map((l) => ({ id: l.id, filename: l.filename, url: l.url, size: Number(l.size_bytes ?? 0) }))}
       upsell={upsell}
-      parentReference={order.kind === "upsell" ? order.parent_reference : null}
+      maketiaOffer={maketiaOffer && { productId: maketiaOffer.productId, title: maketiaOffer.title, pitch: maketiaOffer.pitch, priceXof: maketiaOffer.priceXof }}
+      parentReference={order.kind !== "main" ? order.parent_reference : null}
     />
   );
 }

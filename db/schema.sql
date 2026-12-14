@@ -370,3 +370,97 @@ create table if not exists reviews (
 ;
 create index if not exists reviews_product_idx on reviews (product_id, status, created_at desc)
 ;
+-- Affiliation, offres Maketia et offre de départ (14 déc. 2026) ------------------------------------------------
+-- Catégorie du produit : sert au catalogue d'affiliation et à ne jamais proposer un produit concurrent.
+alter table products add column if not exists category text
+;
+-- Affiliation ouverte quand affiliate_bps n'est pas nul (part de l'affilié, en points de base).
+alter table products add column if not exists affiliate_bps integer
+;
+alter table products drop constraint if exists products_affiliate_bps_check
+;
+alter table products add constraint products_affiliate_bps_check check (affiliate_bps is null or affiliate_bps between 500 and 8000)
+;
+-- Une baisse de part ne s'applique qu'après un préavis : nouvelle part et date d'effet.
+alter table products add column if not exists affiliate_bps_next integer
+;
+alter table products add column if not exists affiliate_bps_next_at timestamptz
+;
+-- Fin de l'affiliation (préavis quand le créateur la ferme alors que des affiliés ont un lien).
+alter table products add column if not exists affiliate_ends_at timestamptz
+;
+-- Produit masqué du catalogue : seuls les affiliés invités par le lien du créateur le voient.
+alter table products add column if not exists affiliate_private boolean not null default false
+;
+alter table products add column if not exists affiliate_invite text
+;
+alter table products add column if not exists affiliate_notes text
+;
+-- Produit de Maketia proposé aux acheteurs des autres créateurs (seulement pour le propriétaire de la plateforme).
+alter table products add column if not exists maketia_offer boolean not null default false
+;
+-- Le créateur accepte que Maketia propose une offre après l'achat sur sa page (il touche une part).
+alter table products add column if not exists accepts_maketia_offer boolean not null default true
+;
+-- Offre au visiteur qui part sans acheter : aucune, un autre produit du créateur, ou une offre Maketia.
+alter table products add column if not exists exit_offer text not null default 'none'
+;
+alter table products drop constraint if exists products_exit_offer_check
+;
+alter table products add constraint products_exit_offer_check check (exit_offer in ('none','own','maketia'))
+;
+alter table products add column if not exists exit_product_id uuid references products(id) on delete set null
+;
+create table if not exists affiliate_links (
+  id uuid primary key default gen_random_uuid(),
+  affiliate_id uuid not null references profiles(id) on delete cascade,
+  product_id uuid not null references products(id) on delete cascade,
+  code text not null unique,
+  -- Part personnelle accordée par le créateur à cet affilié (partenariat) ; sinon la part du produit.
+  bps_override integer check (bps_override is null or bps_override between 500 and 8000),
+  -- source 'affiliate' : lien pris par un affilié ; 'referral' : lien du créateur vers une offre Maketia.
+  source text not null default 'affiliate' check (source in ('affiliate','referral')),
+  blocked boolean not null default false,
+  clicks integer not null default 0,
+  created_at timestamptz not null default now(),
+  unique (affiliate_id, product_id)
+)
+;
+create index if not exists affiliate_links_product_idx on affiliate_links (product_id)
+;
+alter table orders add column if not exists affiliate_link_id uuid references affiliate_links(id) on delete set null
+;
+alter table orders add column if not exists affiliate_bps integer
+;
+-- Créateur qui a amené l'acheteur vers une offre Maketia après son achat.
+alter table orders add column if not exists referrer_id uuid references profiles(id) on delete set null
+;
+alter table orders add column if not exists referral_bps integer
+;
+alter table orders drop constraint if exists orders_kind_check
+;
+alter table orders add constraint orders_kind_check check (kind in ('main','upsell','maketia'))
+;
+create index if not exists orders_affiliate_idx on orders (affiliate_link_id) where affiliate_link_id is not null
+;
+-- Commissions dues : à l'affilié, ou au créateur qui a amené l'acheteur vers une offre Maketia.
+-- payer 'platform' : l'argent est passé par Maketia, Maketia la verse ; 'creator' : le créateur a encaissé, il la verse lui-même.
+create table if not exists commissions (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references orders(id) on delete cascade,
+  beneficiary_id uuid not null references profiles(id) on delete restrict,
+  kind text not null check (kind in ('affiliate','referral')),
+  base_xof integer not null check (base_xof >= 0),
+  bps integer not null check (bps between 0 and 10000),
+  amount_xof integer not null check (amount_xof >= 0),
+  payer text not null check (payer in ('platform','creator')),
+  status text not null default 'pending' check (status in ('pending','paid','cancelled')),
+  available_at timestamptz not null,
+  payout_id uuid references payouts(id) on delete set null,
+  paid_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (order_id, kind)
+)
+;
+create index if not exists commissions_beneficiary_idx on commissions (beneficiary_id, status)
+;
