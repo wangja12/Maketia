@@ -12,7 +12,7 @@ export default function NewAccountPreview() {
   if (process.env.VERCEL_ENV !== "preview" && !demoPagesAllowed()) return notFound();
   return (
     <DashShell email="compte-neuf" name="Créateur" shopUrl={null} preview="/tableau-de-bord">
-      <p className="notice small" style={{ marginTop: 0 }}>Aperçu : ce que voit un créateur juste après son inscription.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>Aperçu : ce que voit un créateur juste après son inscription.</p>
       <HomeView
         greeting={greeting()}
         name="Créateur"

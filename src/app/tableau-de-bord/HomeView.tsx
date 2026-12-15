@@ -30,12 +30,12 @@ export function HomeView(d: HomeData) {
     <>
       <h1 className="ds-hello">{d.greeting} {d.name}</h1>
       <div className="ds-actions">
-        <Link href="/tableau-de-bord/produits/nouveau" className="ds-action"><FaCirclePlus aria-hidden /> Ajouter un produit</Link>
+        {d.hasProducts && <Link href="/tableau-de-bord/produits/nouveau" className="ds-action"><FaCirclePlus aria-hidden /> Ajouter un produit</Link>}
         {d.hasProducts && <Link href="/tableau-de-bord/marketing?outil=codes" className="ds-action"><FaTag aria-hidden /> Créer un code promo</Link>}
         {d.shopUrl && <a href={d.shopUrl} target="_blank" rel="noreferrer" className="ds-action"><FaStore aria-hidden /> Voir ma boutique</a>}
       </div>
 
-      {!d.payoutReady && (
+      {!d.payoutReady && !(d.steps && d.steps.some((s) => !s.done)) && (
         <Link href="/tableau-de-bord/reglages" className="ds-alert">
           <span>Ajoute ton numéro Mobile Money pour encaisser tes ventes. Ça prend une minute.</span>
           <FaChevronRight aria-hidden />
