@@ -14,8 +14,8 @@ export const metadata = { title: "Relevé de revenus Maketia", robots: { index: 
 export default async function Statement({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   if (!isStatementCode(code)) return notFound();
-  const s = await one<{ name: string | null; email: string; period_start: string; period_end: string; sales: number; gross_xof: number; commission_xof: number; affiliates_xof: number; earned_xof: number; net_xof: number; created_at: Date | string }>`
-    select p.display_name as name, p.email, r.period_start::text, r.period_end::text, r.sales, r.gross_xof, r.commission_xof, r.affiliates_xof, r.earned_xof, r.net_xof, r.created_at
+  const s = await one<{ name: string | null; email: string; period_start: string; period_end: string; sales: number; gross_xof: number; commission_xof: number; fees_xof: number; affiliates_xof: number; earned_xof: number; net_xof: number; created_at: Date | string }>`
+    select p.display_name as name, p.email, r.period_start::text, r.period_end::text, r.sales, r.gross_xof, r.commission_xof, r.fees_xof, r.affiliates_xof, r.earned_xof, r.net_xof, r.created_at
     from revenue_statements r join profiles p on p.id = r.creator_id where r.code = ${code}`;
   if (!s) return notFound();
   const who = s.name?.trim() || s.email.replace(/^(.).*@/, "$1***@");
@@ -30,6 +30,7 @@ export default async function Statement({ params }: { params: Promise<{ code: st
           <dt>Ventes payées</dt><dd>{s.sales}</dd>
           <dt>Total encaissé</dt><dd>{formatXof(s.gross_xof)}</dd>
           <dt>Commission Maketia</dt><dd>− {formatXof(s.commission_xof)}</dd>
+          {s.fees_xof > 0 && <><dt>Frais de paiement (Mobile Money)</dt><dd>− {formatXof(s.fees_xof)}</dd></>}
           {s.affiliates_xof > 0 && <><dt>Part des affiliés</dt><dd>− {formatXof(s.affiliates_xof)}</dd></>}
           {s.earned_xof > 0 && <><dt>Commissions d'affiliation gagnées</dt><dd>+ {formatXof(s.earned_xof)}</dd></>}
           <dt><b>Revenu net</b></dt><dd><b>{formatXof(s.net_xof)}</b></dd>

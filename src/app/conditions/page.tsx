@@ -32,7 +32,7 @@ export default function Conditions() {
       <p>
         Les prix sont affichés en francs CFA (FCFA), toutes taxes comprises lorsque le créateur y est assujetti. Le paiement se fait par
         Mobile Money (Wave, Orange Money, MTN, Moov) ou par carte, via un prestataire de paiement agréé. Maketia ne conserve aucune donnée
-        de carte. Le formule Démarrage est gratuite ; Maketia perçoit une commission de 7 % sur chaque vente, indiquée sur la page Tarifs.
+        de carte. Le formule Démarrage est gratuite ; Maketia perçoit une commission de 7 % sur chaque vente, et les frais du moyen de paiement sont retirés de la part du vendeur, comme indiqué sur la page Tarifs.
       </p>
       <h2>5. Livraison et accès</h2>
       <p>

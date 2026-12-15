@@ -12,14 +12,14 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const days = sp.periode === "7" ? 7 : sp.periode === "90" ? 90 : 30;
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
-  const rows = await q<{ id: string; buyer_phone: string | null; reference: string; title: string; buyer_email: string; buyer_name: string | null; amount_xof: number; commission_xof: number | null; paid_at: Date | string; source: string | null; answers: Record<string, string> | null }>`
-    select o.id, o.buyer_phone, o.reference, p.title, o.buyer_email, o.buyer_name, o.amount_xof, o.commission_xof, o.paid_at, o.source, o.answers
+  const rows = await q<{ id: string; buyer_phone: string | null; reference: string; title: string; buyer_email: string; buyer_name: string | null; amount_xof: number; commission_xof: number | null; payment_fee_xof: number | null; paid_at: Date | string; source: string | null; answers: Record<string, string> | null }>`
+    select o.id, o.buyer_phone, o.reference, p.title, o.buyer_email, o.buyer_name, o.amount_xof, o.commission_xof, o.payment_fee_xof, o.paid_at, o.source, o.answers
     from orders o join products p on p.id = o.product_id
     where o.creator_id = ${user.id} and o.status = 'paid' and o.paid_at >= ${since}
     order by o.paid_at desc limit 200`;
   const receipts = await Promise.all(rows.map((r) => receiptUrl(r.id).catch(() => null)));
   const total = rows.reduce((s, r) => s + r.amount_xof, 0);
-  const share = rows.reduce((s, r) => s + r.amount_xof - (r.commission_xof ?? 0), 0);
+  const share = rows.reduce((s, r) => s + r.amount_xof - (r.commission_xof ?? 0) - (r.payment_fee_xof ?? 0), 0);
   return (
     <>
       <h1 className="ds-h1">Ventes</h1>

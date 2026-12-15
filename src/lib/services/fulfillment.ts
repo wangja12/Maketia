@@ -1,6 +1,6 @@
 import "server-only";
 import { one, q } from "../db/index.ts";
-import { computeSplit, formatXof } from "../core/money.ts";
+import { collectionFee, computeSplit, formatXof } from "../core/money.ts";
 import { saleAlert } from "../core/alerts.ts";
 import { siteUrl } from "../env.ts";
 import { sendMail } from "./email.ts";
@@ -38,8 +38,9 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     parent_reference: string | null;
     after_purchase: string | null;
     answers: Record<string, string> | null;
+    payment_mode: string;
   }>`
-    select o.id, o.status, o.amount_xof, o.product_id, o.creator_id, o.buyer_email, o.buyer_name, o.bump_included, o.discount_id,
+    select o.id, o.status, o.amount_xof, o.payment_mode, o.product_id, o.creator_id, o.buyer_email, o.buyer_name, o.bump_included, o.discount_id,
            p.title, p.type, c.commission_bps, o.kind, o.delivers_access, o.buyer_phone,
            pp.upsell_title, po.reference as parent_reference, p.after_purchase, o.answers
     from orders o
@@ -55,11 +56,16 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     return "mismatch";
   }
 
-  const split = computeSplit(order.amount_xof, order.commission_bps ?? 700);
+  // Frais du moyen de paiement : à la charge du créateur quand Maketia encaisse pour lui (page Tarifs).
+  // Sur son propre compte Paystack, il les paie déjà directement.
+  const fee = order.payment_mode === "platform"
+    ? collectionFee(order.amount_xof, Number(process.env.PAYMENT_FEE_BPS ?? 100), Number(process.env.PAYMENT_FEE_FIXED_XOF ?? 100))
+    : 0;
+  const split = computeSplit(order.amount_xof, order.commission_bps ?? 700, fee);
 
   // Le filtre sur le statut rend la mise à jour atomique : un seul appel gagne.
   const updated = await q`
-    update orders set status = 'paid', paid_at = now(), channel = ${paid.channel}, commission_xof = ${split.platform}
+    update orders set status = 'paid', paid_at = now(), channel = ${paid.channel}, commission_xof = ${split.platform}, payment_fee_xof = ${split.fee}
     where id = ${order.id} and status <> 'paid'
     returning id`;
   if (!updated.length) return "already";

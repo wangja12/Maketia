@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, createVerify, createHmac } from "node:crypto";
 
-import { computeSplit, formatXof, orderTotal, toPaystackAmount, estimatePaymentFee } from "../src/lib/core/money.ts";
+import { collectionFee, computeSplit, formatXof, orderTotal, toPaystackAmount, estimatePaymentFee } from "../src/lib/core/money.ts";
 import { slugify, uniqueSlug } from "../src/lib/core/slug.ts";
 import { normalizePhone, isEmail, parsePriceXof } from "../src/lib/core/validation.ts";
 import { pickVariant, evenWeights, decide, twoProportionPValue, normalCdf, hashToUnit } from "../src/lib/core/abtest.ts";
@@ -21,7 +21,13 @@ test("montants FCFA", () => {
   assert.equal(formatXof(10000), "10 000 FCFA");
   assert.equal(formatXof(1234567), "1 234 567 FCFA");
   assert.equal(toPaystackAmount(1000), 100000);
-  assert.deepEqual(computeSplit(10000, 700), { total: 10000, platform: 700, creator: 9300 });
+  assert.deepEqual(computeSplit(10000, 700), { total: 10000, platform: 700, fee: 0, creator: 9300 });
+  // Frais de paiement à la charge du créateur : Maketia garde ses 7 % entiers.
+  assert.deepEqual(computeSplit(5000, 700, collectionFee(5000)), { total: 5000, platform: 350, fee: 150, creator: 4500 });
+  assert.equal(collectionFee(0), 0);
+  assert.equal(collectionFee(10000, 150, 0), 150);
+  // Jamais une part négative, même pour un tout petit prix.
+  assert.deepEqual(computeSplit(100, 700, collectionFee(100)), { total: 100, platform: 7, fee: 93, creator: 0 });
   assert.equal(orderTotal(10000, 3000, true), 13000);
   assert.equal(orderTotal(10000, 3000, false), 10000);
   assert.equal(estimatePaymentFee(10000, "mobile_money"), 195);

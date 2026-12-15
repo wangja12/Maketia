@@ -72,8 +72,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <div className="card">
         <h2>Recevoir mes gains</h2>
         <p>
-          Donne ton numéro Mobile Money. Ta part de chaque vente ({100 - Number(commission.replace(",", "."))} %) y sera versée dès que le
-          versement automatique est ouvert sur Maketia ; Maketia garde {commission} %.
+          Donne ton numéro Mobile Money. Ta part de chaque vente y sera versée dès que le versement automatique est ouvert sur
+          Maketia : le prix payé, moins {commission} % pour Maketia et les frais du paiement Mobile Money (environ 1 % + 100 FCFA).
         </p>
         {sp.versement === "ok" && <p className="notice">C'est enregistré.</p>}
         {p?.payout_status === "active" && <p><span className="badge ok">actif</span> Versements vers {p.payout_phone}.</p>}

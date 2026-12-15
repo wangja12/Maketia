@@ -49,17 +49,30 @@ export function estimatePaymentFee(amount: number, channel: FeeChannel): number 
 export interface Split {
   total: number;
   platform: number;
+  /** Frais du moyen de paiement, payés par le créateur (Maketia garde sa commission entière). */
+  fee: number;
   creator: number;
 }
 
-/** Commission de la plateforme (en points de base) sur le montant payé. */
-export function computeSplit(total: number, commissionBps: number): Split {
+/**
+ * Commission de la plateforme (en points de base) sur le montant payé. Les frais de paiement, quand Maketia
+ * encaisse, sont retirés de la part du créateur, comme l'annonce la page Tarifs ; jamais au point de la rendre négative.
+ */
+export function computeSplit(total: number, commissionBps: number, paymentFee = 0): Split {
   assertXof(total);
   if (!Number.isInteger(commissionBps) || commissionBps < 0 || commissionBps > 10_000) {
     throw new Error(`Commission invalide : ${commissionBps}`);
   }
   const platform = percentOf(total, commissionBps);
-  return { total, platform, creator: total - platform };
+  const fee = Math.min(Math.max(0, Math.round(paymentFee)), total - platform);
+  return { total, platform, fee, creator: total - platform - fee };
+}
+
+/** Frais d'encaissement Mobile Money facturés par le partenaire : un pourcentage plus un fixe par paiement. */
+export function collectionFee(total: number, bps = 100, fixedXof = 100): number {
+  assertXof(total);
+  if (total === 0) return 0;
+  return Math.max(0, percentOf(total, Math.max(0, Math.round(bps))) + Math.max(0, Math.round(fixedXof)));
 }
 
 /** Total du panier avec l'order bump éventuel. */

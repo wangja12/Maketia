@@ -792,3 +792,8 @@ create unique index if not exists profiles_wa_session_unique on profiles (wa_ses
 ;
 create unique index if not exists profiles_wa_phone_ready on profiles (wa_phone) where wa_status = 'ready' and wa_phone is not null
 ;
+-- Frais d'encaissement retirés de la part du créateur (ventes encaissées par Maketia). Null pour les ventes d'avant.
+alter table orders add column if not exists payment_fee_xof integer
+;
+alter table revenue_statements add column if not exists fees_xof integer not null default 0
+;

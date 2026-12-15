@@ -19,15 +19,18 @@ export async function runPayouts(now = new Date()): Promise<{ payouts: number; s
   let count = 0;
   for (const c of creators) {
     if (!c.payout_phone || !c.payout_operator) continue;
-    const orders = await q<{ id: string; amount_xof: number }>`
-      select id, amount_xof from orders
+    const orders = await q<{ id: string; amount_xof: number; commission_xof: number | null; payment_fee_xof: number | null }>`
+      select id, amount_xof, commission_xof, payment_fee_xof from orders
       where creator_id = ${c.id} and status = 'paid' and payment_mode = 'platform' and payout_id is null and paid_at <= ${cutoff}`;
     if (!orders.length) continue;
     // Part des affiliés payée par Maketia sur ces ventes : retirée du versement du créateur.
     const aff = await one<{ n: number }>`
       select coalesce(sum(amount_xof), 0)::int as n from commissions
       where order_id = any(${orders.map((o) => o.id)}::uuid[]) and kind = 'affiliate' and payer = 'platform' and status <> 'cancelled'`;
-    const total = orders.reduce((s, o) => s + computeSplit(o.amount_xof, c.commission_bps).creator, 0) - (aff?.n ?? 0);
+    // Part figée au paiement (commission et frais de paiement) ; recalculée seulement pour une vente qui n'en a pas.
+    const total = orders.reduce((s, o) => s + (o.commission_xof != null
+      ? Math.max(0, o.amount_xof - o.commission_xof - (o.payment_fee_xof ?? 0))
+      : computeSplit(o.amount_xof, c.commission_bps).creator), 0) - (aff?.n ?? 0);
     if (total < 500) continue;
 
     const payout = await one<{ id: string }>`
