@@ -652,3 +652,18 @@ alter table profiles add column if not exists password_hash text
 ;
 alter table profiles add column if not exists email_verified boolean not null default true
 ;
+-- Coût de l'IA de Maketia (Gemini) : une ligne par action d'un créateur (écrire des pages, réécrire un bloc...).
+-- Sert à plafonner les comptes sans vente et à connaître le coût réel par page.
+create table if not exists ai_usage (
+  id uuid primary key default gen_random_uuid(),
+  creator_id uuid not null references profiles(id) on delete cascade,
+  kind text not null,
+  calls integer not null default 0,
+  input_tokens integer not null default 0,
+  output_tokens integer not null default 0,
+  ok boolean not null default true,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists ai_usage_creator_idx on ai_usage (creator_id, created_at desc)
+;

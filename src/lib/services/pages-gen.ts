@@ -1,11 +1,11 @@
 import "server-only";
 // Écriture des pages de vente par l'IA de Maketia, une par angle, mises en test à parts égales.
 
-import { q } from "../db/index.ts";
+import { one, q } from "../db/index.ts";
 import { evenWeights } from "../core/abtest.ts";
 import { designFromTemplate, pickTemplate } from "../core/design.ts";
 import type { Angle, SalesPageContent } from "../core/salespage.ts";
-import { generateSalesPage } from "./ai.ts";
+import { generateSalesPage, withAiMeter } from "./ai.ts";
 import { loadBrief } from "./brief.ts";
 
 /** Angles écrits d'office à la création d'un produit : problème, transformation, démonstration. */
@@ -17,7 +17,9 @@ export const DEFAULT_ANGLES: Angle[] = ["pain", "gain", "demo"];
  */
 export async function writePages(productId: string, angles: Angle[]): Promise<void> {
   const brief = await loadBrief(productId);
-  const pages: SalesPageContent[] = await Promise.all(angles.map((a) => generateSalesPage(brief, a)));
+  const owner = await one<{ creator_id: string }>`select creator_id from products where id = ${productId}`;
+  if (!owner) throw new Error("Produit introuvable.");
+  const pages: SalesPageContent[] = await withAiMeter(owner.creator_id, "pages", () => Promise.all(angles.map((a) => generateSalesPage(brief, a))));
 
   await q`update page_variants set status = 'paused', weight = 0 where product_id = ${productId} and status in ('active', 'winner')`;
   const existing = await q<{ label: string }>`select label from page_variants where product_id = ${productId}`;

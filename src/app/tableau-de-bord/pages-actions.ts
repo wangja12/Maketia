@@ -8,18 +8,19 @@ import { one, q } from "@/lib/db/index.ts";
 import { auditContent, validateShape, type Angle, type SalesPageContent } from "@/lib/core/salespage.ts";
 import { parseDesign } from "@/lib/core/design.ts";
 import { ContentSchema } from "@/lib/core/salespage-schema.ts";
-import { GenerationError, rewriteText, suggestOffers, type OfferIdeas } from "@/lib/services/ai.ts";
+import { GenerationError, rewriteText, suggestOffers, withAiMeter, type OfferIdeas } from "@/lib/services/ai.ts";
 import { loadBrief } from "@/lib/services/brief.ts";
 
 
 async function ownVariant(productId: string, variantId: string) {
   const user = await currentUser();
   if (!user) throw new Error("Connecte-toi d'abord.");
+  const creatorId = user.id;
   const row = await one<{ angle: Angle }>`
     select v.angle from page_variants v join products p on p.id = v.product_id
     where v.id = ${variantId} and v.product_id = ${productId} and p.creator_id = ${user.id}`;
   if (!row) throw new Error("Page introuvable.");
-  return row;
+  return { ...row, creatorId };
 }
 
 export async function saveVariantPage(input: { productId: string; variantId: string; content: unknown; design: unknown }): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -43,10 +44,11 @@ export async function saveVariantPage(input: { productId: string; variantId: str
 }
 
 export async function rewriteBlock(input: { productId: string; variantId: string; label: string; current: string; instruction: string }): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
-  const { angle } = await ownVariant(input.productId, input.variantId);
+  const { angle, creatorId } = await ownVariant(input.productId, input.variantId);
   try {
     const brief = await loadBrief(input.productId);
-    const text = await rewriteText(brief, angle, input.label.slice(0, 60), input.current.slice(0, 800), input.instruction.slice(0, 300));
+    const text = await withAiMeter(creatorId, "reecriture", () =>
+      rewriteText(brief, angle, input.label.slice(0, 60), input.current.slice(0, 800), input.instruction.slice(0, 300)));
     return { ok: true, text };
   } catch (e) {
     if (e instanceof GenerationError) return { ok: false, error: e.message };
@@ -59,12 +61,14 @@ async function ownProduct(productId: string) {
   if (!user) throw new Error("Connecte-toi d'abord.");
   const row = await one`select id from products where id = ${productId} and creator_id = ${user.id}`;
   if (!row) throw new Error("Produit introuvable.");
+  return user.id;
 }
 
 export async function proposeOffers(productId: string): Promise<{ ok: true; ideas: OfferIdeas } | { ok: false; error: string }> {
-  await ownProduct(productId);
+  const creatorId = await ownProduct(productId);
   try {
-    return { ok: true, ideas: await suggestOffers(await loadBrief(productId)) };
+    const brief = await loadBrief(productId);
+    return { ok: true, ideas: await withAiMeter(creatorId, "offres", () => suggestOffers(brief)) };
   } catch (e) {
     if (e instanceof GenerationError) return { ok: false, error: e.message };
     throw e;

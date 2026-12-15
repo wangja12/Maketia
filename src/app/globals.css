@@ -844,3 +844,16 @@ a.ds-row:hover { text-decoration: none; background: #fbfafc; }
 }
 @media (max-width: 380px) { .ds-stats-3 { grid-template-columns: 1fr; } }
 .ds-row .ds-tool-ico { background: var(--violet-soft); }
+.receipt h1 { font-size: 2rem; margin: 6px 0 14px; }
+.receipt-ok, .receipt-ko { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 0; }
+.receipt-ok { color: #0b7a3b; }
+.receipt-ko { color: var(--danger); }
+.receipt-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 14px; }
+.receipt-list dt { color: var(--muted); }
+.receipt-list dd { margin: 0; overflow-wrap: anywhere; }
+.ds-warn { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 14px; border-radius: 12px; background: var(--violet-soft); color: var(--text); font-size: 0.92rem; }
+.ds-warn svg { color: var(--violet); flex: none; margin-top: 3px; }
+.launch-ok { color: #0b7a3b; flex: none; margin-top: 3px; }
+.launch-ko { color: var(--warn); flex: none; margin-top: 3px; }
+.launch-steps { padding-left: 20px; margin: 0; }
+.launch-steps li { margin-bottom: 6px; }

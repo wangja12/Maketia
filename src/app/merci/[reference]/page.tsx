@@ -9,6 +9,7 @@ import { MerciPaid } from "./MerciPaid.tsx";
 import { AutoRefresh } from "./AutoRefresh.tsx";
 import { CreationStatus } from "./CreationStatus.tsx";
 import { creationForOrder } from "@/lib/services/creation.ts";
+import { receiptUrl } from "@/lib/services/receipts.ts";
 import { fillTags } from "@/lib/core/selling.ts";
 import { maketiaOfferAfter } from "@/lib/services/affiliation.ts";
 import { creatorAdIds } from "@/lib/services/ads.ts";
@@ -149,6 +150,7 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
     return null;
   });
   const adIds = await creatorAdIds(order.creator_id).catch(() => null);
+  const receiptHref = await receiptUrl(order.id).catch(() => null);
   return (
     <>
     {adIds && <AdPixels ids={adIds} />}
@@ -165,6 +167,7 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       maketiaOffer={maketiaOffer && { productId: maketiaOffer.productId, title: maketiaOffer.title, pitch: maketiaOffer.pitch, priceXof: maketiaOffer.priceXof }}
       parentReference={order.kind !== "main" ? order.parent_reference : null}
       pack={pack}
+      receiptHref={receiptHref}
       instructions={order.after_purchase ? fillTags(order.after_purchase, { name: order.buyer_name, product: product.title, email: order.buyer_email, link: `/merci/${reference}` }) : null}
       creation={creation && (
         <CreationStatus

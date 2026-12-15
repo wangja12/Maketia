@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { one, q } from "@/lib/db/index.ts";
 import { readDownloadToken } from "@/lib/services/downloads.ts";
 import { downloadResponse, readStoredBytes, safeFileName } from "@/lib/storage.ts";
-import { isPdfName, watermarkLine, WATERMARK_MAX_BYTES } from "@/lib/core/watermark-text.ts";
+import { isPdfName, watermarkLine, watermarkMark, WATERMARK_MAX_BYTES } from "@/lib/core/watermark-text.ts";
 import { stampPdf } from "@/lib/services/watermark.ts";
 import { downloadAllowed } from "@/lib/core/file-kinds.ts";
 import { fillName } from "@/lib/core/personalize.ts";
@@ -63,7 +63,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
       }
       if (bytes && file.pdf_watermark) {
         const line = watermarkLine({ name: file.buyer_name, email: file.buyer_email, reference: file.reference, date: new Date(file.paid_at ?? Date.now()) });
-        const stamped = await stampPdf(bytes, line);
+        const stamped = await stampPdf(bytes, line, watermarkMark({ name: file.buyer_name, email: file.buyer_email, reference: file.reference }));
         if (stamped) {
           bytes = stamped;
           changed = true;

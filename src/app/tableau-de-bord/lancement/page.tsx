@@ -1,0 +1,115 @@
+// État du lancement, pour le propriétaire de Maketia seulement : ce qui manque pour que le circuit
+// « payer → recevoir → être payé » tourne pour de vrai, et les preuves qu'il a tourné (vraies ventes, vrais versements).
+// Aucune valeur secrète n'est affichée : seulement « réglé » ou « manquant ».
+import { notFound } from "next/navigation";
+import { FaCircleCheck, FaCircleExclamation } from "react-icons/fa6";
+import { currentUser } from "@/lib/auth/index.ts";
+import { one } from "@/lib/db/index.ts";
+import { envFlag, envOptional, siteUrl } from "@/lib/env.ts";
+import { estimateCostUsd } from "@/lib/core/ai-budget.ts";
+import { formatXof } from "@/lib/core/money.ts";
+
+export const metadata = { title: "État du lancement" };
+export const dynamic = "force-dynamic";
+
+const has = (...names: string[]) => names.every((n) => !!envOptional(n));
+
+function Item({ ok, title, text }: { ok: boolean; title: string; text: string }) {
+  return (
+    <li className="ds-row ds-row-static">
+      {ok ? <FaCircleCheck aria-hidden className="launch-ok" /> : <FaCircleExclamation aria-hidden className="launch-ko" />}
+      <span className="ds-row-main"><b>{title}</b><span className="small muted">{text}</span></span>
+    </li>
+  );
+}
+
+export default async function Launch() {
+  const user = (await currentUser())!;
+  const me = await one<{ is_platform_owner: boolean }>`select is_platform_owner from profiles where id = ${user.id}`;
+  if (!me?.is_platform_owner) notFound();
+
+  const [sales, payouts, ai] = await Promise.all([
+    one<{ n: number; total: number; last: Date | string | null }>`
+      select count(*)::int as n, coalesce(sum(amount_xof), 0)::int as total, max(paid_at) as last from orders where status = 'paid'`,
+    one<{ n: number; total: number; failed: number }>`
+      select count(*) filter (where status = 'succeeded')::int as n, coalesce(sum(amount_xof) filter (where status = 'succeeded'), 0)::int as total,
+             count(*) filter (where status = 'failed')::int as failed from payouts`,
+    one<{ actions: number; input: number; output: number; creators: number }>`
+      select count(*)::int as actions, coalesce(sum(input_tokens), 0)::int as input, coalesce(sum(output_tokens), 0)::int as output,
+             count(distinct creator_id)::int as creators from ai_usage where created_at >= date_trunc('month', now())`,
+  ]);
+  const site = siteUrl();
+  const ownDomain = !/vercel\.app|localhost/.test(site);
+  const priceIn = Number(envOptional("GEMINI_PRICE_INPUT_PER_M") ?? NaN);
+  const priceOut = Number(envOptional("GEMINI_PRICE_OUTPUT_PER_M") ?? NaN);
+  const cost = estimateCostUsd(ai?.input ?? 0, ai?.output ?? 0, Number.isFinite(priceIn) ? priceIn : null, Number.isFinite(priceOut) ? priceOut : null);
+
+  return (
+    <>
+      <h1 className="ds-h1">État du lancement</h1>
+      <p className="muted ds-lead">Ce qui doit être vrai avant d'ouvrir Maketia aux créateurs. Visible par toi seul.</p>
+
+      <section className="ds-block">
+        <h2>1. L'acheteur paie</h2>
+        <ul className="ds-list">
+          <Item ok={has("GENIUSPAY_API_KEY", "GENIUSPAY_SECRET_KEY")} title="Clés GeniusPay" text="GENIUSPAY_API_KEY et GENIUSPAY_SECRET_KEY dans Vercel ou sur le serveur." />
+          <Item ok={has("GENIUSPAY_WEBHOOK_SECRET")} title="Confirmation signée des paiements" text="GENIUSPAY_WEBHOOK_SECRET : sans lui, aucun paiement n'est confirmé (et c'est voulu)." />
+          <Item ok={ownDomain} title="Domaine propre" text={ownDomain ? site : "Le site tourne encore sur une adresse vercel.app. Le domaine est aussi nécessaire pour que Claude ou ChatGPT joignent le MCP."} />
+        </ul>
+      </section>
+
+      <section className="ds-block">
+        <h2>2. L'acheteur reçoit</h2>
+        <ul className="ds-list">
+          <Item ok={has("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_FROM")} title="Envoi des e-mails" text="SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD et EMAIL_FROM : accès, reçus, lien de connexion, relances." />
+          <Item ok={has("BLOB_READ_WRITE_TOKEN") || !process.env.VERCEL} title="Stockage des fichiers" text="Vercel Blob sur Vercel, disque sur ton serveur." />
+          <Item ok={has("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")} title="Connexion Google" text="Déclare aussi l'adresse de retour /auth/google/retour de chaque domaine dans Google Cloud." />
+        </ul>
+      </section>
+
+      <section className="ds-block">
+        <h2>3. Le créateur est payé</h2>
+        <ul className="ds-list">
+          <Item ok={envFlag("ALLOW_THIRD_PARTY_COLLECTION")} title="Encaissement pour le compte des créateurs" text="Reste désactivé tant qu'un partenaire agréé par la BCEAO n'encaisse et ne reverse pas lui-même, et qu'un juriste n'a pas validé le montage." />
+          <Item ok={has("GENIUSPAY_PAYOUT_WALLET_ID") || has("WAVE_PAYOUT_API_KEY")} title="Versements sur Mobile Money" text="Portefeuille de versement du partenaire. À brancher une fois le partenaire choisi." />
+        </ul>
+      </section>
+
+      <section className="ds-block">
+        <h2>Preuves</h2>
+        <div className="ds-stats ds-stats-3">
+          <div className="ds-stat"><b>{sales?.n ?? 0}</b><span>Ventes payées confirmées</span></div>
+          <div className="ds-stat"><b>{formatXof(sales?.total ?? 0)}</b><span>Encaissé au total</span></div>
+          <div className="ds-stat"><b>{payouts?.n ?? 0}</b><span>Versements réussis{payouts?.failed ? ` · ${payouts.failed} échoués` : ""}</span></div>
+        </div>
+        <p className="small muted">{sales?.last ? `Dernière vente payée : ${new Date(sales.last).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Abidjan" })}.` : "Aucune vente réelle pour l'instant."}</p>
+      </section>
+
+      <section className="ds-block">
+        <h2>IA de Maketia ce mois-ci</h2>
+        <div className="ds-stats ds-stats-3">
+          <div className="ds-stat"><b>{ai?.actions ?? 0}</b><span>Actions ({ai?.creators ?? 0} créateurs)</span></div>
+          <div className="ds-stat"><b>{((ai?.input ?? 0) + (ai?.output ?? 0)).toLocaleString("fr-FR")}</b><span>Jetons utilisés</span></div>
+          <div className="ds-stat"><b>{cost === null ? "—" : `${cost.toFixed(2)} $`}</b><span>Coût estimé</span></div>
+        </div>
+        <p className="small muted">
+          {cost === null
+            ? "Pour voir le coût, mets les prix Gemini du moment (dollars par million de jetons) dans GEMINI_PRICE_INPUT_PER_M et GEMINI_PRICE_OUTPUT_PER_M."
+            : `Moyenne : ${ai?.actions ? (cost / ai.actions).toFixed(3) : "0"} $ par action.`}{" "}
+          Plafond par créateur : AI_ACTIONS_PER_MONTH_NO_SALES (30 par défaut) tant qu'il n'a pas vendu, AI_ACTIONS_PER_MONTH (300) ensuite.
+        </p>
+      </section>
+
+      <section className="ds-block">
+        <h2>Achat test de bout en bout</h2>
+        <ol className="launch-steps">
+          <li>Mets un produit à 100 FCFA en vente, avec un vrai PDF.</li>
+          <li>Paie-le avec ton propre Wave ou Orange Money, depuis un autre téléphone.</li>
+          <li>Vérifie : la vente apparaît dans Ventes, l'e-mail d'accès arrive, le PDF porte ton nom, le reçu vérifié s'ouvre.</li>
+          <li>Ouvre Mes achats depuis l'e-mail de l'acheteur et retélécharge le fichier.</li>
+          <li>Une fois le partenaire de versement branché : vérifie qu'un versement réussi apparaît ici.</li>
+        </ol>
+      </section>
+    </>
+  );
+}

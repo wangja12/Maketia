@@ -27,6 +27,7 @@ export default function Privacy() {
       <ul>
         <li><b>Créateurs</b> : adresse e-mail, nom, numéro Mobile Money, produits déposés. Pour ouvrir le compte, publier les pages et verser les gains.</li>
         <li><b>Acheteurs</b> : nom, adresse e-mail, numéro de téléphone (facultatif), achats. Pour livrer le produit, envoyer le reçu et une relance si le paiement n'est pas terminé.</li>
+        <li><b>Protection des fichiers achetés</b> : chaque PDF téléchargé porte, sur chaque page, le nom ou l'adresse e-mail de l'acheteur, la date et la fin du numéro de commande. Chaque téléchargement est noté avec sa date et l'adresse IP. Pour décourager le partage illégal et servir de preuve en cas de litige.</li>
         <li><b>Visiteurs</b> : un identifiant anonyme gardé sur l'appareil et des statistiques de lecture (pages vues, profondeur de lecture, clics). Pour afficher toujours la même version d'une page et mesurer celle qui fonctionne le mieux.</li>
         <li><b>Mesure des publicités, seulement avec ton accord</b> : les pixels de Meta (Facebook, Instagram), TikTok et Google, de Maketia et du créateur dont tu visites la page, enregistrent les pages vues, le début du paiement et l'achat (produit et montant). À l'achat, la vente leur est aussi envoyée depuis notre serveur avec ton e-mail et ton numéro hachés (transformés en code illisible), ton adresse IP et ton navigateur ; l'adresse IP et le navigateur sont ensuite effacés chez nous. Pour savoir quelles publicités amènent des acheteurs.</li>
       </ul>

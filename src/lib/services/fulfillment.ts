@@ -10,6 +10,7 @@ import { recordCommissions } from "./affiliation.ts";
 import { sendServerConversions } from "./ads.ts";
 import { advanceJob, startCreation } from "./creation.ts";
 import { fillTags } from "../core/selling.ts";
+import { receiptUrl } from "./receipts.ts";
 
 /**
  * Passe une commande à « payée » et livre l'accès. Idempotent : un webhook reçu deux fois ne livre qu'une fois.
@@ -139,17 +140,20 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
       ? `\n\nPour revenir à la formation plus tard, va sur ${siteUrl()}/mes-achats et connecte-toi avec cette adresse e-mail.`
       : "";
 
+  const receipt = await receiptUrl(order.id).catch(() => null);
+  const receiptLine = receipt ? `\n\nTon reçu vérifié : ${receipt}` : "";
   await Promise.allSettled([
     sendMail({
       to: order.buyer_email,
       subject: `Ton accès : ${title}`,
-      text: `Bonjour${order.buyer_name ? " " + order.buyer_name : ""},\n\nMerci pour ton achat de « ${title} » (${formatXof(order.amount_xof)}).\n\nTon accès est ici : ${accessUrl}${courseLine}${instructions}\n\nGarde cet e-mail : le lien te permet de récupérer ton accès à tout moment.`,
+      text: `Bonjour${order.buyer_name ? " " + order.buyer_name : ""},\n\nMerci pour ton achat de « ${title} » (${formatXof(order.amount_xof)}).\n\nTon accès est ici : ${accessUrl}${courseLine}${instructions}${receiptLine}\n\nGarde cet e-mail : le lien te permet de récupérer ton accès à tout moment.`,
     }),
     notifyCreator(
       order.creator_id,
       "sale",
       `Nouvelle vente : ${title}`,
-      saleAlert({ productTitle: title, amount: order.amount_xof, bump: order.bump_included, channel: channelLabel(paid.channel) }) + answerLines,
+      saleAlert({ productTitle: title, amount: order.amount_xof, bump: order.bump_included, channel: channelLabel(paid.channel) }) + answerLines +
+        (receipt ? `\nReçu vérifié par Maketia : ${receipt}` : ""),
     ),
   ]);
   return "done";

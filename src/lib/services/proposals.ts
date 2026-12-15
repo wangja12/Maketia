@@ -1,7 +1,7 @@
 import "server-only";
 import { loadBrief } from "./brief.ts";
 import { one, q } from "../db/index.ts";
-import { generateSalesPage } from "./ai.ts";
+import { generateSalesPage, withAiMeter } from "./ai.ts";
 import { applyPause } from "./optimize-run.ts";
 import type { Angle, ProductBrief, SalesPageContent } from "../core/salespage.ts";
 
@@ -35,6 +35,25 @@ export async function decideProposal(proposalId: string, creatorId: string, deci
 
 async function apply(kind: string, productId: string, payload: Record<string, unknown>): Promise<string> {
   switch (kind) {
+    case "mcp_publish":
+      await q`update products set status = 'published', updated_at = now() where id = ${productId}`;
+      return "C'est fait : le produit est en vente.";
+    case "mcp_price": {
+      const to = Number(payload.to);
+      if (!Number.isInteger(to) || to < 100) throw new Error("Prix invalide.");
+      await q`update products set price_xof = ${to}, updated_at = now() where id = ${productId}`;
+      return "C'est fait : le nouveau prix est en ligne.";
+    }
+    case "mcp_page": {
+      const vid = String(payload.variant_id);
+      if (payload.etat === "gagnante") {
+        await q`update page_variants set status = 'paused', weight = 0 where product_id = ${productId} and id::text <> ${vid}`;
+        await q`update page_variants set status = 'winner', weight = 100 where product_id = ${productId} and id::text = ${vid}`;
+      } else {
+        await q`update page_variants set status = 'active', weight = 50 where product_id = ${productId} and id::text = ${vid}`;
+      }
+      return "C'est fait : la page est en ligne.";
+    }
     case "pause_variants":
       await applyPause(productId, payload.pause as string[], payload.leader as string);
       return "C'est fait : le trafic va vers la meilleure variante.";
@@ -52,7 +71,10 @@ async function apply(kind: string, productId: string, payload: Record<string, un
       const base = variants.find((v) => v.status === "winner") ?? variants.find((v) => v.status === "active");
       if (!product || !base) throw new Error("Produit ou variante introuvable.");
       const brief = await loadBrief(productId);
-      const page = await generateSalesPage(brief, base.angle, { hookOnly: true, current: base.content as SalesPageContent });
+      const owner = await one<{ creator_id: string }>`select creator_id from products where id = ${productId}`;
+      if (!owner) throw new Error("Produit introuvable.");
+      const page = await withAiMeter(owner.creator_id, "accroche", () =>
+        generateSalesPage(brief, base.angle, { hookOnly: true, current: base.content as SalesPageContent }));
       const content = { ...(base.content as SalesPageContent), headline: page.headline, subheadline: page.subheadline };
       const label = nextLabel(variants.map((v) => v.label));
       // On repasse en test : l'ancienne gagnante et la nouvelle accroche à 50/50.

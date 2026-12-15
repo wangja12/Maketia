@@ -32,6 +32,7 @@ export function MerciPaid(props: {
   creation?: React.ReactNode;
   /** Message du créateur après achat (texte brut, balises déjà remplacées). */
   instructions?: string | null;
+  receiptHref?: string | null;
 }) {
   const { reference, links, upsell } = props;
   return (
@@ -114,6 +115,7 @@ export function MerciPaid(props: {
       {(upsell || props.maketiaOffer) && <AfterPurchaseOffers reference={reference} upsell={upsell} maketia={props.maketiaOffer ?? null} />}
       <p className="small muted">
         Tous tes achats restent dans <Link href="/mes-achats">Mes achats</Link> : il suffit de ton e-mail ou de ton numéro.
+        {props.receiptHref && <> <a href={props.receiptHref}>Voir ton reçu vérifié</a>.</>}
       </p>
       {props.parentReference && (
         <p><Link href={`/merci/${props.parentReference}`}>Revenir à mon premier achat</Link></p>

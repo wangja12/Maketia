@@ -24,6 +24,15 @@ import { PALETTE_IDS, SECTION_LABELS, TEMPLATES, designFromTemplate, themeById, 
 import { CODE_MAX_CHARS, checkCode } from "../core/codepage.ts";
 import { ToolError, textResult, type McpServer, type ToolDef, type ToolResult } from "../core/mcp.ts";
 import { productMetrics } from "./metrics.ts";
+
+/** Ce qu'une IA externe change sur un produit en vente devient une proposition : le créateur dit OUI ou NON. */
+async function askCreator(creatorId: string, productId: string, kind: string, dedupe: string, message: string, payload: Record<string, unknown>) {
+  await q`
+    insert into proposals (creator_id, product_id, kind, message, payload, dedupe_key)
+    values (${creatorId}, ${productId}, ${kind}, ${message}, ${JSON.stringify(payload)}::jsonb, ${dedupe})
+    on conflict (product_id, dedupe_key) where status = 'pending'
+    do update set message = excluded.message, payload = excluded.payload, created_at = now()`;
+}
 import { addSubtitles } from "./subtitles.ts";
 import { SUBTITLE_LANGS } from "../core/subtitles.ts";
 
@@ -142,7 +151,7 @@ const META: Record<ToolName, Omit<ToolDef, "name" | "inputSchema">> = {
   },
   publier_produit: {
     title: "Mettre en vente ou retirer",
-    description: "en_vente true met le produit en vente (il faut au moins une page en test ou gagnante) ; false le repasse en brouillon.",
+    description: "en_vente true propose la mise en vente au créateur, qui valide dans son espace (il faut au moins une page en test ou gagnante) ; false repasse le produit en brouillon tout de suite.",
     annotations: { ...W, idempotentHint: true },
   },
   changer_etat_page: {
@@ -225,6 +234,7 @@ const INSTRUCTIONS = [
   "Tu peux tout régler pour lui : créer un produit, son prix, sa fiche, ses offres, ses fichiers, ses modules et leçons, ses pages, leurs images, les mettre en test, mettre le produit en vente.",
   `Jusqu'à ${MAX_PAGES} pages par produit, créées en pause ; ${MAX_LIVE_PAGES} en test au plus. Avant de mettre en vente ou de changer un prix, confirme avec le créateur.`,
   "Tu n'as accès ni à l'argent (versements, remboursements, commandes), ni aux acheteurs, et tu ne peux rien supprimer.",
+  "Tu prépares, le créateur valide : mettre un produit en vente, changer le prix d'un produit en vente ou montrer une page de plus aux visiteurs devient une proposition qu'il accepte dans son espace (Accueil, À décider). Dis-le-lui.",
   "N'invente ni témoignage, ni nombre de clients, ni résultat chiffré : les pages ne montrent que des faits vrais sur le produit.",
   "Écris en français simple, en tutoyant le lecteur, sauf si le créateur demande autre chose.",
 ].join("\n");
@@ -425,7 +435,16 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
       const a = parsed.data as z.infer<(typeof Schemas)["modifier_produit"]>;
       const p = await ownProduct(creatorId, a.produit_id);
       if (a.titre !== undefined) await q`update products set title = ${a.titre}, updated_at = now() where id = ${p.id}`;
-      if (a.prix_fcfa !== undefined) await q`update products set price_xof = ${a.prix_fcfa}, updated_at = now() where id = ${p.id}`;
+      let pending: string | null = null;
+      if (a.prix_fcfa !== undefined) {
+        if (p.status === "published" && a.prix_fcfa !== p.price_xof) {
+          // Produit en vente : un nouveau prix attend le OUI du créateur.
+          await askCreator(creatorId, p.id, "mcp_price", "mcp_price", `Ton IA propose de passer « ${p.title} » de ${p.price_xof} à ${a.prix_fcfa} FCFA.`, { to: a.prix_fcfa });
+          pending = "prix en attente de validation du créateur";
+        } else {
+          await q`update products set price_xof = ${a.prix_fcfa}, updated_at = now() where id = ${p.id}`;
+        }
+      }
       if (a.fiche !== undefined) {
         const brief = briefFrom(a.fiche);
         await q`update products set brief = ${JSON.stringify(brief)}::jsonb, updated_at = now() where id = ${p.id}`;
@@ -451,7 +470,7 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
       if (a.telechargements) {
         await q`update products set download_ttl_hours = ${a.telechargements.heures}, download_max = ${a.telechargements.max}, updated_at = now() where id = ${p.id}`;
       }
-      return textResult({ produit_id: p.id, modifie: Object.keys(a).filter((k) => k !== "produit_id") });
+      return textResult({ produit_id: p.id, modifie: Object.keys(a).filter((k) => k !== "produit_id" && !(pending && k === "prix_fcfa")), ...(pending ? { en_attente: pending } : {}) });
     }
 
     case "publier_produit": {
@@ -460,6 +479,11 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
       if (a.en_vente) {
         const live = await one<{ n: number }>`select count(*)::int as n from page_variants where product_id = ${p.id} and status in ('active', 'winner')`;
         if (!live?.n) throw new ToolError("Mets au moins une page en test (changer_etat_page) avant de mettre le produit en vente.");
+        if (p.status !== "published") {
+          // L'IA prépare, le créateur valide : la mise en vente attend son OUI dans son espace.
+          await askCreator(creatorId, p.id, "mcp_publish", "mcp_publish", `Ton IA propose de mettre « ${p.title} » en vente.`, {});
+          return textResult({ produit_id: p.id, statut: "en attente de validation", ou: "Le créateur valide dans son espace Maketia (Accueil, À décider)." });
+        }
       }
       await q`update products set status = ${a.en_vente ? "published" : "draft"}, updated_at = now() where id = ${p.id}`;
       return textResult({ produit_id: p.id, statut: a.en_vente ? "en vente" : "brouillon", lien_public: `${site}/p/${p.slug}` });
@@ -470,6 +494,11 @@ async function run(creatorId: string, name: ToolName, raw: Record<string, unknow
       const p = await ownProduct(creatorId, a.produit_id);
       const v = await one<{ id: string; label: string }>`select id, label from page_variants where id = ${a.page_id} and product_id = ${p.id}`;
       if (!v) throw new ToolError("Page introuvable pour ce produit.");
+      if (p.status === "published" && a.etat !== "pause") {
+        // Montrer une page aux visiteurs d'un produit en vente : le créateur valide d'abord.
+        await askCreator(creatorId, p.id, "mcp_page", `mcp_page_${v.id}`, `Ton IA propose de mettre la page ${v.label} de « ${p.title} » ${a.etat === "gagnante" ? "seule en ligne" : "en test"}.`, { variant_id: v.id, etat: a.etat });
+        return textResult({ page_id: v.id, lettre: v.label, etat: "en attente de validation du créateur" });
+      }
       if (a.etat === "gagnante") {
         await q`update page_variants set status = 'paused', weight = 0 where product_id = ${p.id} and id <> ${v.id}`;
         await q`update page_variants set status = 'winner', weight = 100 where id = ${v.id}`;

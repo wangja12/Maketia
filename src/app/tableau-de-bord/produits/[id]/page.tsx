@@ -38,6 +38,7 @@ import { markCommissionPaid, setAffiliateBlocked, setMaketiaOffer, setPartnerRat
 import { endPromo } from "../../promo-actions.ts";
 import { PromoForm } from "./PromoForm.tsx";
 import { MadeToOrderPanel, type JobRow } from "./MadeToOrderPanel.tsx";
+import { aiAllowance } from "@/lib/services/ai.ts";
 import { SellingPanel, type AutomationRow, type CampaignRow, type RecentSale, type SellingProduct } from "./SellingPanel.tsx";
 import { parseCheckoutFields } from "@/lib/core/selling.ts";
 import { parseCreation, parsePersonalization } from "@/lib/core/made-to-order.ts";
@@ -144,6 +145,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       order by c.created_at limit 100`,
   ]);
 
+  const ai = await aiAllowance(user.id).catch(() => null);
   const [files, modules, lessons, variants, metrics, extras, reviews] = await Promise.all([
     q<{ id: string; filename: string; size_bytes: string | number | null; is_bump: boolean }>`
       select id, filename, size_bytes, is_bump from product_files where product_id = ${id} order by created_at`,
@@ -206,6 +208,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
 
       <section className="card" id="pages">
         <h2>Pages de vente</h2>
+        {ai && ai.limit !== null && <p className="small muted">IA de Maketia : {ai.used} action{ai.used > 1 ? "s" : ""} sur {ai.limit} ce mois-ci.</p>}
         {sp.pages === "ok" && variants.length > 0 && (
           <p className="notice">Tes {variants.length} premières pages sont écrites et en test à parts égales. Ouvre-les pour les relire.</p>
         )}

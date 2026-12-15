@@ -1,6 +1,9 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { z } from "zod";
+import { one, q } from "../db/index.ts";
 import { env, envOptional } from "../env.ts";
+import { aiMonthlyLimit } from "../core/ai-budget.ts";
 import {
   auditContent,
   systemPrompt,
@@ -58,8 +61,46 @@ const RESPONSE_SCHEMA = {
 
 export class GenerationError extends Error {}
 
+// Compteur de l'IA de Maketia : chaque action d'un créateur (écrire ses pages, réécrire un bloc, proposer des offres)
+// est comptée avec ses jetons. Un compte sans vente a moins d'actions par mois, pour qu'il ne coûte presque rien.
+interface Meter { calls: number; input: number; output: number }
+const meterStore = new AsyncLocalStorage<Meter>();
+
+export async function aiAllowance(creatorId: string): Promise<{ used: number; limit: number | null }> {
+  const row = await one<{ used: number; sales: number; owner: boolean }>`
+    select (select count(*)::int from ai_usage where creator_id = ${creatorId} and created_at >= date_trunc('month', now())) as used,
+           (select count(*)::int from orders where creator_id = ${creatorId} and status = 'paid') as sales,
+           coalesce((select is_platform_owner from profiles where id = ${creatorId}), false) as owner`;
+  if (!row) return { used: 0, limit: 0 };
+  return { used: row.used, limit: row.owner ? null : aiMonthlyLimit(row.sales, {
+    noSales: Number(envOptional("AI_ACTIONS_PER_MONTH_NO_SALES") ?? "") || undefined,
+    withSales: Number(envOptional("AI_ACTIONS_PER_MONTH") ?? "") || undefined,
+  }) };
+}
+
+/** Lance une action IA pour un créateur : refuse au-delà du plafond du mois, puis note les jetons consommés. */
+export async function withAiMeter<T>(creatorId: string, kind: string, fn: () => Promise<T>): Promise<T> {
+  const { used, limit } = await aiAllowance(creatorId);
+  if (limit !== null && used >= limit) {
+    throw new GenerationError(`Tu as utilisé tes ${limit} actions IA de ce mois. Le compteur repart le 1er du mois prochain ; tu peux toujours modifier tes pages à la main.`);
+  }
+  const meter: Meter = { calls: 0, input: 0, output: 0 };
+  let ok = false;
+  try {
+    const out = await meterStore.run(meter, fn);
+    ok = true;
+    return out;
+  } finally {
+    if (meter.calls > 0) {
+      await q`insert into ai_usage (creator_id, kind, calls, input_tokens, output_tokens, ok)
+              values (${creatorId}, ${kind.slice(0, 40)}, ${meter.calls}, ${meter.input}, ${meter.output}, ${ok})`.catch((e) => console.error("[ia] compteur", e));
+    }
+  }
+}
+
 interface GeminiResponse {
   candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
   promptFeedback?: { blockReason?: string };
   error?: { message?: string };
 }
@@ -77,6 +118,12 @@ async function askGemini(prompt: string, schema: object = RESPONSE_SCHEMA): Prom
     cache: "no-store",
   });
   const json = (await res.json().catch(() => null)) as GeminiResponse | null;
+  const meter = meterStore.getStore();
+  if (meter) {
+    meter.calls += 1;
+    meter.input += json?.usageMetadata?.promptTokenCount ?? 0;
+    meter.output += (json?.usageMetadata?.candidatesTokenCount ?? 0) + (json?.usageMetadata?.thoughtsTokenCount ?? 0);
+  }
   if (!res.ok) throw new GenerationError(`L'IA ne répond pas pour le moment (${json?.error?.message ?? res.status}). Réessaie dans un instant.`);
   const candidate = json?.candidates?.[0];
   const blocked = !!json?.promptFeedback?.blockReason || candidate?.finishReason === "SAFETY";
