@@ -728,3 +728,10 @@ alter table orders add column if not exists buyer_country text
 -- Alertes WhatsApp automatiques (API WhatsApp Business de Meta, payante au message) : sur accord du créateur.
 alter table profiles add column if not exists whatsapp_alerts boolean not null default false
 ;
+-- Photo de profil : celle du compte Google (reprise à chaque connexion Google), ou celle que la personne envoie.
+alter table profiles add column if not exists google_picture_url text
+;
+alter table profiles add column if not exists avatar_path text
+;
+alter table profiles add column if not exists avatar_updated_at timestamptz
+;

@@ -23,7 +23,7 @@ export default async function Receipt({ params, searchParams }: { params: Promis
   const paid = order?.status === "paid";
   return (
     <main className="container narrow receipt">
-      <p><Logo href="/" size={26} /></p>
+      <p><Logo href="/" size={22} /></p>
       {paid && order ? (
         <section className="card">
           <p className="receipt-ok"><FaCircleCheck aria-hidden /> Paiement confirmé par Maketia</p>

@@ -24,9 +24,9 @@ export function AuthCard({ mode, sp }: { mode: "inscription" | "connexion"; sp: 
   const signup = mode === "inscription";
   return (
     <main className="auth-page">
-      <div className="top"><Logo size={30} /><span className="muted">Fr</span></div>
+      <div className="top"><Logo size={24} /><span className="muted">Fr</span></div>
       <div className="auth-card">
-        <LogoMark size={56} />
+        <LogoMark size={44} />
         <h1>{signup ? "Crée ton compte maintenant" : "Se connecter"}</h1>
         {sp.erreur === "lien" && <p className="error">Ce lien de connexion n'est plus valable. Demandes-en un nouveau.</p>}
         {sp.erreur === "google" && <p className="error">La connexion avec Google n'a pas abouti. Réessaie, ou reçois un lien par e-mail.</p>}

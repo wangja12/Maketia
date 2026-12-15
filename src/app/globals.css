@@ -921,3 +921,29 @@ a.ds-avatar:hover { text-decoration: none; opacity: .9; }
   .ds-progress { flex-basis: 200px; }
   .ds-hello { font-size: 2.6rem; }
 }
+
+/* Photo de profil */
+.ds-avatar { overflow: hidden; }
+.ds-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-edit { display: flex; align-items: center; gap: 14px; margin: 6px 0 14px; }
+.avatar-lg { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex: none; }
+.avatar-letter { display: inline-grid; place-items: center; background: var(--violet); color: #fff; font-weight: 700; font-size: 1.6rem; }
+.avatar-edit-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.avatar-edit-actions label.button { cursor: pointer; margin: 0; }
+
+/* Accueil : salutation, carte « prochaine étape », deux colonnes sur ordinateur */
+.ds-greet { margin-bottom: 14px; }
+.ds-greet .ds-hello { margin-bottom: 2px; }
+.ds-greet p { margin: 0; }
+.ds-hero { display: flex; flex-direction: column; gap: 6px; padding: 18px; margin-bottom: 16px; border-radius: 16px; background: #1d1430; color: #fff; }
+.ds-hero:hover { text-decoration: none; background: #261b3d; }
+.ds-hero-tag { align-self: flex-start; font-size: 0.75rem; font-weight: 600; letter-spacing: .02em; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #f0d9ec; }
+.ds-hero b { font-size: 1.2rem; line-height: 1.3; }
+.ds-hero-why { color: rgba(255,255,255,.78); font-size: 0.93rem; max-width: 60ch; }
+.ds-hero-cta { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; align-self: flex-start; padding: 10px 16px; min-height: 44px; border-radius: 999px; background: #fff; color: #1d1430; font-weight: 600; font-size: 0.93rem; }
+.ds-two { display: grid; gap: 0 20px; }
+@media (min-width: 1024px) {
+  .ds-hero { padding: 24px 28px; }
+  .ds-hero b { font-size: 1.35rem; }
+  .ds-two { grid-template-columns: 1fr 1fr; }
+}

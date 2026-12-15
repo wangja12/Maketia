@@ -3,6 +3,8 @@ import { iso, one, q } from "@/lib/db/index.ts";
 import { AiAccess } from "./AiAccess.tsx";
 import { TrackingForm } from "./TrackingForm.tsx";
 import { KycForm } from "./KycForm.tsx";
+import { AvatarForm } from "./AvatarForm.tsx";
+import { avatarSrc, initialOf } from "@/lib/core/avatar.ts";
 import { PasskeyAdd } from "@/components/Passkeys.tsx";
 import { deletePasskey, setDirectory } from "../kyc-actions.ts";
 import { connectPayoutAction, savePasswordAction, savePaystackKey, saveSettings } from "../actions.ts";
@@ -16,7 +18,7 @@ const OPERATORS = [
   { value: "moov", label: "Moov Money" },
 ];
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ versement?: string; mdp?: string; identite?: string }> }) {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ versement?: string; mdp?: string; identite?: string; photo?: string }> }) {
   const sp = await searchParams;
   const user = (await currentUser())!;
   const p = await one<{
@@ -44,11 +46,15 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     kyc_note: string | null;
     in_directory: boolean;
     whatsapp_alerts: boolean;
+    avatar_path: string | null;
+    avatar_updated_at: Date | string | null;
+    google_picture_url: string | null;
   }>`
     select display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error,
            telegram_chat_id, telegram_link_code, payment_mode, commission_bps,
            meta_pixel_id, meta_capi_token_enc is not null as has_meta_token, tiktok_pixel_id, tiktok_token_enc is not null as has_tiktok_token,
-           google_tag_id, google_ads_conversion, shop_slug, shop_intro, password_hash is not null as has_password, kyc_status, kyc_note, in_directory, whatsapp_alerts
+           google_tag_id, google_ads_conversion, shop_slug, shop_intro, password_hash is not null as has_password, kyc_status, kyc_note, in_directory, whatsapp_alerts,
+           avatar_path, avatar_updated_at, google_picture_url
     from profiles where id = ${user.id}`;
   const passkeys = await q<{ id: string; name: string | null; created_at: Date | string }>`
     select id, name, created_at from passkeys where profile_id = ${user.id} order by created_at`;
@@ -99,8 +105,19 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         {p?.kyc_status !== "approved" && p?.kyc_status !== "pending" && <KycForm />}
       </div>
 
-      <form action={saveSettings} className="card">
+      <div className="card" id="profil">
         <h2>Mon profil</h2>
+        <AvatarForm
+          src={avatarSrc(p ? { id: user.id, ...p } : null)}
+          initial={initialOf(p?.display_name || user.email)}
+          own={Boolean(p?.avatar_path)}
+        />
+        {sp.photo === "ok" && <p className="notice">Photo enregistrée.</p>}
+        {sp.photo === "retiree" && <p className="notice">Photo retirée.{p?.google_picture_url ? " Celle de ton compte Google s'affiche à la place." : ""}</p>}
+        {sp.photo === "lourd" && <p className="error">Image trop lourde. Essaie une autre photo.</p>}
+        {sp.photo === "format" && <p className="error">Envoie une photo JPEG, PNG ou WebP.</p>}
+        {p?.google_picture_url && !p.avatar_path && <p className="small muted">C'est la photo de ton compte Google. Tu peux en mettre une autre.</p>}
+      <form action={saveSettings}>
         <label>Nom affiché</label>
         <input name="display_name" defaultValue={p?.display_name ?? ""} />
         <label>WhatsApp</label>
@@ -120,6 +137,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <textarea id="shop_intro" name="shop_intro" rows={3} maxLength={600} defaultValue={p?.shop_intro ?? ""} />
         <button type="submit" style={{ marginTop: 12 }}>Enregistrer</button>
       </form>
+      </div>
 
       <form action={savePasswordAction} className="card" id="mot-de-passe">
         <h2>Mot de passe</h2>

@@ -21,7 +21,7 @@ export default async function Statement({ params }: { params: Promise<{ code: st
   const who = s.name?.trim() || s.email.replace(/^(.).*@/, "$1***@");
   return (
     <main className="container narrow statement">
-      <p className="statement-head"><Logo href="/" size={26} /><PrintButton /></p>
+      <p className="statement-head"><Logo href="/" size={22} /><PrintButton /></p>
       <section className="card">
         <p className="receipt-ok"><FaCircleCheck aria-hidden /> Relevé authentique, émis par Maketia</p>
         <h1>Relevé de revenus · {periodLabel(s.period_start, s.period_end)}</h1>

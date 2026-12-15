@@ -31,7 +31,11 @@ function isOn(path: string, href: string, exact?: boolean) {
   return path === href || path.startsWith(href + "/");
 }
 
-export function DashShell({ email, name, shopUrl, children, preview }: { email: string; name: string; shopUrl: string | null; children: ReactNode; preview?: string }) {
+function Face({ src, initial }: { src: string | null; initial: string }) {
+  return src ? <img src={src} alt="" referrerPolicy="no-referrer" width={36} height={36} /> : <>{initial}</>;
+}
+
+export function DashShell({ email, name, shopUrl, children, preview, avatar = null }: { email: string; name: string; shopUrl: string | null; children: ReactNode; preview?: string; avatar?: string | null }) {
   const path = usePathname() ?? BASE;
   const here = preview ?? path;
   const plusOn = SIDE_MORE.some((i) => isOn(here, i.href)) || here === `${BASE}/plus`;
@@ -39,9 +43,9 @@ export function DashShell({ email, name, shopUrl, children, preview }: { email: 
   return (
     <div className="ds">
       <aside className="ds-side" aria-label="Menu">
-        <div className="ds-brand"><Logo href={BASE} size={26} /></div>
+        <div className="ds-brand"><Logo href={BASE} size={20} /></div>
         <Link href={shopUrl ?? `${BASE}/reglages`} className="ds-shop" target={shopUrl ? "_blank" : undefined} rel={shopUrl ? "noreferrer" : undefined}>
-          <span className="ds-avatar" aria-hidden>{initial}</span>
+          <span className="ds-avatar" aria-hidden><Face src={avatar} initial={initial} /></span>
           <span className="ds-shop-name"><b>{name}</b><span className="small muted">{shopUrl ? "Voir ma boutique" : "Créer ma boutique"}</span></span>
           <FaChevronRight aria-hidden className="ds-row-go" />
         </Link>
@@ -62,10 +66,10 @@ export function DashShell({ email, name, shopUrl, children, preview }: { email: 
       </aside>
 
       <header className="ds-top">
-        <Logo href={BASE} size={24} />
+        <Logo href={BASE} size={19} />
         <span className="ds-top-actions">
           <Link href={`${BASE}/produits/nouveau`} className="button ds-top-new"><FaPlus aria-hidden /> Produit</Link>
-          <Link href={`${BASE}/plus`} className="ds-avatar" aria-label="Mon compte">{initial}</Link>
+          <Link href={`${BASE}/plus`} className="ds-avatar" aria-label="Mon compte"><Face src={avatar} initial={initial} /></Link>
         </span>
       </header>
 
@@ -73,7 +77,7 @@ export function DashShell({ email, name, shopUrl, children, preview }: { email: 
         <div className="ds-desk-bar">
           {shopUrl && <a href={shopUrl} target="_blank" rel="noreferrer" className="button secondary ds-small-btn"><FaStore aria-hidden /> Voir ma boutique</a>}
           <Link href={`${BASE}/produits/nouveau`} className="button ds-small-btn"><FaPlus aria-hidden /> Ajouter un produit</Link>
-          <Link href={`${BASE}/reglages`} className="ds-avatar" aria-label="Réglages du compte">{initial}</Link>
+          <Link href={`${BASE}/reglages`} className="ds-avatar" aria-label="Réglages du compte"><Face src={avatar} initial={initial} /></Link>
         </div>
         <div className="ds-page">{children}</div>
       </main>

@@ -10,7 +10,7 @@ export const metadata = { title: "Accueil" };
 export default async function Dashboard() {
   const user = (await currentUser())!;
   const week = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const [products, stats, proposals, profile] = await Promise.all([
+  const [products, stats, proposals, profile, recent] = await Promise.all([
     q<{ id: string; title: string; status: string; price_xof: number; sales: number; amount: number }>`
       select p.id, p.title, p.status, p.price_xof,
              count(o.id)::int as sales, coalesce(sum(o.amount_xof), 0)::int as amount
@@ -26,6 +26,11 @@ export default async function Dashboard() {
       select id, message from proposals where creator_id = ${user.id} and status = 'pending' order by created_at desc limit 5`,
     one<{ payout_status: string; display_name: string | null; shop_slug: string | null }>`
       select payout_status, display_name, shop_slug from profiles where id = ${user.id}`,
+    q<{ id: string; title: string; amount: number; paid_at: Date | string }>`
+      select o.id, p.title, o.amount_xof as amount, o.paid_at
+      from orders o join products p on p.id = o.product_id
+      where o.creator_id = ${user.id} and o.status = 'paid' and o.paid_at is not null
+      order by o.paid_at desc limit 5`,
   ]);
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const sig = await one<{ published: number; no_page: number; visitors: number; starts: number; paid30: number; paid_total: number; abandoned7: number; discounts: number; kyc_status: string }>`
@@ -78,6 +83,7 @@ export default async function Dashboard() {
         { key: "premiere", label: "Faire ta première vente", hint: "Elle apparaîtra dans Ventes avec son reçu vérifié.", done: (sig?.paid_total ?? 0) > 0, href: "/tableau-de-bord/ventes" },
       ]}
       top={top}
+      recent={recent.map((r) => ({ id: r.id, title: r.title, amount: r.amount, paidAt: new Date(r.paid_at).toISOString() }))}
       hasProducts={products.length > 0}
       decisionForm={(p) => (
         <>

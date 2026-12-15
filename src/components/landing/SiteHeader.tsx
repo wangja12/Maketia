@@ -13,7 +13,7 @@ const LINKS = [
 export function SiteHeader() {
   return (
     <header className="site-header">
-      <Logo size={24} />
+      <Logo size={20} />
       <nav aria-label="Menu principal" className="nav-desktop">
         {LINKS.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}
       </nav>
