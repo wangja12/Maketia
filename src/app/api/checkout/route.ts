@@ -1,3 +1,4 @@
+import { turnstileOk } from "@/lib/services/turnstile.ts";
 import { one, q } from "@/lib/db/index.ts";
 import { fail, json, randomReference } from "@/lib/http.ts";
 import { isEmail, normalizeEmail, normalizePhone } from "@/lib/core/validation.ts";
@@ -23,6 +24,7 @@ export async function POST(req: Request) {
   }
   if (spamReason({ honeypot: body.site_web, elapsedMs: body.elapsedMs })) return fail("Envoi refusé. Recharge la page et réessaie.");
   if (await overLimit("checkout", clientIp(req.headers), 20, 60)) return fail("Trop de tentatives de paiement. Réessaie dans une heure.", 429);
+  if (!(await turnstileOk(body.turnstile, clientIp(req.headers)))) return fail("Vérification anti-robots échouée. Recharge la page et réessaie.");
   const productId = String(body.productId ?? "");
   const email = normalizeEmail(String(body.email ?? ""));
   const name = String(body.name ?? "").trim().slice(0, 120) || null;

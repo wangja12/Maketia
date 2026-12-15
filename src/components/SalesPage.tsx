@@ -1,4 +1,5 @@
 "use client";
+import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile.tsx";
 import { DemoVisit, OrderFile } from "./MadeToOrder.tsx";
 import { PromoBanner } from "./PromoBanner.tsx";
 import type { Banner, CheckoutField } from "@/lib/core/selling.ts";
@@ -161,6 +162,7 @@ function Checkout(props: {
   const soldOut = product.spotsLeft === 0;
   const [bump, setBump] = useState(false);
   const [hp, setHp] = useState("");
+  const [captcha, setCaptcha] = useState("");
   const [busy, setBusy] = useState(false);
   const shownAt = useRef(0);
   useEffect(() => {
@@ -177,6 +179,10 @@ function Checkout(props: {
     if (props.disabled) return;
     if (product.ask?.file && !inputToken) {
       setError("Joins ton fichier avant de payer.");
+      return;
+    }
+    if (TURNSTILE_SITE_KEY && !captcha) {
+      setError("Vérification anti-robots en cours. Réessaie dans un instant.");
       return;
     }
     setBusy(true);
@@ -199,6 +205,7 @@ function Checkout(props: {
         inputToken: inputToken ?? undefined,
         answers,
         site_web: hp,
+        turnstile: captcha,
         elapsedMs: Date.now() - shownAt.current,
         ads: adContextForCheckout(),
       }),
@@ -255,6 +262,7 @@ function Checkout(props: {
         </p>
       )}
       <Honeypot value={hp} onChange={setHp} />
+      <Turnstile onToken={setCaptcha} />
       {product.bump && (
         <label className="pg-bump">
           <input type="checkbox" checked={bump} onChange={(e) => setBump(e.target.checked)} />{" "}

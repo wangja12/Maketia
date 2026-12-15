@@ -31,6 +31,16 @@ if ! command -v docker >/dev/null; then
 fi
 docker compose version >/dev/null 2>&1 || die "Docker Compose est introuvable après l'installation de Docker."
 
+# Oracle Cloud (offre gratuite) : son image Ubuntu bloque les ports 80 et 443 dans le pare-feu du système.
+if command -v iptables >/dev/null && iptables -S INPUT 2>/dev/null | grep -q -- "-j REJECT"; then
+  say "Ouverture des ports 80 et 443"
+  for p in 443 80; do
+    iptables -C INPUT -p tcp --dport "$p" -m state --state NEW -j ACCEPT 2>/dev/null \
+      || iptables -I INPUT 1 -p tcp --dport "$p" -m state --state NEW -j ACCEPT
+  done
+  if command -v netfilter-persistent >/dev/null; then netfilter-persistent save >/dev/null 2>&1 || true; fi
+fi
+
 say "Adresse du serveur"
 IP="$(curl -fsS4 --max-time 10 https://api.ipify.org || true)"
 [ -n "${IP:-}" ] || IP="$(hostname -I | awk '{print $1}')"

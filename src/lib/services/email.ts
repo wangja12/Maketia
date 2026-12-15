@@ -54,7 +54,7 @@ export async function sendMail(m: Mail): Promise<void> {
   }
   const key = envOptional("RESEND_API_KEY");
   if (!key) {
-    console.warn(`[email] Aucun envoi configuré (SMTP_HOST ou RESEND_API_KEY), e-mail non envoyé : ${m.subject} -> ${m.to}`);
+    console.warn(`[email] Aucun envoi configuré (SMTP_HOST ou RESEND_API_KEY), e-mail non envoyé : ${m.subject}`);
     return;
   }
   const res = await fetch("https://api.resend.com/emails", {
