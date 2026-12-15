@@ -4,6 +4,7 @@ import { one, q } from "@/lib/db/index.ts";
 import { currentUser } from "@/lib/auth/index.ts";
 import { parseCreation, parsePersonalization } from "@/lib/core/made-to-order.ts";
 import { bannerFor, effectivePrice, parseCheckoutFields, salesCountLabel, spotsLeft, type CountDisplay } from "@/lib/core/selling.ts";
+import { openWaConfigured } from "@/lib/services/openwa.ts";
 import { SalesPage, type PublicProduct, type PublicVariant } from "@/components/SalesPage.tsx";
 import { pageExtras } from "@/lib/services/page-extras.ts";
 import { exitOfferFor } from "@/lib/services/affiliation.ts";
@@ -35,11 +36,15 @@ async function load(slug: string) {
     sold: number;
     ai_seller: boolean;
     creator_whatsapp: string | null;
+    wa_ready: boolean;
+    creator_name: string | null;
   }>`
     select id, creator_id, title, type, price_xof, status, bump_title, bump_description, bump_price_xof, personalization, creation,
            sale_price_xof, sale_ends_at, sale_renew_days, checkout_fields, banner, sales_limit, sales_count_display, unlisted,
            (select count(*)::int from orders o where o.product_id = products.id and o.status = 'paid' and o.kind = 'main') as sold,
-           ai_seller, (select whatsapp from profiles c where c.id = products.creator_id) as creator_whatsapp
+           ai_seller, (select whatsapp from profiles c where c.id = products.creator_id) as creator_whatsapp,
+           coalesce((select c.wa_followups and c.wa_status = 'ready' and c.wa_session_id is not null from profiles c where c.id = products.creator_id), false) as wa_ready,
+           (select display_name from profiles c where c.id = products.creator_id) as creator_name
     from products where slug = ${slug}`;
   if (!product) return null;
   const variants = await q<{ id: string; label: string; status: string; weight: number; angle: string; content: unknown; design: unknown; custom_html: string | null; ai_written: boolean; created_by: string | null }>`
@@ -125,6 +130,7 @@ export default async function PublicProductPage({
     assistant: product.ai_seller
       ? { whatsappHref: waPhone(product.creator_whatsapp) ? waLink(`Bonjour, j'ai une question sur « ${product.title} » : `, product.creator_whatsapp) : null }
       : null,
+    whatsappOptIn: product.wa_ready && openWaConfigured() ? { from: product.creator_name || "le créateur" } : null,
   };
   // Offre de départ (choix du créateur) : seulement sur la page en ligne, jamais en aperçu.
   let exitOffer = null;

@@ -735,3 +735,41 @@ alter table profiles add column if not exists avatar_path text
 ;
 alter table profiles add column if not exists avatar_updated_at timestamptz
 ;
+-- Relances WhatsApp des acheteurs (OpenWA, numéro relié par le créateur) : seulement avec l'accord de l'acheteur.
+alter table orders add column if not exists wa_optin boolean not null default false
+;
+alter table profiles add column if not exists wa_session_id text
+;
+alter table profiles add column if not exists wa_status text
+;
+alter table profiles add column if not exists wa_phone text
+;
+alter table profiles add column if not exists wa_connected_at timestamptz
+;
+alter table profiles add column if not exists wa_followups boolean not null default false
+;
+create table if not exists wa_optouts (
+  creator_id uuid not null references profiles(id) on delete cascade,
+  phone text not null,
+  created_at timestamptz not null default now(),
+  primary key (creator_id, phone)
+)
+;
+create table if not exists wa_queue (
+  id uuid primary key default gen_random_uuid(),
+  creator_id uuid not null references profiles(id) on delete cascade,
+  order_id uuid references orders(id) on delete cascade,
+  phone text not null,
+  kind text not null check (kind in ('abandoned', 'failed', 'thanks')),
+  body text not null,
+  status text not null default 'queued' check (status in ('queued', 'sent', 'skipped', 'failed')),
+  note text,
+  created_at timestamptz not null default now(),
+  sent_at timestamptz,
+  unique (order_id, kind)
+)
+;
+create index if not exists wa_queue_pending on wa_queue (status, created_at)
+;
+create index if not exists wa_queue_sent on wa_queue (creator_id, phone, sent_at)
+;

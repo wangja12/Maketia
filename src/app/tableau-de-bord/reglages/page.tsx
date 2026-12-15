@@ -4,6 +4,7 @@ import { AiAccess } from "./AiAccess.tsx";
 import { TrackingForm } from "./TrackingForm.tsx";
 import { KycForm } from "./KycForm.tsx";
 import { AvatarForm } from "./AvatarForm.tsx";
+import { WhatsAppFollowUps } from "./WhatsAppFollowUps.tsx";
 import { avatarSrc, initialOf } from "@/lib/core/avatar.ts";
 import { PasskeyAdd } from "@/components/Passkeys.tsx";
 import { deletePasskey, setDirectory } from "../kyc-actions.ts";
@@ -18,7 +19,7 @@ const OPERATORS = [
   { value: "moov", label: "Moov Money" },
 ];
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ versement?: string; mdp?: string; identite?: string; photo?: string }> }) {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ versement?: string; mdp?: string; identite?: string; photo?: string; wa?: string }> }) {
   const sp = await searchParams;
   const user = (await currentUser())!;
   const p = await one<{
@@ -138,6 +139,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <button type="submit" style={{ marginTop: 12 }}>Enregistrer</button>
       </form>
       </div>
+
+      <WhatsAppFollowUps userId={user.id} note={sp.wa} />
 
       <form action={savePasswordAction} className="card" id="mot-de-passe">
         <h2>Mot de passe</h2>

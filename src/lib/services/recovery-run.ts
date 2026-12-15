@@ -4,8 +4,12 @@ import { selectRecoverable, recoveryCode, type PendingOrder } from "../core/reco
 import { formatXof } from "../core/money.ts";
 import { siteUrl } from "../env.ts";
 import { sendMail } from "./email.ts";
+import { queueFollowUp } from "./wa-followup.ts";
 
-/** Relance une fois, par e-mail, les personnes qui ont commencé un paiement sans le terminer. */
+/**
+ * Relance une fois, par e-mail, les personnes qui ont commencé un paiement sans le terminer ou dont le paiement a
+ * échoué. Si l'acheteur l'a accepté au paiement, un message WhatsApp part aussi, depuis le numéro du créateur.
+ */
 export async function runRecovery(now = new Date()): Promise<{ sent: number }> {
   const since = new Date(now.getTime() - 49 * 3_600_000).toISOString();
   const rows = await q<{
@@ -40,8 +44,8 @@ export async function runRecovery(now = new Date()): Promise<{ sent: number }> {
 
     // Marque d'abord la relance : en cas d'erreur d'envoi, on ne relance pas deux fois.
     const marked = await q`
-      update orders set recovery_sent_at = ${now.toISOString()}, status = 'abandoned'
-      where id = ${t.id} and recovery_sent_at is null and status = 'pending'
+      update orders set recovery_sent_at = ${now.toISOString()}, status = case when status = 'pending' then 'abandoned' else status end
+      where id = ${t.id} and recovery_sent_at is null and status in ('pending', 'failed')
       returning id`;
     if (!marked.length) continue;
 
@@ -73,6 +77,7 @@ export async function runRecovery(now = new Date()): Promise<{ sent: number }> {
     } catch (e) {
       console.error("[recovery]", e);
     }
+    await queueFollowUp(t.id, t.status === "failed" ? "failed" : "abandoned").catch((e) => console.error("[recovery] whatsapp", e));
   }
   return { sent };
 }

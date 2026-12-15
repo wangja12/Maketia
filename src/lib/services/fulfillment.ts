@@ -5,6 +5,7 @@ import { saleAlert } from "../core/alerts.ts";
 import { siteUrl } from "../env.ts";
 import { sendMail } from "./email.ts";
 import { notifyCreator } from "./notify.ts";
+import { queueFollowUp } from "./wa-followup.ts";
 import { channelLabel } from "./paystack.ts";
 import { recordCommissions } from "./affiliation.ts";
 import { sendServerConversions } from "./ads.ts";
@@ -155,6 +156,7 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
       saleAlert({ productTitle: title, amount: order.amount_xof, bump: order.bump_included, channel: channelLabel(paid.channel) }) + answerLines +
         (receipt ? `\nReçu vérifié par Maketia : ${receipt}` : ""),
     ),
+    queueFollowUp(order.id, "thanks"),
   ]);
   return "done";
 }
