@@ -4,6 +4,7 @@
 import { one, q } from "@/lib/db/index.ts";
 import { isStop, senderPhone, STOP_CONFIRM, verifyOpenWaSignature } from "@/lib/core/wa-followup.ts";
 import { openWaWebhookSecret, sendFromSession } from "@/lib/services/openwa.ts";
+import { syncCreatorSession } from "@/lib/services/wa-session.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -35,12 +36,8 @@ export async function POST(req: Request) {
   }
 
   if (evt.event === "session.status" || evt.event === "session.authenticated" || evt.event === "session.disconnected") {
-    const status = evt.event === "session.disconnected" ? "disconnected" : typeof data.status === "string" ? data.status.slice(0, 32) : evt.event === "session.authenticated" ? "authenticating" : null;
-    if (status) {
-      await q`update profiles set wa_status = ${status},
-                wa_connected_at = case when ${status} = 'ready' and wa_connected_at is null then now() else wa_connected_at end
-              where id = ${creator.id}`;
-    }
+    // L'état est relu chez OpenWA (source sûre), pour ce créateur seulement.
+    await syncCreatorSession(creator.id).catch((e) => console.error("[whatsapp] état", e));
   }
   return new Response("ok");
 }

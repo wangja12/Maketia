@@ -43,7 +43,7 @@ export interface PublicProduct extends RenderProduct {
   /** Vrai nombre de ventes, arrondi ou exact selon le choix du créateur. */
   salesLabel?: string | null;
   fields?: CheckoutField[];
-  /** Le créateur a relié son numéro WhatsApp pour suivre ses commandes : l'acheteur peut l'accepter (case décochée). */
+  /** Le créateur a relié son numéro WhatsApp pour suivre ses commandes : on prévient l'acheteur sous le champ numéro. */
   whatsappOptIn?: { from: string } | null;
 }
 
@@ -155,7 +155,6 @@ function Checkout(props: {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [waOptIn, setWaOptIn] = useState(false);
   const [personalName, setPersonalName] = useState("");
   const [inputToken, setInputToken] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -194,7 +193,6 @@ function Checkout(props: {
         email,
         name,
         phone,
-        waOptIn: waOptIn && phone.trim().length > 0,
         bump,
         code: applied?.code ?? code.trim(),
         personalName: product.ask?.nameLabel ? personalName : undefined,
@@ -251,11 +249,10 @@ function Checkout(props: {
       <input id="email" type="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
       <label htmlFor="phone">Ton numéro (facultatif)</label>
       <input id="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="07 07 00 00 00" pattern="[0-9 +().-]{8,20}" title="Numéro de 8 à 20 chiffres, par exemple 07 07 00 00 00" />
-      {product.whatsappOptIn && phone.trim().length >= 8 && (
-        <label className="pg-optin small">
-          <input type="checkbox" checked={waOptIn} onChange={(e) => setWaOptIn(e.target.checked)} />{" "}
-          J'accepte que {product.whatsappOptIn.from} m'écrive sur WhatsApp à ce numéro au sujet de cette commande (2 messages au plus). Je peux répondre STOP à tout moment.
-        </label>
+      {product.whatsappOptIn && (
+        <p className="pg-optin small">
+          {product.whatsappOptIn.from} peut t'écrire sur WhatsApp à ce numéro au sujet de cette commande (2 messages au plus). Réponds STOP pour arrêter.
+        </p>
       )}
       <Honeypot value={hp} onChange={setHp} />
       {product.bump && (

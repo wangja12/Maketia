@@ -78,7 +78,52 @@ export async function verifyOpenWaSignature(rawBody: string, header: string | nu
   return safeEqual(header, expected);
 }
 
-/** Nom de session OpenWA d'un créateur : lettres, chiffres et tirets seulement. */
+/** Nom de session OpenWA d'un créateur : tout son identifiant (32 caractères), donc unique par créateur. */
 export function sessionNameFor(creatorId: string): string {
-  return `mk-${creatorId.replace(/[^0-9a-f]/gi, "").slice(0, 16).toLowerCase()}`;
+  const hex = creatorId.replace(/[^0-9a-f]/gi, "").toLowerCase();
+  if (hex.length !== 32) throw new Error("Identifiant de créateur inattendu.");
+  return `mk-${hex}`;
+}
+
+// --- Plusieurs créateurs sur la même passerelle : aucune confusion possible entre leurs numéros. ---
+
+export interface CreatorWa { id: string; sessionId: string | null; status: string | null; followups: boolean }
+export interface QueuedItem { id: string; creatorId: string; orderCreatorId: string | null; kind: string; bought: boolean }
+
+/**
+ * De quel numéro part un message en file ? Toujours de la session du créateur qui a fait la vente, jamais d'une autre.
+ * « wait » : on garde le message pour plus tard (numéro pas prêt) ; « skip » : on ne l'enverra jamais.
+ */
+export function senderFor(item: QueuedItem, creator: CreatorWa | undefined): { send: string } | { wait: string } | { skip: string } {
+  if (!creator || creator.id !== item.creatorId) return { skip: "créateur introuvable" };
+  if (item.orderCreatorId && item.orderCreatorId !== item.creatorId) return { skip: "vente d'un autre créateur" };
+  if (item.kind !== "thanks" && item.bought) return { skip: "acheté entre-temps" };
+  if (!creator.followups) return { skip: "relances coupées" };
+  if (!creator.sessionId) return { skip: "numéro délié" };
+  if (creator.status !== "ready") return { wait: "numéro pas prêt" };
+  return { send: creator.sessionId };
+}
+
+export type WaAlert = "disconnected" | "duplicate" | null;
+
+/**
+ * État d'un numéro après un changement signalé par la passerelle. Un numéro déjà relié à un autre compte Maketia est
+ * refusé (session déliée) ; un numéro qui se déconnecte met les relances en pause et le créateur est prévenu une fois.
+ */
+export function sessionTransition(
+  prev: { status: string | null },
+  live: { status: string; phone: string | null },
+  phoneUsedByAnotherCreator: boolean,
+): { status: string; alert: WaAlert; logout: boolean } {
+  if (live.status === "ready" && live.phone && phoneUsedByAnotherCreator) return { status: "duplicate", alert: "duplicate", logout: true };
+  const lost = ["disconnected", "failed", "action_required"].includes(live.status);
+  const wasReady = prev.status === "ready";
+  return { status: live.status, alert: lost && wasReady ? "disconnected" : null, logout: false };
+}
+
+/** Numéro masqué pour les journaux : jamais un numéro complet dans les logs. */
+export function maskPhone(phone: string | null | undefined): string {
+  const d = (phone ?? "").replace(/\D/g, "");
+  if (d.length < 6) return "•••";
+  return `${d.slice(0, 3)}•••${d.slice(-2)}`;
 }

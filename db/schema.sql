@@ -773,3 +773,22 @@ create index if not exists wa_queue_pending on wa_queue (status, created_at)
 ;
 create index if not exists wa_queue_sent on wa_queue (creator_id, phone, sent_at)
 ;
+-- Réglages de la plateforme gardés chiffrés en base (ex. la passerelle OpenWA reliée par la commande d'installation).
+create table if not exists platform_settings (
+  key text primary key,
+  value_enc text not null,
+  updated_at timestamptz not null default now()
+)
+;
+create table if not exists openwa_pairings (
+  code_hash text primary key,
+  created_by uuid references profiles(id) on delete set null,
+  expires_at timestamptz not null,
+  used_at timestamptz
+)
+;
+-- Une session OpenWA appartient à un seul créateur, et un numéro relié et actif à un seul compte.
+create unique index if not exists profiles_wa_session_unique on profiles (wa_session_id) where wa_session_id is not null
+;
+create unique index if not exists profiles_wa_phone_ready on profiles (wa_phone) where wa_status = 'ready' and wa_phone is not null
+;

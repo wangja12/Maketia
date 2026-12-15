@@ -10,6 +10,9 @@ import { estimateCostUsd } from "@/lib/core/ai-budget.ts";
 import { formatXof } from "@/lib/core/money.ts";
 import { q } from "@/lib/db/index.ts";
 import { reviewKyc } from "../kyc-actions.ts";
+import { createOpenWaPairing } from "../openwa-actions.ts";
+import { openWaConfigured, publicEndpoint } from "@/lib/services/openwa.ts";
+import { validPairingCode } from "@/lib/core/openwa.ts";
 
 export const metadata = { title: "État du lancement" };
 export const dynamic = "force-dynamic";
@@ -25,11 +28,14 @@ function Item({ ok, title, text }: { ok: boolean; title: string; text: string })
   );
 }
 
-export default async function Launch() {
+export default async function Launch({ searchParams }: { searchParams: Promise<{ appairage?: string }> }) {
+  const sp = await searchParams;
   const user = (await currentUser())!;
   const me = await one<{ is_platform_owner: boolean }>`select is_platform_owner from profiles where id = ${user.id}`;
   if (!me?.is_platform_owner) return notFound();
 
+  const waReady = await openWaConfigured();
+  const pairCode = sp.appairage && validPairingCode(sp.appairage) ? sp.appairage : null;
   const [sales, payouts, ai] = await Promise.all([
     one<{ n: number; total: number; last: Date | string | null }>`
       select count(*)::int as n, coalesce(sum(amount_xof), 0)::int as total, max(paid_at) as last from orders where status = 'paid'`,
@@ -68,9 +74,26 @@ export default async function Launch() {
           <Item ok={has("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_FROM")} title="Envoi des e-mails" text="SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD et EMAIL_FROM : accès, reçus, lien de connexion, relances." />
           <Item ok={has("BLOB_READ_WRITE_TOKEN") || !process.env.VERCEL} title="Stockage des fichiers" text="Vercel Blob sur Vercel, disque sur ton serveur." />
           <Item ok={has("WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_TEMPLATE") || has("OPENWA_URL", "OPENWA_API_KEY", "OPENWA_SESSION")} title="Alertes WhatsApp automatiques (facultatif)" text="Au choix : l'API WhatsApp Business de Meta, payante au message (WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_TEMPLATE avec {{1}}), ou une passerelle OpenWA sur ton propre serveur, gratuite mais non officielle, avec un numéro dédié que WhatsApp peut bloquer (OPENWA_URL en https, OPENWA_API_KEY, OPENWA_SESSION). WHATSAPP_PROVIDER = meta ou openwa pour forcer l'un des deux." />
-          <Item ok={has("OPENWA_URL", "OPENWA_API_KEY")} title="Relances WhatsApp des acheteurs (facultatif)" text="Passerelle OpenWA en https avec une clé admin : chaque créateur relie son numéro dans Réglages, et seuls les acheteurs qui cochent la case reçoivent un message (STOP respecté, 2 au plus). Non officiel : WhatsApp peut bloquer un numéro relié. Guide : docs/whatsapp-openwa.md." />
           <Item ok={has("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")} title="Connexion Google" text="Déclare aussi l'adresse de retour /auth/google/retour de chaque domaine dans Google Cloud." />
         </ul>
+      </section>
+
+      <section className="ds-block" id="whatsapp">
+        <h2>Relances WhatsApp des clients</h2>
+        <ul className="ds-list">
+          <Item ok={waReady} title="Serveur WhatsApp (OpenWA)" text={waReady ? "Relié. Les créateurs peuvent relier leur numéro dans Réglages." : "Pas encore relié. Il faut un petit serveur Ubuntu (2 Go de mémoire), puis une seule commande."} />
+          <Item ok={!!process.env.VERCEL_AUTOMATION_BYPASS_SECRET || ownDomain} title="Maketia joignable par le serveur WhatsApp" text="Pour recevoir les réponses STOP et l'état des numéros : un domaine propre, ou le contournement de la protection Vercel pour l'automatisation (Vercel, Réglages du projet, Deployment Protection)." />
+        </ul>
+        <form action={createOpenWaPairing} style={{ marginTop: 12 }}>
+          <button type="submit" className="secondary ds-small-btn">{waReady ? "Relier un autre serveur" : "Préparer la commande d'installation"}</button>
+        </form>
+        {pairCode && (
+          <div className="card" style={{ marginTop: 12 }}>
+            <p className="small">Sur ton serveur, colle cette commande (valable 2 heures, une seule fois). Elle installe tout et relie le serveur à Maketia :</p>
+            <pre className="codeblock" style={{ whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{`curl -fsSL ${publicEndpoint("/openwa/install.sh")} | sudo bash -s -- '${publicEndpoint(`/api/openwa/pair/${pairCode}`)}'`}</pre>
+            <p className="small muted">Ne la partage avec personne : elle permet de relier un serveur à ton Maketia.</p>
+          </div>
+        )}
       </section>
 
       <section className="ds-block">

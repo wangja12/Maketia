@@ -1,9 +1,12 @@
 // Réglages : relier son numéro WhatsApp pour relancer les acheteurs qui l'ont accepté au paiement.
-import { one, q } from "@/lib/db/index.ts";
+import { one } from "@/lib/db/index.ts";
+import { syncCreatorSession } from "@/lib/services/wa-session.ts";
 import { getSession, openWaConfigured } from "@/lib/services/openwa.ts";
 import { connectWhatsApp, disconnectWhatsApp, setFollowUps } from "../whatsapp-actions.ts";
 
 const NOTES: Record<string, { ok: boolean; text: string }> = {
+  duplicate: { ok: false, text: "Ce numéro est déjà relié à un autre compte Maketia. Utilise un autre numéro, ou délie-le d'abord de l'autre compte." },
+  trop: { ok: false, text: "Trop d'essais. Réessaie dans une heure." },
   qr: { ok: true, text: "Scanne le code avec WhatsApp sur ton téléphone : Appareils connectés, puis Connecter un appareil." },
   on: { ok: true, text: "Relances WhatsApp activées." },
   off: { ok: true, text: "Relances WhatsApp coupées. Les e-mails continuent." },
@@ -14,16 +17,11 @@ const NOTES: Record<string, { ok: boolean; text: string }> = {
 };
 
 export async function WhatsAppFollowUps({ userId, note }: { userId: string; note?: string }) {
-  if (!openWaConfigured()) return null;
+  if (!(await openWaConfigured())) return null;
   const p = await one<{ wa_session_id: string | null; wa_status: string | null; wa_followups: boolean }>`
     select wa_session_id, wa_status, wa_followups from profiles where id = ${userId}`;
   const live = p?.wa_session_id ? await getSession(p.wa_session_id) : null;
-  const status = live?.status ?? p?.wa_status ?? null;
-  if (live && p && live.status !== p.wa_status) {
-    await q`update profiles set wa_status = ${live.status}, wa_phone = ${live.phone},
-              wa_connected_at = case when ${live.status} = 'ready' and wa_connected_at is null then now() else wa_connected_at end
-            where id = ${userId}`;
-  }
+  const status = p?.wa_session_id ? (await syncCreatorSession(userId, live)) ?? p.wa_status : null;
   const stats = await one<{ sent: number; stops: number }>`
     select (select count(*)::int from wa_queue where creator_id = ${userId} and status = 'sent' and sent_at > now() - interval '30 days') as sent,
            (select count(*)::int from wa_optouts where creator_id = ${userId}) as stops`;
@@ -32,8 +30,8 @@ export async function WhatsAppFollowUps({ userId, note }: { userId: string; note
     <div className="card" id="whatsapp">
       <h2>Relancer tes clients sur WhatsApp</h2>
       <p className="muted">
-        Relie ton numéro WhatsApp : tes acheteurs qui l'acceptent au paiement reçoivent de ta part un message si leur paiement
-        ne va pas au bout, et un merci après l'achat. 2 messages au plus par client, et ils peuvent répondre STOP. L'e-mail part toujours.
+        Relie ton numéro WhatsApp : les acheteurs qui donnent leur numéro au paiement reçoivent de ta part un message si leur
+        paiement ne va pas au bout, et un merci après l'achat. 2 messages au plus par client, et ils peuvent répondre STOP. L'e-mail part toujours.
       </p>
       {n && <p className={n.ok ? "notice" : "error"}>{n.text}</p>}
 
@@ -46,6 +44,17 @@ export async function WhatsAppFollowUps({ userId, note }: { userId: string; note
           <label className="check"><input type="checkbox" name="accept" /> J'ai compris le risque et je relie mon numéro.</label>
           <button type="submit" style={{ marginTop: 12 }}>Relier mon numéro WhatsApp</button>
         </form>
+      ) : status === "duplicate" ? (
+        <>
+          <p className="error">Ce numéro est déjà relié à un autre compte Maketia : il n'a pas été relié au tien.</p>
+          <form action={connectWhatsApp}>
+            <input type="hidden" name="accept" value="on" />
+            <button type="submit" className="secondary ds-small-btn">Scanner avec un autre numéro</button>
+          </form>
+          <form action={disconnectWhatsApp} style={{ marginTop: 10 }}>
+            <button type="submit" className="linklike small">Annuler</button>
+          </form>
+        </>
       ) : status === "ready" ? (
         <>
           <p><span className="badge ok">relié</span> {live?.phone ? `+${live.phone}` : "Ton numéro"} est relié.</p>

@@ -29,3 +29,13 @@ export function openWaRequest(cfg: OpenWaConfig, phone: string, text: string): {
     },
   };
 }
+
+/** Empreinte d'un code d'appairage (on ne garde jamais le code lui-même). */
+export async function pairingHash(code: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`openwa-pair:${code}`)));
+  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function validPairingCode(code: string): boolean {
+  return /^[a-f0-9]{48}$/.test(code);
+}

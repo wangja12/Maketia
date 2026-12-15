@@ -948,3 +948,4 @@ a.ds-avatar:hover { text-decoration: none; opacity: .9; }
   .ds-two { grid-template-columns: 1fr 1fr; }
 }
 .ds-stats + .ds-start, .ds-stats + .ds-alert { margin-top: 18px; }
+.codeblock { background: #1d1430; color: #fff; padding: 12px 14px; border-radius: 10px; font-size: 0.82rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; }

@@ -130,7 +130,7 @@ export default async function PublicProductPage({
     assistant: product.ai_seller
       ? { whatsappHref: waPhone(product.creator_whatsapp) ? waLink(`Bonjour, j'ai une question sur « ${product.title} » : `, product.creator_whatsapp) : null }
       : null,
-    whatsappOptIn: product.wa_ready && openWaConfigured() ? { from: product.creator_name || "le créateur" } : null,
+    whatsappOptIn: product.wa_ready && (await openWaConfigured()) ? { from: product.creator_name || "le créateur" } : null,
   };
   // Offre de départ (choix du créateur) : seulement sur la page en ligne, jamais en aperçu.
   let exitOffer = null;

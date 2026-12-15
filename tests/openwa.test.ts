@@ -25,3 +25,15 @@ test("openWaRequest refuse ce qui manque", () => {
   assert.equal(openWaRequest({ url: "https://wa.exemple.com", apiKey: "k", session: "../x" }, "2250707000000", "x"), null);
   assert.equal(openWaRequest({ url: "https://wa.exemple.com", apiKey: "k", session: "s" }, "12", "x"), null);
 });
+
+import { pairingHash, validPairingCode } from "../src/lib/core/openwa.ts";
+
+test("code d'appairage", async () => {
+  const code = "a".repeat(48);
+  assert.equal(validPairingCode(code), true);
+  assert.equal(validPairingCode("x".repeat(48)), false);
+  assert.equal(validPairingCode("a".repeat(47)), false);
+  const h = await pairingHash(code);
+  assert.match(h, /^[0-9a-f]{64}$/);
+  assert.notEqual(h, await pairingHash("b".repeat(48)));
+});
