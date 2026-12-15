@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LoginForm } from "@/app/connexion/LoginForm.tsx";
 import { googleEnabled } from "@/lib/auth/google.ts";
 import { Logo, LogoMark } from "@/components/landing/Art.tsx";
+import { PasskeyLogin } from "@/components/Passkeys.tsx";
 
 function GoogleG() {
   return (
@@ -36,6 +37,7 @@ export function AuthCard({ mode, sp }: { mode: "inscription" | "connexion"; sp: 
           </>
         )}
         <LoginForm next={next} signup={signup} initialEmail={typeof sp.email === "string" ? sp.email.slice(0, 200) : ""} />
+        {!signup && <PasskeyLogin next={next} />}
         <p className="switch">
           {signup ? <>Tu as déjà un compte ? <Link href={`/connexion${keep}`}>Se connecter</Link></> : <>Tu n'as pas de compte ? <Link href={`/inscription${keep}`}>Crée-le gratuitement</Link></>}
         </p>

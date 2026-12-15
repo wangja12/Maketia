@@ -3,6 +3,7 @@ import { one, q } from "@/lib/db/index.ts";
 import { answerProposal } from "./actions.ts";
 import { HomeView } from "./HomeView.tsx";
 import { greeting, shortName } from "./greeting.ts";
+import { nextActions } from "@/lib/core/next-action.ts";
 
 export const metadata = { title: "Accueil" };
 
@@ -26,18 +27,48 @@ export default async function Dashboard() {
     one<{ payout_status: string; display_name: string | null; shop_slug: string | null }>`
       select payout_status, display_name, shop_slug from profiles where id = ${user.id}`,
   ]);
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const sig = await one<{ published: number; no_page: number; visitors: number; starts: number; paid30: number; paid_total: number; abandoned7: number; discounts: number; kyc_status: string }>`
+    select
+      (select count(*)::int from products where creator_id = ${user.id} and status = 'published') as published,
+      (select count(*)::int from products p where p.creator_id = ${user.id} and p.status <> 'archived'
+         and not exists (select 1 from page_variants v where v.product_id = p.id and v.status in ('active', 'winner'))) as no_page,
+      (select count(distinct e.visitor_id)::int from events e join products p on p.id = e.product_id
+         where p.creator_id = ${user.id} and e.type = 'view' and e.created_at >= ${since}) as visitors,
+      (select count(*)::int from events e join products p on p.id = e.product_id
+         where p.creator_id = ${user.id} and e.type = 'checkout_start' and e.created_at >= ${since}) as starts,
+      (select count(*)::int from orders where creator_id = ${user.id} and status = 'paid' and paid_at >= ${since}) as paid30,
+      (select count(*)::int from orders where creator_id = ${user.id} and status = 'paid') as paid_total,
+      (select count(*)::int from orders where creator_id = ${user.id} and status in ('pending', 'abandoned', 'failed') and created_at >= ${week}) as abandoned7,
+      (select count(*)::int from discounts d join products p on p.id = d.product_id where p.creator_id = ${user.id} and d.expires_at > now() and d.used_at is null) as discounts,
+      (select kyc_status from profiles where id = ${user.id}) as kyc_status`;
+  const actions = nextActions({
+    products: products.length,
+    published: sig?.published ?? 0,
+    productsWithoutLivePage: sig?.no_page ?? 0,
+    visitors30: sig?.visitors ?? 0,
+    checkoutStarts30: sig?.starts ?? 0,
+    paid30: sig?.paid30 ?? 0,
+    paidTotal: sig?.paid_total ?? 0,
+    payoutReady: profile?.payout_status === "active" || profile?.payout_status === "pending",
+    kycStatus: sig?.kyc_status ?? "none",
+    abandoned7: sig?.abandoned7 ?? 0,
+    activeDiscounts: sig?.discounts ?? 0,
+    hasShop: !!profile?.shop_slug,
+  });
   const top = products.slice(0, 5).map((p) => ({ id: p.id, title: p.title, status: p.status, price: p.price_xof, sales: p.sales, amount: p.amount }));
 
   return (
     <HomeView
       greeting={greeting()}
       name={shortName(profile?.display_name, user.email)}
-      payoutReady={profile?.payout_status === "active"}
+      payoutReady={profile?.payout_status === "active" || profile?.payout_status === "pending"}
       totalRevenue={stats?.total ?? 0}
       revenue7={stats?.week ?? 0}
       clients={stats?.clients ?? 0}
       shopUrl={profile?.shop_slug ? `/boutique/${profile.shop_slug}` : null}
       decisions={proposals}
+      actions={actions}
       top={top}
       hasProducts={products.length > 0}
       decisionForm={(p) => (

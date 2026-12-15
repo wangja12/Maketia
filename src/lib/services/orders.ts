@@ -34,7 +34,8 @@ export async function confirmPayment(reference: string): Promise<"paid" | "pendi
     if (!order.provider_ref) return "pending";
     const pay = await getGeniusPayPayment(order.provider_ref);
     const ownOrder = (pay.metadata as { order_reference?: string } | null)?.order_reference === reference;
-    if (ownOrder && pay.status === "completed" && pay.currency === "XOF") {
+    // XOF et XAF ont la même valeur (655,957 pour 1 euro) : un paiement en XAF ne passe que si ENABLE_XAF est ouvert.
+    if (ownOrder && pay.status === "completed" && (pay.currency === "XOF" || (pay.currency === "XAF" && process.env.ENABLE_XAF === "true"))) {
       const r = await fulfillOrder(reference, { amountXof: Math.round(Number(pay.amount)), channel: pay.payment_provider ?? pay.payment_method ?? null });
       return r === "done" || r === "already" ? "paid" : "failed";
     }

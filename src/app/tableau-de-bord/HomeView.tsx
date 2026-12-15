@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FaBoxOpen, FaChevronRight, FaCirclePlus, FaMoneyBillWave, FaReceipt, FaStore, FaTag, FaUsers } from "react-icons/fa6";
 import { formatXof } from "@/lib/core/money.ts";
+import type { NextAction } from "@/lib/core/next-action.ts";
 
 export interface TopProduct { id: string; title: string; status: string; price: number; sales: number; amount: number }
 
@@ -15,6 +16,7 @@ export interface HomeData {
   clients: number;
   shopUrl: string | null;
   decisions: { id: string; message: string }[];
+  actions?: NextAction[];
   top: TopProduct[];
   hasProducts: boolean;
   decisionForm?: (p: { id: string; message: string }) => React.ReactNode;
@@ -51,6 +53,23 @@ export function HomeView(d: HomeData) {
             <div className="ds-stat"><FaReceipt aria-hidden /><b>{formatXof(d.revenue7)}</b><span>7 derniers jours</span></div>
             <div className="ds-stat"><FaUsers aria-hidden /><b>{d.clients}</b><span>Clients</span></div>
           </div>
+
+          {d.actions && d.actions.length > 0 && (
+            <section className="ds-block">
+              <h2>Prochaine action</h2>
+              <p className="small muted">Calculé sur tes vrais chiffres. Rien ne change sans toi.</p>
+              <ul className="ds-list">
+                {d.actions.map((a) => (
+                  <li key={a.key}>
+                    <Link href={a.href} className="ds-row">
+                      <span className="ds-row-main"><b>{a.title}</b><span className="small muted">{a.why}</span></span>
+                      <FaChevronRight aria-hidden className="ds-row-go" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {d.decisions.length > 0 && (
             <section className="ds-block">

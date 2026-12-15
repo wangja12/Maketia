@@ -688,3 +688,27 @@ create table if not exists revenue_statements (
 ;
 create index if not exists revenue_statements_creator_idx on revenue_statements (creator_id, created_at desc)
 ;
+-- Vérification d'identité légère des vendeurs : pièce d'identité au nom du compte Mobile Money, demandée avant le
+-- premier versement seulement (pas à l'inscription). Le fichier reste privé et n'est vu que par Maketia.
+alter table profiles add column if not exists kyc_status text not null default 'none'
+;
+alter table profiles add column if not exists kyc_doc_path text
+;
+alter table profiles add column if not exists kyc_submitted_at timestamptz
+;
+alter table profiles add column if not exists kyc_note text
+;
+-- Clés d'accès (passkeys) : la clé publique seulement ; la clé privée ne quitte jamais le téléphone.
+create table if not exists passkeys (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references profiles(id) on delete cascade,
+  credential_id text not null unique,
+  public_key text not null,
+  sign_count bigint not null default 0,
+  name text,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz
+)
+;
+create index if not exists passkeys_profile_idx on passkeys (profile_id)
+;

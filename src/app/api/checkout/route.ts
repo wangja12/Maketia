@@ -12,6 +12,7 @@ import { cleanPersonalName, parseCreation, parsePersonalization } from "@/lib/co
 import { checkAnswers, effectivePrice, parseCheckoutFields } from "@/lib/core/selling.ts";
 import { verifyToken } from "@/lib/core/tokens.ts";
 import { env } from "@/lib/env.ts";
+import { zoneForPhone, zoneOpen } from "@/lib/core/currency-zone.ts";
 
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
@@ -28,6 +29,8 @@ export async function POST(req: Request) {
   const phone = body.phone ? normalizePhone(String(body.phone)) : null;
   if (!isEmail(email)) return fail("Adresse e-mail invalide.");
   if (body.phone && !phone) return fail("Numéro de téléphone invalide.");
+  // Cameroun, Gabon, Congo, Tchad, Centrafrique, Guinée équatoriale : ouvert quand le partenaire prend le franc CFA d'Afrique centrale.
+  if (!zoneOpen(zoneForPhone(phone), process.env.ENABLE_XAF === "true")) return fail("Le paiement depuis ton pays arrive bientôt sur Maketia. Tu peux payer par carte ou avec un numéro d'Afrique de l'Ouest.");
 
   const product = await one<{ id: string; creator_id: string; title: string; price_xof: number; bump_price_xof: number | null; status: string; personalization: unknown; creation: unknown; creation_key_enc: string | null;
     sale_price_xof: number | null; sale_ends_at: Date | null; sale_renew_days: number | null; checkout_fields: unknown; sales_limit: number | null }>`

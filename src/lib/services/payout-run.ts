@@ -15,7 +15,7 @@ export async function runPayouts(now = new Date()): Promise<{ payouts: number; s
   const cutoff = new Date(now.getTime() - 72 * 3_600_000).toISOString();
   const creators = await q<{ id: string; payout_name: string | null; payout_phone: string | null; payout_operator: string | null; commission_bps: number }>`
     select id, payout_name, payout_phone, payout_operator, commission_bps from profiles
-    where payment_mode = 'platform' and not is_platform_owner and payout_status = 'active'`;
+    where payment_mode = 'platform' and not is_platform_owner and payout_status = 'active' and kyc_status = 'approved'`;
   let count = 0;
   for (const c of creators) {
     if (!c.payout_phone || !c.payout_operator) continue;

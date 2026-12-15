@@ -8,6 +8,8 @@ import { one } from "@/lib/db/index.ts";
 import { envFlag, envOptional, siteUrl } from "@/lib/env.ts";
 import { estimateCostUsd } from "@/lib/core/ai-budget.ts";
 import { formatXof } from "@/lib/core/money.ts";
+import { q } from "@/lib/db/index.ts";
+import { reviewKyc } from "../kyc-actions.ts";
 
 export const metadata = { title: "État du lancement" };
 export const dynamic = "force-dynamic";
@@ -38,6 +40,8 @@ export default async function Launch() {
       select count(*)::int as actions, coalesce(sum(input_tokens), 0)::int as input, coalesce(sum(output_tokens), 0)::int as output,
              count(distinct creator_id)::int as creators from ai_usage where created_at >= date_trunc('month', now())`,
   ]);
+  const kyc = await q<{ id: string; email: string; payout_name: string | null; payout_phone: string | null; kyc_submitted_at: Date | string }>`
+    select id, email, payout_name, payout_phone, kyc_submitted_at from profiles where kyc_status = 'pending' order by kyc_submitted_at limit 30`;
   const site = siteUrl();
   const ownDomain = !/vercel\.app|localhost/.test(site);
   const priceIn = Number(envOptional("GEMINI_PRICE_INPUT_PER_M") ?? NaN);
@@ -72,8 +76,32 @@ export default async function Launch() {
         <ul className="ds-list">
           <Item ok={envFlag("ALLOW_THIRD_PARTY_COLLECTION")} title="Encaissement pour le compte des créateurs" text="Reste désactivé tant qu'un partenaire agréé par la BCEAO n'encaisse et ne reverse pas lui-même, et qu'un juriste n'a pas validé le montage." />
           <Item ok={has("GENIUSPAY_PAYOUT_WALLET_ID") || has("WAVE_PAYOUT_API_KEY")} title="Versements sur Mobile Money" text="Portefeuille de versement du partenaire. À brancher une fois le partenaire choisi." />
+          <Item ok={true} title="Identité vérifiée avant le premier versement" text="Aucun versement ne part vers un vendeur dont la pièce n'est pas validée ici." />
         </ul>
       </section>
+
+      {kyc.length > 0 && (
+        <section className="ds-block">
+          <h2>Identités à vérifier</h2>
+          <ul className="ds-list">
+            {kyc.map((k) => (
+              <li key={k.id} className="ds-row ds-row-static">
+                <span className="ds-row-main">
+                  <b>{k.payout_name ?? k.email}</b>
+                  <span className="small muted">{k.email} · Mobile Money {k.payout_phone ?? "non renseigné"} · <a href={`/api/kyc/${k.id}`} target="_blank" rel="noreferrer">Voir la pièce</a></span>
+                  <form action={reviewKyc} className="ds-inline-form" style={{ marginTop: 8 }}>
+                    <input type="hidden" name="creator_id" value={k.id} />
+                    <input name="note" placeholder="Motif si refus (facultatif)" aria-label="Motif" />
+                    <button type="submit" name="decision" value="approve">Valider</button>
+                    <button type="submit" name="decision" value="reject" className="secondary">Refuser</button>
+                  </form>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="small muted">Vérifie que le nom de la pièce correspond au titulaire du compte Mobile Money.</p>
+        </section>
+      )}
 
       <section className="ds-block">
         <h2>Preuves</h2>

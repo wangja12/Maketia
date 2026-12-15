@@ -2,6 +2,9 @@ import { currentUser } from "@/lib/auth/index.ts";
 import { iso, one, q } from "@/lib/db/index.ts";
 import { AiAccess } from "./AiAccess.tsx";
 import { TrackingForm } from "./TrackingForm.tsx";
+import { KycForm } from "./KycForm.tsx";
+import { PasskeyAdd } from "@/components/Passkeys.tsx";
+import { deletePasskey } from "../kyc-actions.ts";
 import { connectPayoutAction, savePasswordAction, savePaystackKey, saveSettings } from "../actions.ts";
 import { siteUrl } from "@/lib/env.ts";
 
@@ -12,7 +15,7 @@ const OPERATORS = [
   { value: "moov", label: "Moov Money" },
 ];
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ versement?: string; mdp?: string }> }) {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ versement?: string; mdp?: string; identite?: string }> }) {
   const sp = await searchParams;
   const user = (await currentUser())!;
   const p = await one<{
@@ -36,12 +39,16 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     shop_slug: string | null;
     shop_intro: string | null;
     has_password: boolean;
+    kyc_status: string;
+    kyc_note: string | null;
   }>`
     select display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error,
            telegram_chat_id, telegram_link_code, payment_mode, commission_bps,
            meta_pixel_id, meta_capi_token_enc is not null as has_meta_token, tiktok_pixel_id, tiktok_token_enc is not null as has_tiktok_token,
-           google_tag_id, google_ads_conversion, shop_slug, shop_intro, password_hash is not null as has_password
+           google_tag_id, google_ads_conversion, shop_slug, shop_intro, password_hash is not null as has_password, kyc_status, kyc_note
     from profiles where id = ${user.id}`;
+  const passkeys = await q<{ id: string; name: string | null; created_at: Date | string }>`
+    select id, name, created_at from passkeys where profile_id = ${user.id} order by created_at`;
   const keys = await q<{ id: string; name: string; hint: string; created_at: unknown; last_used_at: unknown }>`
     select id, name, hint, created_at, last_used_at from api_tokens
     where creator_id = ${user.id} and revoked_at is null order by created_at desc`;
@@ -55,8 +62,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <div className="card">
         <h2>Recevoir mes gains</h2>
         <p>
-          Donne simplement ton numéro Mobile Money. À chaque vente, ta part ({100 - Number(commission.replace(",", "."))} %) t'est versée sur
-          ce numéro ; Maketia garde {commission} %.
+          Donne ton numéro Mobile Money. Ta part de chaque vente ({100 - Number(commission.replace(",", "."))} %) y sera versée dès que le
+          versement automatique est ouvert sur Maketia ; Maketia garde {commission} %.
         </p>
         {sp.versement === "ok" && <p className="notice">C'est enregistré.</p>}
         {p?.payout_status === "active" && <p><span className="badge ok">actif</span> Versements vers {p.payout_phone}.</p>}
@@ -75,6 +82,18 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <input name="payout_phone" defaultValue={p?.payout_phone ?? ""} required placeholder="07 07 00 00 00" inputMode="tel" />
           <button type="submit" style={{ marginTop: 12 }}>Enregistrer mon numéro</button>
         </form>
+      </div>
+
+      <div className="card" id="identite">
+        <h2>Vérifier mon identité</h2>
+        <p className="muted">Demandée une seule fois, avant ton premier versement : une photo de ta pièce d'identité, au même nom que ton compte Mobile Money. Elle reste privée et sert seulement à vérifier que c'est bien toi qui reçois l'argent.</p>
+        {sp.identite === "ok" && <p className="notice">Pièce reçue. Maketia la vérifie et te prévient.</p>}
+        {sp.identite === "lourd" && <p className="error">Fichier trop lourd : 1,9 Mo au plus. Une photo du téléphone est réduite automatiquement ; pour un PDF, envoie plutôt une photo.</p>}
+        {sp.identite === "format" && <p className="error">Envoie une photo (JPEG, PNG, WebP) ou un PDF.</p>}
+        {p?.kyc_status === "approved" && <p><span className="badge ok">vérifiée</span> Ton identité est vérifiée.</p>}
+        {p?.kyc_status === "pending" && <p><span className="badge warn">en cours</span> Ta pièce est en cours de vérification.</p>}
+        {p?.kyc_status === "rejected" && <p className="error">Ta pièce n'a pas été validée{p.kyc_note ? ` : ${p.kyc_note}` : ""}. Tu peux en envoyer une autre.</p>}
+        {p?.kyc_status !== "approved" && p?.kyc_status !== "pending" && <KycForm />}
       </div>
 
       <form action={saveSettings} className="card">
@@ -117,6 +136,22 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <code>/start {p?.telegram_link_code}</code>.
           </p>
         )}
+      </div>
+
+      <div className="card" id="cles">
+        <h2>Clés d'accès</h2>
+        <p className="muted">Connecte-toi avec ton empreinte ou ton visage, sans mot de passe ni code. La clé reste dans ton téléphone.</p>
+        {passkeys.length > 0 && (
+          <ul>
+            {passkeys.map((k) => (
+              <li key={k.id} className="row">
+                {k.name ?? "Clé d'accès"} <span className="small muted">ajoutée le {new Date(k.created_at).toLocaleDateString("fr-FR")}</span>
+                <form action={deletePasskey}><input type="hidden" name="id" value={k.id} /><button type="submit" className="secondary">Retirer</button></form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <PasskeyAdd />
       </div>
 
       <TrackingForm

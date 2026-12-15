@@ -1,4 +1,5 @@
 import "server-only";
+import { zoneForPhone } from "../core/currency-zone.ts";
 import { env, envOptional } from "../env.ts";
 export { verifyGeniusPayWebhook } from "../core/geniuspay-signature.ts";
 
@@ -56,15 +57,16 @@ export async function createGeniusPayPayment(p: {
   errorUrl: string;
   metadata: Record<string, unknown>;
 }): Promise<{ url: string; providerRef: string }> {
+  const zone = zoneForPhone(p.phone);
   const data = await call<GeniusPayPayment>("/payments", {
     method: "POST",
     body: JSON.stringify({
       amount: p.amountXof,
-      currency: "XOF",
+      currency: zone?.currency ?? "XOF",
       description: p.description.slice(0, 500),
       success_url: p.successUrl,
       error_url: p.errorUrl,
-      customer: { name: p.name ?? undefined, email: p.email, phone: p.phone ?? undefined, country: "CI" },
+      customer: { name: p.name ?? undefined, email: p.email, phone: p.phone ?? undefined, country: zone?.country ?? "CI" },
       metadata: { ...p.metadata, order_reference: p.orderReference },
     }),
   });
