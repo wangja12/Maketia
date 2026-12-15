@@ -797,3 +797,14 @@ alter table orders add column if not exists payment_fee_xof integer
 ;
 alter table revenue_statements add column if not exists fees_xof integer not null default 0
 ;
+-- Commission passée de 7 % à 10 % le 15/12/2026, frais de paiement payés par Maketia. Appliqué une seule fois.
+alter table profiles alter column commission_bps set default 1000
+;
+do $$
+begin
+  if not exists (select 1 from platform_settings where key = 'migration_commission_10') then
+    update profiles set commission_bps = 1000 where commission_bps = 700;
+    insert into platform_settings (key, value_enc) values ('migration_commission_10', 'fait');
+  end if;
+end $$
+;

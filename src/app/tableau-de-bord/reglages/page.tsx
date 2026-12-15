@@ -63,7 +63,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     select id, name, hint, created_at, last_used_at from api_tokens
     where creator_id = ${user.id} and revoked_at is null order by created_at desc`;
   const bot = process.env.TELEGRAM_BOT_USERNAME;
-  const commission = ((p?.commission_bps ?? 700) / 100).toString().replace(".", ",");
+  const commission = ((p?.commission_bps ?? 1000) / 100).toString().replace(".", ",");
 
   return (
     <div className="narrow">
@@ -73,7 +73,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <h2>Recevoir mes gains</h2>
         <p>
           Donne ton numéro Mobile Money. Ta part de chaque vente y sera versée dès que le versement automatique est ouvert sur
-          Maketia : le prix payé, moins {commission} % pour Maketia et les frais du paiement Mobile Money (environ 1 % + 100 FCFA).
+          Maketia : le prix payé moins {commission} % pour Maketia, qui paie aussi les frais du paiement Mobile Money.
         </p>
         {sp.versement === "ok" && <p className="notice">C'est enregistré.</p>}
         {p?.payout_status === "active" && <p><span className="badge ok">actif</span> Versements vers {p.payout_phone}.</p>}

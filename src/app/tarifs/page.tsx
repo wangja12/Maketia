@@ -6,13 +6,13 @@ import { PaymentLogos } from "@/components/PaymentLogos.tsx";
 
 export const metadata: Metadata = {
   title: "Tarifs",
-  description: "Démarre gratuitement : 0 FCFA par mois et 7 % par vente. Paiement Mobile Money et carte, livraison automatique incluse.",
+  description: "Démarre gratuitement : 0 FCFA par mois et 10 % par vente, frais de paiement inclus. Paiement Mobile Money et carte, livraison automatique incluse.",
   alternates: { canonical: "/tarifs" },
 };
 
 const FAQ = [
   { q: "Faut-il savoir coder ou ouvrir un compte chez un prestataire de paiement ?", a: "Non. Tu donnes ton numéro Mobile Money, Maketia s'occupe du reste." },
-  { q: "Combien ça coûte ?", a: "Rien par mois. Maketia prend 7 % sur chaque vente, en plus des frais du moyen de paiement (environ 1 % + 100 FCFA par paiement)." },
+  { q: "Combien ça coûte ?", a: "Rien par mois. Maketia prend 10 % sur chaque vente, et ce sont les seuls frais : Maketia paie les frais Mobile Money et carte. Sur une vente à 5 000 FCFA, tu reçois 4 500 FCFA." },
   { q: "Quand est-ce que je reçois mon argent ?", a: "Ta part t'est versée sur ton numéro Mobile Money, sans que tu aies à la réclamer." },
   { q: "Quels produits puis-je vendre ?", a: "Des fichiers (e-books, guides, modèles, presets, code) et des formations vidéo. Pas de produit physique." },
   { q: "L'IA peut-elle inventer des témoignages ?", a: "Non. Maketia bloque les témoignages, les chiffres de résultats et les promesses de gains inventés. Tu restes maître de ce que tu publies." },
@@ -27,7 +27,7 @@ const COMPARE: { cat: string; rows: [string, Cell][] }[] = [
   ] },
   { cat: "Paiement", rows: [
     ["Wave, Orange Money, MTN, Moov et carte", true],
-    ["Commission Maketia par vente", "7 %"],
+    ["Commission Maketia par vente, frais de paiement inclus", "10 %"],
     ["Versement sur ton numéro Mobile Money", true],
   ] },
   { cat: "Après la vente", rows: [
@@ -54,7 +54,7 @@ export default function TarifsPage() {
             <h2>Gratuit</h2>
             <p className="desc">Tout ce qu'il faut pour vendre tes premiers produits : pages écrites par l'IA, paiement Mobile Money, livraison et relances. Tu ne paies que lorsque tu vends.</p>
             <p className="price">0 <small>FCFA / mois</small></p>
-            <p className="note">7 % par vente, plus les frais de paiement. Aucune carte bancaire demandée</p>
+            <p className="note">10 % par vente, frais de paiement inclus. Aucune carte bancaire demandée</p>
             <Link className="button" href="/inscription">Commencer gratuitement</Link>
           </div>
         </div>

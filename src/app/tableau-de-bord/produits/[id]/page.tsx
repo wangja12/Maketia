@@ -452,7 +452,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <AffiliationPanel
           productId={id}
           priceXof={product.price_xof}
-          platformBps={me?.commission_bps ?? 700}
+          platformBps={me?.commission_bps ?? 1000}
           category={product.category}
           bps={product.affiliate_bps}
           nextBps={product.affiliate_bps_next}

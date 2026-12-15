@@ -12,7 +12,7 @@ export async function GET() {
   const lines = [
     "# Maketia",
     "",
-    "> Maketia permet aux créateurs d'Afrique de l'Ouest de vendre des produits digitaux (e-books, formations, logiciels) payés en Mobile Money ou par carte. Commission de 7 % par vente, sans abonnement.",
+    "> Maketia permet aux créateurs d'Afrique de l'Ouest de vendre des produits digitaux (e-books, formations, logiciels) payés en Mobile Money ou par carte. Commission de 10 % par vente, frais de paiement inclus, sans abonnement.",
     "",
     "## Pages",
     `- [Tarifs](${base}/tarifs) : commission et questions fréquentes`,

@@ -56,12 +56,12 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     return "mismatch";
   }
 
-  // Frais du moyen de paiement : à la charge du créateur quand Maketia encaisse pour lui (page Tarifs).
-  // Sur son propre compte Paystack, il les paie déjà directement.
-  const fee = order.payment_mode === "platform"
+  // Commission de 10 % : Maketia paie les frais du moyen de paiement dessus, le créateur garde 90 % du prix.
+  // PAYMENT_FEES_PAID_BY=creator remet les frais à la charge du créateur (estimation 1 % + 100 FCFA, réglable).
+  const fee = order.payment_mode === "platform" && process.env.PAYMENT_FEES_PAID_BY === "creator"
     ? collectionFee(order.amount_xof, Number(process.env.PAYMENT_FEE_BPS ?? 100), Number(process.env.PAYMENT_FEE_FIXED_XOF ?? 100))
     : 0;
-  const split = computeSplit(order.amount_xof, order.commission_bps ?? 700, fee);
+  const split = computeSplit(order.amount_xof, order.commission_bps ?? 1000, fee);
 
   // Le filtre sur le statut rend la mise à jour atomique : un seul appel gagne.
   const updated = await q`

@@ -65,7 +65,7 @@ export async function connectPayout(creatorId: string, p: { name: string; operat
       if (!provider) {
         throw new Error("Paystack ne propose pas encore cet opérateur pour les versements. Choisis un autre numéro (Wave, Orange ou MTN).");
       }
-      const percentage = (profile.commission_bps ?? 700) / 100;
+      const percentage = (profile.commission_bps ?? 1000) / 100;
       const sub = await paystack<{ subaccount_code: string }>("/subaccount", {
         method: "POST",
         body: JSON.stringify({
