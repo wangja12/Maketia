@@ -309,6 +309,7 @@ export async function saveSettings(fd: FormData) {
   }
   await q`
     update profiles set display_name = ${str(fd, "display_name") || null}, whatsapp = ${str(fd, "whatsapp") || null},
+      whatsapp_alerts = ${fd.get("whatsapp_alerts") === "on"},
       shop_slug = ${shopSlug}, shop_intro = ${str(fd, "shop_intro").slice(0, 600) || null}
     where id = ${user.id}`;
   revalidatePath("/tableau-de-bord/reglages");

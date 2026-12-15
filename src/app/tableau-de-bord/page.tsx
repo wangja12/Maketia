@@ -68,7 +68,15 @@ export default async function Dashboard() {
       clients={stats?.clients ?? 0}
       shopUrl={profile?.shop_slug ? `/boutique/${profile.shop_slug}` : null}
       decisions={proposals}
-      actions={actions}
+      actions={products.length ? actions : []}
+      steps={[
+        { key: "produit", label: "Ajouter un produit", hint: "Maketia écrit la page de vente pour toi.", done: products.length > 0, href: "/tableau-de-bord/produits/nouveau" },
+        { key: "vente", label: "Mettre un produit en vente", hint: "Un clic sur « Publier » dans la fiche du produit.", done: (sig?.published ?? 0) > 0, href: "/tableau-de-bord/produits" },
+        { key: "numero", label: "Ajouter ton numéro Mobile Money", hint: "Pour recevoir tes gains.", done: profile?.payout_status === "active" || profile?.payout_status === "pending", href: "/tableau-de-bord/reglages" },
+        { key: "boutique", label: "Créer ta boutique", hint: "Une adresse qui montre tous tes produits.", done: !!profile?.shop_slug, href: "/tableau-de-bord/reglages" },
+        { key: "partage", label: "Partager ton lien", hint: "Sur WhatsApp, TikTok ou Facebook.", done: (sig?.visitors ?? 0) > 0, href: "/tableau-de-bord/produits" },
+        { key: "premiere", label: "Faire ta première vente", hint: "Elle apparaîtra dans Ventes avec son reçu vérifié.", done: (sig?.paid_total ?? 0) > 0, href: "/tableau-de-bord/ventes" },
+      ]}
       top={top}
       hasProducts={products.length > 0}
       decisionForm={(p) => (

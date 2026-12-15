@@ -888,3 +888,36 @@ label.check { display: flex; align-items: center; gap: 8px; font-weight: 500; ma
 .discover-search, .discover-list { max-width: 760px; margin-left: auto; margin-right: auto; }
 .page-head-wrap > .ds-chips { max-width: 760px; margin: 0 auto; }
 .ai-mark { text-align: center; font-size: .72rem; color: var(--muted); margin: 8px 0 24px; }
+/* Espace créateur v30 : carte boutique, avatar, « Bien démarrer », cartes pour apprendre. */
+.ds-hello { font-family: var(--font-serif), Georgia, serif; font-weight: 700; letter-spacing: -0.015em; }
+.ds-avatar { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--violet); color: #fff; font-weight: 700; font-size: .95rem; }
+a.ds-avatar:hover { text-decoration: none; opacity: .9; }
+.ds-top-actions { display: inline-flex; align-items: center; gap: 10px; }
+.ds-desk-bar { gap: 10px; align-items: center; }
+.ds-shop { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--text); }
+.ds-shop:hover { text-decoration: none; border-color: var(--field); }
+.ds-shop-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ds-shop-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-start { border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 18px; background: #fff; }
+.ds-start-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.ds-start h2 { font-size: 1.15rem; margin: 0; }
+.ds-start-head p { margin: 2px 0 0; }
+.ds-progress { flex: 0 0 110px; height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.ds-progress span { display: block; height: 100%; border-radius: inherit; background: var(--violet); }
+.ds-steps { list-style: none; margin: 0; padding: 0; }
+.ds-steps li a { display: flex; align-items: center; gap: 12px; padding: 11px 4px; color: var(--text); border-top: 1px solid var(--border); min-height: 52px; }
+.ds-steps li:first-child a { border-top: 0; }
+.ds-steps li a:hover { text-decoration: none; background: #fbfafc; }
+.ds-steps li.done b { color: var(--muted); font-weight: 500; text-decoration: line-through; text-decoration-color: var(--field); }
+.ds-step-dot { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--field); color: #fff; font-size: .7rem; }
+.ds-steps li.done .ds-step-dot { background: #12a150; border-color: #12a150; }
+.ds-learn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ds-learn-card { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 14px; background: var(--soft); color: var(--text); min-height: 120px; }
+.ds-learn-card:hover { text-decoration: none; background: #ecebef; }
+.ds-learn-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--violet); margin-bottom: 6px; }
+@media (min-width: 900px) {
+  .ds-learn { grid-template-columns: repeat(4, 1fr); }
+  .ds-start { padding: 20px 22px; }
+  .ds-progress { flex-basis: 200px; }
+  .ds-hello { font-size: 2.6rem; }
+}

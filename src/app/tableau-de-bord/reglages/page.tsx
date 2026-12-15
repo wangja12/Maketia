@@ -7,6 +7,7 @@ import { PasskeyAdd } from "@/components/Passkeys.tsx";
 import { deletePasskey, setDirectory } from "../kyc-actions.ts";
 import { connectPayoutAction, savePasswordAction, savePaystackKey, saveSettings } from "../actions.ts";
 import { siteUrl } from "@/lib/env.ts";
+import { whatsappApiReady } from "@/lib/services/whatsapp-api.ts";
 
 const OPERATORS = [
   { value: "wave", label: "Wave" },
@@ -42,11 +43,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     kyc_status: string;
     kyc_note: string | null;
     in_directory: boolean;
+    whatsapp_alerts: boolean;
   }>`
     select display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error,
            telegram_chat_id, telegram_link_code, payment_mode, commission_bps,
            meta_pixel_id, meta_capi_token_enc is not null as has_meta_token, tiktok_pixel_id, tiktok_token_enc is not null as has_tiktok_token,
-           google_tag_id, google_ads_conversion, shop_slug, shop_intro, password_hash is not null as has_password, kyc_status, kyc_note, in_directory
+           google_tag_id, google_ads_conversion, shop_slug, shop_intro, password_hash is not null as has_password, kyc_status, kyc_note, in_directory, whatsapp_alerts
     from profiles where id = ${user.id}`;
   const passkeys = await q<{ id: string; name: string | null; created_at: Date | string }>`
     select id, name, created_at from passkeys where profile_id = ${user.id} order by created_at`;
@@ -102,7 +104,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <label>Nom affiché</label>
         <input name="display_name" defaultValue={p?.display_name ?? ""} />
         <label>WhatsApp</label>
-        <input name="whatsapp" defaultValue={p?.whatsapp ?? ""} />
+        <input name="whatsapp" defaultValue={p?.whatsapp ?? ""} inputMode="tel" />
+        {whatsappApiReady() ? (
+          <label className="check"><input type="checkbox" name="whatsapp_alerts" defaultChecked={p?.whatsapp_alerts} /> Recevoir mes ventes et décisions sur WhatsApp</label>
+        ) : (
+          <input type="hidden" name="whatsapp_alerts" value={p?.whatsapp_alerts ? "on" : ""} />
+        )}
         <label htmlFor="shop_slug">Adresse de ta boutique</label>
         <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
           <span className="small muted">{siteUrl().replace(/^https?:\/\//, "")}/boutique/</span>

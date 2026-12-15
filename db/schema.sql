@@ -725,3 +725,6 @@ alter table page_variants add column if not exists ai_written boolean not null d
 -- Pays de l'acheteur (d'après l'indicatif de son numéro) : prépare une éventuelle collecte de TVA par pays.
 alter table orders add column if not exists buyer_country text
 ;
+-- Alertes WhatsApp automatiques (API WhatsApp Business de Meta, payante au message) : sur accord du créateur.
+alter table profiles add column if not exists whatsapp_alerts boolean not null default false
+;

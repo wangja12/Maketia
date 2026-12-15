@@ -67,6 +67,7 @@ export default async function Launch() {
         <ul className="ds-list">
           <Item ok={has("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_FROM")} title="Envoi des e-mails" text="SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD et EMAIL_FROM : accès, reçus, lien de connexion, relances." />
           <Item ok={has("BLOB_READ_WRITE_TOKEN") || !process.env.VERCEL} title="Stockage des fichiers" text="Vercel Blob sur Vercel, disque sur ton serveur." />
+          <Item ok={has("WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_TEMPLATE")} title="Alertes WhatsApp automatiques (facultatif)" text="API WhatsApp Business de Meta, payante au message : WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID et un modèle validé (WHATSAPP_TEMPLATE, texte avec {{1}})." />
           <Item ok={has("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")} title="Connexion Google" text="Déclare aussi l'adresse de retour /auth/google/retour de chaque domaine dans Google Cloud." />
         </ul>
       </section>

@@ -1,11 +1,13 @@
 // Accueil de l'espace créateur, sur le modèle de Chariow en plus simple : salutation, raccourcis, trois chiffres,
 // produits les plus vendus. Aucune donnée inventée : un compte sans produit voit seulement l'invitation à en ajouter un.
 import Link from "next/link";
-import { FaBoxOpen, FaChevronRight, FaCirclePlus, FaMoneyBillWave, FaReceipt, FaStore, FaTag, FaUsers } from "react-icons/fa6";
+import { FaBookOpen, FaBoxOpen, FaCheck, FaChevronRight, FaCirclePlus, FaCompass, FaLightbulb, FaMoneyBillWave, FaReceipt, FaRobot, FaStore, FaTag, FaUsers } from "react-icons/fa6";
 import { formatXof } from "@/lib/core/money.ts";
 import type { NextAction } from "@/lib/core/next-action.ts";
 
 export interface TopProduct { id: string; title: string; status: string; price: number; sales: number; amount: number }
+
+export interface StartStep { key: string; label: string; hint: string; done: boolean; href: string }
 
 export interface HomeData {
   greeting: string;
@@ -17,6 +19,7 @@ export interface HomeData {
   shopUrl: string | null;
   decisions: { id: string; message: string }[];
   actions?: NextAction[];
+  steps?: StartStep[];
   top: TopProduct[];
   hasProducts: boolean;
   decisionForm?: (p: { id: string; message: string }) => React.ReactNode;
@@ -39,14 +42,16 @@ export function HomeView(d: HomeData) {
         </Link>
       )}
 
-      {!d.hasProducts ? (
+      {d.steps && d.steps.some((s) => !s.done) && <StartChecklist steps={d.steps} />}
+
+      {!d.hasProducts ? (d.steps ? null : (
         <section className="ds-empty">
           <FaBoxOpen aria-hidden className="ds-empty-ico" />
           <h2>Tu n'as pas encore de produit</h2>
           <p className="muted">Dis ce que tu vends et pour qui : Maketia écrit ta page de vente, tu n'as plus qu'à partager le lien.</p>
           <Link href="/tableau-de-bord/produits/nouveau" className="button">Ajouter mon premier produit</Link>
         </section>
-      ) : (
+      )) : (
         <>
           <div className="ds-stats">
             <div className="ds-stat"><FaMoneyBillWave aria-hidden /><b>{formatXof(d.totalRevenue)}</b><span>Total des ventes</span></div>
@@ -104,7 +109,60 @@ export function HomeView(d: HomeData) {
           </section>
         </>
       )}
+      <LearnCards />
     </>
+  );
+}
+
+function StartChecklist({ steps }: { steps: StartStep[] }) {
+  const done = steps.filter((s) => s.done).length;
+  return (
+    <section className="ds-start">
+      <div className="ds-start-head">
+        <div>
+          <h2>Bien démarrer</h2>
+          <p className="small muted">{done} étape{done > 1 ? "s" : ""} sur {steps.length}</p>
+        </div>
+        <div className="ds-progress" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-label="Progression">
+          <span style={{ width: `${Math.round((done / steps.length) * 100)}%` }} />
+        </div>
+      </div>
+      <ol className="ds-steps">
+        {steps.map((s) => (
+          <li key={s.key} className={s.done ? "done" : undefined}>
+            <Link href={s.href}>
+              <span className="ds-step-dot" aria-hidden>{s.done ? <FaCheck /> : null}</span>
+              <span className="ds-row-main"><b>{s.label}</b>{!s.done && <span className="small muted">{s.hint}</span>}</span>
+              {!s.done && <FaChevronRight aria-hidden className="ds-row-go" />}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+const LEARN = [
+  { href: "/ressources", icon: FaBookOpen, title: "Ressources gratuites", text: "Guides et modèles pour ton premier produit." },
+  { href: "/astuces", icon: FaLightbulb, title: "Astuces", text: "Pas-à-pas concrets pour vendre plus." },
+  { href: "/ia", icon: FaRobot, title: "Piloter avec ton IA", text: "Brancher Claude ou ChatGPT à ton compte." },
+  { href: "/decouvrir", icon: FaCompass, title: "Découvrir", text: "Ce que vendent les autres créateurs." },
+];
+
+function LearnCards() {
+  return (
+    <section className="ds-block">
+      <h2>Apprendre et s'inspirer</h2>
+      <div className="ds-learn">
+        {LEARN.map((l) => (
+          <Link key={l.href} href={l.href} className="ds-learn-card">
+            <span className="ds-learn-ico" aria-hidden><l.icon /></span>
+            <b>{l.title}</b>
+            <span className="small muted">{l.text}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 
