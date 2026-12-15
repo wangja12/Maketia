@@ -20,6 +20,7 @@ export function SiteFooter() {
         <div>
           <h4>Ressources</h4>
           <ul>
+            <li><Link href="/decouvrir">Découvrir des produits</Link></li>
             <li><Link href="/ressources">Ressources gratuites</Link></li>
             <li><Link href="/astuces">Astuces</Link></li>
             <li><Link href="/ia">Piloter avec ton IA</Link></li>

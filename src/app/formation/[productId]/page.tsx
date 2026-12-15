@@ -5,6 +5,7 @@ import { coursePass } from "@/lib/auth/course-pass.ts";
 import { one, q } from "@/lib/db/index.ts";
 import { playbackTokens } from "@/lib/services/mux.ts";
 import { LessonPlayer } from "./LessonPlayer.tsx";
+import { AiChat } from "@/components/AiChat.tsx";
 import { moduleOpensAt } from "@/lib/core/watermark-text.ts";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +26,8 @@ export default async function CoursePage({
   if (!user && !pass) return redirect(`/connexion?next=/formation/${productId}`);
   const email = (user?.email ?? pass!.email).toLowerCase();
 
-  const product = await one<{ id: string; title: string; type: string; creator_id: string; coaching_offer_url: string | null }>`
-    select id, title, type, creator_id, coaching_offer_url from products where id::text = ${productId}`;
+  const product = await one<{ id: string; title: string; type: string; creator_id: string; coaching_offer_url: string | null; tutor_on: boolean }>`
+    select id, title, type, creator_id, coaching_offer_url, (tutor and creation_key_enc is not null) as tutor_on from products where id::text = ${productId}`;
   if (!product || product.type !== "course") return notFound();
   const isOwner = !!user && product.creator_id === user.id;
   const grant = await one<{ id: string; created_at: string | Date }>`
@@ -66,6 +67,9 @@ export default async function CoursePage({
   return (
     <main className="container">
       <p><Link href="/mes-achats">← Mes achats</Link></p>
+      {product.tutor_on && (
+        <AiChat endpoint="/api/tuteur" productId={product.id} lessonId={current?.id ?? null} title="Poser une question" intro="Je suis le tuteur IA de cette formation. Pose-moi une question sur la leçon." />
+      )}
       <h1>{product.title}</h1>
       <div style={{ display: "grid", gap: 24, gridTemplateColumns: "minmax(0, 2fr) minmax(220px, 1fr)" }}>
         <section>

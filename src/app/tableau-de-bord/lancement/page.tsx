@@ -76,6 +76,7 @@ export default async function Launch() {
         <ul className="ds-list">
           <Item ok={envFlag("ALLOW_THIRD_PARTY_COLLECTION")} title="Encaissement pour le compte des créateurs" text="Reste désactivé tant qu'un partenaire agréé par la BCEAO n'encaisse et ne reverse pas lui-même, et qu'un juriste n'a pas validé le montage." />
           <Item ok={has("GENIUSPAY_PAYOUT_WALLET_ID") || has("WAVE_PAYOUT_API_KEY")} title="Versements sur Mobile Money" text="Portefeuille de versement du partenaire. À brancher une fois le partenaire choisi." />
+          <Item ok={false} title="PI-SPI, le paiement instantané de la BCEAO" text="Maketia ne peut pas s'y raccorder seul : à demander au partenaire de paiement que tu choisiras (paiement par alias, sans donner son numéro)." />
           <Item ok={true} title="Identité vérifiée avant le premier versement" text="Aucun versement ne part vers un vendeur dont la pièce n'est pas validée ici." />
         </ul>
       </section>

@@ -18,6 +18,7 @@ import {
   generateVariants,
   removeSample,
   setBundleItems,
+  setAiHelpers,
   setModuleUnlock,
   setReviewStatus,
   setProductStatus,
@@ -39,6 +40,7 @@ import { endPromo } from "../../promo-actions.ts";
 import { PromoForm } from "./PromoForm.tsx";
 import { MadeToOrderPanel, type JobRow } from "./MadeToOrderPanel.tsx";
 import { aiAllowance } from "@/lib/services/ai.ts";
+import { loadFacts } from "@/lib/services/facts.ts";
 import { waLink } from "@/lib/core/whatsapp.ts";
 import { FaWhatsapp } from "react-icons/fa6";
 import { SellingPanel, type AutomationRow, type CampaignRow, type RecentSale, type SellingProduct } from "./SellingPanel.tsx";
@@ -100,6 +102,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     unlisted: boolean;
     after_purchase: string | null;
     checkout_fields: unknown;
+    ai_seller: boolean;
+    tutor: boolean;
   }>`select * from products where id = ${id} and creator_id = ${user.id}`;
   if (!product) return notFound();
   const [campaigns, automations, recentSales, soldRow] = await Promise.all([
@@ -148,6 +152,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   ]);
 
   const ai = await aiAllowance(user.id).catch(() => null);
+  const facts = await loadFacts(id).catch(() => null);
   const [files, modules, lessons, variants, metrics, extras, reviews] = await Promise.all([
     q<{ id: string; filename: string; size_bytes: string | number | null; is_bump: boolean }>`
       select id, filename, size_bytes, is_bump from product_files where product_id = ${id} order by created_at`,
@@ -198,6 +203,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <a href="#vendre-plus">Vendre plus</a>
         <a href="#codes-promo">Codes promo</a>
         <a href="#offres">Offres en plus</a>
+        <a href="#assistant">Assistant IA</a>
         <a href="#affiliation">Affiliation</a>
         <a href="#avis">Avis</a>
         <a href="#reglages-produit">Réglages</a>
@@ -321,6 +327,32 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         automations={automations}
         sales={recentSales}
       />
+
+      <section className="card" id="assistant">
+        <h2>Assistant IA</h2>
+        <form action={setAiHelpers}>
+          <input type="hidden" name="id" value={id} />
+          <label className="check"><input type="checkbox" name="ai_seller" defaultChecked={product.ai_seller} /> Assistant sur la page de vente</label>
+          <p className="small muted">Il répond aux questions des visiteurs à partir de ta fiche et de ta page, se présente comme une IA, et propose de t'écrire sur WhatsApp quand il ne sait pas. Chaque réponse compte comme une action IA du mois.</p>
+          {product.type === "course" && (
+            <>
+              <label className="check"><input type="checkbox" name="tutor" defaultChecked={product.tutor} disabled={!product.creation_key_enc} /> Tuteur pour tes élèves</label>
+              <p className="small muted">
+                Il répond aux élèves à partir des titres, résumés et sous-titres de tes leçons, jamais à partir des vidéos elles-mêmes.
+                {product.creation_key_enc ? " Il utilise ta clé Gemini : le coût est pour toi." : " Il utilise ta propre clé Gemini : enregistre-la d'abord dans la partie « Sur mesure »."}
+              </p>
+            </>
+          )}
+          <button type="submit">Enregistrer</button>
+        </form>
+        {facts && (
+          <details style={{ marginTop: 12 }}>
+            <summary>Ce que l'assistant et les IA peuvent dire de ce produit</summary>
+            <p className="small muted">Tiré de ta fiche et de ta page principale. Pour changer une réponse, change ta page ou ta FAQ.</p>
+            <pre className="facts">{facts}</pre>
+          </details>
+        )}
+      </section>
 
       <section className="card" id="offres">
         <h2>Offres complémentaires</h2>

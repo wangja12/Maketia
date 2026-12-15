@@ -8,6 +8,8 @@ import { SalesPage, type PublicProduct, type PublicVariant } from "@/components/
 import { pageExtras } from "@/lib/services/page-extras.ts";
 import { exitOfferFor } from "@/lib/services/affiliation.ts";
 import { creatorAdIds } from "@/lib/services/ads.ts";
+import { waLink, waPhone } from "@/lib/core/whatsapp.ts";
+import { siteUrl } from "@/lib/env.ts";
 
 async function load(slug: string) {
   const product = await one<{
@@ -31,14 +33,17 @@ async function load(slug: string) {
     sales_count_display: string;
     unlisted: boolean;
     sold: number;
+    ai_seller: boolean;
+    creator_whatsapp: string | null;
   }>`
     select id, creator_id, title, type, price_xof, status, bump_title, bump_description, bump_price_xof, personalization, creation,
            sale_price_xof, sale_ends_at, sale_renew_days, checkout_fields, banner, sales_limit, sales_count_display, unlisted,
-           (select count(*)::int from orders o where o.product_id = products.id and o.status = 'paid' and o.kind = 'main') as sold
+           (select count(*)::int from orders o where o.product_id = products.id and o.status = 'paid' and o.kind = 'main') as sold,
+           ai_seller, (select whatsapp from profiles c where c.id = products.creator_id) as creator_whatsapp
     from products where slug = ${slug}`;
   if (!product) return null;
-  const variants = await q<{ id: string; label: string; status: string; weight: number; angle: string; content: unknown; design: unknown; custom_html: string | null }>`
-    select id, label, status, weight, angle, content, design, custom_html from page_variants where product_id = ${product.id} order by label`;
+  const variants = await q<{ id: string; label: string; status: string; weight: number; angle: string; content: unknown; design: unknown; custom_html: string | null; ai_written: boolean; created_by: string | null }>`
+    select id, label, status, weight, angle, content, design, custom_html, ai_written, created_by from page_variants where product_id = ${product.id} order by label`;
   return { product, variants };
 }
 
@@ -96,6 +101,7 @@ export default async function PublicProductPage({
       content: v.content as PublicVariant["content"],
       design: (v.design as PublicVariant["design"]) ?? null,
       codeHtml: v.custom_html,
+      aiWritten: v.ai_written || v.created_by === "ia",
     }));
 
   const extras = await pageExtras(product.id);
@@ -116,6 +122,9 @@ export default async function PublicProductPage({
         ? { title: product.bump_title, description: product.bump_description, priceXof: product.bump_price_xof }
         : null,
     ask: askFor(product.personalization, product.creation),
+    assistant: product.ai_seller
+      ? { whatsappHref: waPhone(product.creator_whatsapp) ? waLink(`Bonjour, j'ai une question sur « ${product.title} » : `, product.creator_whatsapp) : null }
+      : null,
   };
   // Offre de départ (choix du créateur) : seulement sur la page en ligne, jamais en aperçu.
   let exitOffer = null;
@@ -127,5 +136,30 @@ export default async function PublicProductPage({
     }
   }
   const adIds = await creatorAdIds(product.creator_id).catch(() => null);
-  return <SalesPage product={publicProduct} variants={variants} forcedLabel={forcedLabel} exitOffer={exitOffer} adIds={adIds} />;
+  // Données structurées : ce que Google et les assistants IA lisent du produit (seulement des faits vrais).
+  const first = variants[0]?.content as { subheadline?: string; headline?: string } | undefined;
+  const ld = product.status === "published" && !product.unlisted && !forcedLabel
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.title,
+        description: (first?.subheadline || first?.headline || product.title).slice(0, 300),
+        category: product.type === "course" ? "Formation en ligne" : "Produit numérique",
+        url: `${siteUrl()}/p/${slug}`,
+        offers: {
+          "@type": "Offer",
+          price: sale.price,
+          priceCurrency: "XOF",
+          availability: publicProduct.spotsLeft === 0 ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+          url: `${siteUrl()}/p/${slug}`,
+          ...(sale.compareAt && product.sale_ends_at ? { priceValidUntil: new Date(product.sale_ends_at).toISOString().slice(0, 10) } : {}),
+        },
+      }
+    : null;
+  return (
+    <>
+      {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />}
+      <SalesPage product={publicProduct} variants={variants} forcedLabel={forcedLabel} exitOffer={exitOffer} adIds={adIds} />
+    </>
+  );
 }

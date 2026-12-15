@@ -39,10 +39,10 @@ export async function POST(req: Request) {
   await q`
     insert into orders (reference, product_id, creator_id, variant_id, visitor_id, buyer_email, buyer_name, buyer_phone,
                         amount_xof, bump_included, discount_id, payment_mode, payment_provider, source,
-                        affiliate_link_id, affiliate_bps, ad_context, personalization, creation_input_path, creation_input_name, answers)
+                        affiliate_link_id, affiliate_bps, ad_context, personalization, creation_input_path, creation_input_name, answers, buyer_country)
     select ${fresh}, product_id, creator_id, variant_id, visitor_id, buyer_email, buyer_name, buyer_phone,
            amount_xof, bump_included, discount_id, ${plan.paymentMode}, ${plan.provider}, source,
-           affiliate_link_id, affiliate_bps, ad_context, personalization, creation_input_path, creation_input_name, answers
+           affiliate_link_id, affiliate_bps, ad_context, personalization, creation_input_path, creation_input_name, answers, buyer_country
     from orders where id = ${old.id}`;
   await q`update orders set status = 'abandoned', recovery_sent_at = coalesce(recovery_sent_at, now()) where id = ${old.id} and status <> 'paid'`;
 

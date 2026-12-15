@@ -4,7 +4,7 @@ import { AiAccess } from "./AiAccess.tsx";
 import { TrackingForm } from "./TrackingForm.tsx";
 import { KycForm } from "./KycForm.tsx";
 import { PasskeyAdd } from "@/components/Passkeys.tsx";
-import { deletePasskey } from "../kyc-actions.ts";
+import { deletePasskey, setDirectory } from "../kyc-actions.ts";
 import { connectPayoutAction, savePasswordAction, savePaystackKey, saveSettings } from "../actions.ts";
 import { siteUrl } from "@/lib/env.ts";
 
@@ -41,11 +41,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     has_password: boolean;
     kyc_status: string;
     kyc_note: string | null;
+    in_directory: boolean;
   }>`
     select display_name, whatsapp, payout_name, payout_phone, payout_operator, payout_status, payout_error,
            telegram_chat_id, telegram_link_code, payment_mode, commission_bps,
            meta_pixel_id, meta_capi_token_enc is not null as has_meta_token, tiktok_pixel_id, tiktok_token_enc is not null as has_tiktok_token,
-           google_tag_id, google_ads_conversion, shop_slug, shop_intro, password_hash is not null as has_password, kyc_status, kyc_note
+           google_tag_id, google_ads_conversion, shop_slug, shop_intro, password_hash is not null as has_password, kyc_status, kyc_note, in_directory
     from profiles where id = ${user.id}`;
   const passkeys = await q<{ id: string; name: string | null; created_at: Date | string }>`
     select id, name, created_at from passkeys where profile_id = ${user.id} order by created_at`;
@@ -137,6 +138,13 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </p>
         )}
       </div>
+
+      <form action={setDirectory} className="card" id="vitrine">
+        <h2>Vitrine Maketia</h2>
+        <p className="muted">Fais apparaître tes produits en vente sur la page Découvrir de Maketia, classés par ventes réelles. Les produits masqués n'y apparaissent jamais.</p>
+        <label className="check"><input type="checkbox" name="in_directory" defaultChecked={p?.in_directory} /> Montrer mes produits dans la vitrine</label>
+        <button type="submit" style={{ marginTop: 12 }}>Enregistrer</button>
+      </form>
 
       <div className="card" id="cles">
         <h2>Clés d'accès</h2>

@@ -428,3 +428,13 @@ export async function savePasswordAction(fd: FormData) {
   if (problem) throw new Error(problem);
   redirect("/tableau-de-bord/reglages?mdp=ok#mot-de-passe");
 }
+
+/** Assistant IA de la page et tuteur IA de la formation : activés ou non par le créateur. */
+export async function setAiHelpers(fd: FormData) {
+  const id = str(fd, "id");
+  await requireOwnProduct(id);
+  const seller = fd.get("ai_seller") === "on";
+  const tutor = fd.get("tutor") === "on";
+  await q`update products set ai_seller = ${seller}, tutor = ${tutor} and type = 'course', updated_at = now() where id = ${id}`;
+  revalidatePath(productPath(id));
+}

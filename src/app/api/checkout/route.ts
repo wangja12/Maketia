@@ -102,12 +102,12 @@ export async function POST(req: Request) {
     await q`
       insert into orders (reference, product_id, creator_id, variant_id, visitor_id, buyer_email, buyer_name, buyer_phone,
                           amount_xof, bump_included, discount_id, payment_mode, payment_provider, source,
-                          affiliate_link_id, affiliate_bps, ad_context, personalization, creation_input_path, creation_input_name, answers)
+                          affiliate_link_id, affiliate_bps, ad_context, personalization, creation_input_path, creation_input_name, answers, buyer_country)
       values (${reference}, ${product.id}, ${product.creator_id},
               (select id from page_variants where id::text = ${variantId} and product_id = ${product.id}),
               ${visitorId}, ${email}, ${name}, ${phone}, ${amount}, ${bump}, ${discountId}, ${paymentMode}, ${provider}, ${source},
               ${aff?.linkId ?? null}, ${aff?.bps ?? null}, ${adContext ? JSON.stringify(adContext) : null}::jsonb,
-              ${personalName}, ${input?.path ?? null}, ${input?.name ?? null}, ${checked.answers ? JSON.stringify(checked.answers) : null}::jsonb)`;
+              ${personalName}, ${input?.path ?? null}, ${input?.name ?? null}, ${checked.answers ? JSON.stringify(checked.answers) : null}::jsonb, ${zoneForPhone(phone)?.country ?? null})`;
   } catch (error) {
     console.error("[checkout]", error);
     return fail("Impossible de créer la commande.", 500);

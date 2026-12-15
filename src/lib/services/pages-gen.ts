@@ -34,7 +34,7 @@ export async function writePages(productId: string, angles: Angle[]): Promise<vo
     used.add(label);
     const status = angles.length === 1 ? "winner" : "active";
     await q`
-      insert into page_variants (product_id, label, angle, content, design, status, weight)
-      values (${productId}, ${label}, ${angle}, ${JSON.stringify(pages[i])}::jsonb, ${JSON.stringify(design)}::jsonb, ${status}, ${weights[i]})`;
+      insert into page_variants (product_id, label, angle, content, design, status, weight, ai_written)
+      values (${productId}, ${label}, ${angle}, ${JSON.stringify(pages[i])}::jsonb, ${JSON.stringify(design)}::jsonb, ${status}, ${weights[i]}, true)`;
   }
 }

@@ -4,6 +4,7 @@ import { PromoBanner } from "./PromoBanner.tsx";
 import type { Banner, CheckoutField } from "@/lib/core/selling.ts";
 import { PaymentLogos } from "./PaymentLogos.tsx";
 import { ExitOffer, type ExitOfferData } from "./ExitOffer.tsx";
+import { AiChat } from "./AiChat.tsx";
 import { AdPixels, adContextForCheckout, adTrack } from "./AdPixels.tsx";
 import type { AdIds } from "@/lib/core/adtracking.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -25,6 +26,8 @@ export interface PublicVariant {
   design: PageDesign | null;
   /** Page en code libre écrite par l'IA du créateur, ou null. */
   codeHtml?: string | null;
+  /** Texte écrit par une IA (Maketia ou celle du créateur) : mention discrète sous la page. */
+  aiWritten?: boolean;
 }
 
 export interface PublicProduct extends RenderProduct {
@@ -33,6 +36,8 @@ export interface PublicProduct extends RenderProduct {
   /** Ce que l'acheteur donne au paiement : prénom à écrire dans le livre, fichier pour un produit fait sur commande. */
   ask?: { nameLabel: string | null; file: { label: string; kind: "visit_video" | "images" } | null } | null;
   banner?: Banner | null;
+  /** Assistant IA activé par le créateur, avec le lien WhatsApp du créateur pour passer la main. */
+  assistant?: { whatsappHref: string | null } | null;
   /** Places restantes quand le créateur limite les ventes. */
   spotsLeft?: number | null;
   /** Vrai nombre de ventes, arrondi ou exact selon le choix du créateur. */
@@ -114,6 +119,9 @@ export function SalesPage({ product, variants, forcedLabel, exitOffer, adIds }: 
     {adIds && !preview && <AdPixels ids={adIds} />}
     {exitOffer && !preview && <ExitOffer productId={product.id} offer={exitOffer} fromPriceXof={product.priceXof} />}
     {product.banner && <PromoBanner banner={product.banner} />}
+    {product.assistant && !preview && (
+      <AiChat endpoint="/api/vendeur" productId={product.id} title="Une question ?" intro="Bonjour, je suis l'assistant IA de cette page. Pose-moi ta question sur le produit." whatsappHref={product.assistant.whatsappHref} />
+    )}
     <PageRenderer
       content={c}
       design={design}
@@ -127,6 +135,7 @@ export function SalesPage({ product, variants, forcedLabel, exitOffer, adIds }: 
         </div>
       }
     />
+    {variant.aiWritten && <p className="ai-mark">Texte de cette page rédigé avec l'aide d'une IA.</p>}
     </>
   );
 }

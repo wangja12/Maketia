@@ -712,3 +712,16 @@ create table if not exists passkeys (
 ;
 create index if not exists passkeys_profile_idx on passkeys (profile_id)
 ;
+-- Plus tard (rapport 2027) : assistant IA sur la page de vente, tuteur IA d'une formation (clé Gemini du créateur),
+-- vitrine entre boutiques (sur accord du créateur) et mention des textes écrits avec l'IA.
+alter table products add column if not exists ai_seller boolean not null default false
+;
+alter table products add column if not exists tutor boolean not null default false
+;
+alter table profiles add column if not exists in_directory boolean not null default false
+;
+alter table page_variants add column if not exists ai_written boolean not null default false
+;
+-- Pays de l'acheteur (d'après l'indicatif de son numéro) : prépare une éventuelle collecte de TVA par pays.
+alter table orders add column if not exists buyer_country text
+;

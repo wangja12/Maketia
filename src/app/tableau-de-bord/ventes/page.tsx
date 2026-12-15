@@ -26,6 +26,8 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
       <p className="ds-warn"><FaShieldHalved aria-hidden /><span>Ne livre jamais sur une capture d'écran Wave ou Orange Money : elles se truquent en quelques secondes. Une vente est payée seulement si elle apparaît ici, confirmée par l'opérateur.</span></p>
       <div className="ds-chips">
         {[7, 30, 90].map((d) => <a key={d} href={`?periode=${d}`} className={days === d ? "on" : undefined}>{d} jours</a>)}
+        <a href={`/tableau-de-bord/ventes/export?annee=${new Date().getUTCFullYear()}`}>Exporter l'année (Excel)</a>
+        <a href="/tableau-de-bord/releve">Relevé vérifiable</a>
       </div>
       <div className="ds-stats ds-stats-3">
         <div className="ds-stat"><span>Ventes</span><b>{rows.length}</b></div>

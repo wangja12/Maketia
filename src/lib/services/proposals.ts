@@ -80,8 +80,8 @@ async function apply(kind: string, productId: string, payload: Record<string, un
       // On repasse en test : l'ancienne gagnante et la nouvelle accroche à 50/50.
       await q`update page_variants set status = 'active', weight = 50 where id = ${base.id}`;
       await q`
-        insert into page_variants (product_id, label, angle, content, status, weight)
-        values (${productId}, ${label}, ${base.angle}, ${JSON.stringify(content)}::jsonb, 'active', 50)`;
+        insert into page_variants (product_id, label, angle, content, status, weight, ai_written)
+        values (${productId}, ${label}, ${base.angle}, ${JSON.stringify(content)}::jsonb, 'active', 50, true)`;
       return `C'est fait : la nouvelle accroche (variante ${label}) est testée contre l'actuelle.`;
     }
     case "coaching_upsell":

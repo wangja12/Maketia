@@ -57,3 +57,11 @@ export async function deletePasskey(fd: FormData): Promise<void> {
   await q`delete from passkeys where id::text = ${String(fd.get("id") ?? "")} and profile_id = ${user.id}`;
   revalidatePath("/tableau-de-bord/reglages");
 }
+
+export async function setDirectory(fd: FormData): Promise<void> {
+  const user = await currentUser();
+  if (!user) return redirect("/connexion");
+  await q`update profiles set in_directory = ${fd.get("in_directory") === "on"} where id = ${user.id}`;
+  revalidatePath("/tableau-de-bord/reglages");
+  revalidatePath("/decouvrir");
+}
