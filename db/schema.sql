@@ -667,3 +667,24 @@ create table if not exists ai_usage (
 ;
 create index if not exists ai_usage_creator_idx on ai_usage (creator_id, created_at desc)
 ;
+-- Journal d'accès : l'appareil de chaque téléchargement, preuve en cas de litige.
+alter table download_events add column if not exists user_agent text
+;
+-- Relevés de revenus vérifiables : figés au moment où le créateur les demande, à partir des seules ventes payées.
+create table if not exists revenue_statements (
+  id uuid primary key default gen_random_uuid(),
+  creator_id uuid not null references profiles(id) on delete cascade,
+  code text not null unique,
+  period_start date not null,
+  period_end date not null,
+  sales integer not null,
+  gross_xof integer not null,
+  commission_xof integer not null,
+  affiliates_xof integer not null,
+  earned_xof integer not null,
+  net_xof integer not null,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists revenue_statements_creator_idx on revenue_statements (creator_id, created_at desc)
+;

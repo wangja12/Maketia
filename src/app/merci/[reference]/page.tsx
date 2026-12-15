@@ -10,6 +10,7 @@ import { AutoRefresh } from "./AutoRefresh.tsx";
 import { CreationStatus } from "./CreationStatus.tsx";
 import { creationForOrder } from "@/lib/services/creation.ts";
 import { receiptUrl } from "@/lib/services/receipts.ts";
+import { siteUrl } from "@/lib/env.ts";
 import { fillTags } from "@/lib/core/selling.ts";
 import { maketiaOfferAfter } from "@/lib/services/affiliation.ts";
 import { creatorAdIds } from "@/lib/services/ads.ts";
@@ -22,7 +23,7 @@ export const metadata = { title: "Merci pour ton achat", robots: { index: false,
  * Page de retour après paiement. La référence est longue et aléatoire : elle sert de clé d'accès,
  * c'est pourquoi elle est aussi envoyée par e-mail à l'acheteur.
  */
-export default async function ThankYou({ params }: { params: Promise<{ reference: string }> }) {
+export default async function ThankYou({ params, searchParams }: { params: Promise<{ reference: string }>; searchParams: Promise<{ erreur?: string }> }) {
   const { reference } = await params;
   if (!/^MK-[A-Z0-9]{20}$/.test(reference)) return notFound();
   const order = await one<{
@@ -67,8 +68,37 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
   const product = order;
 
   if (status !== "paid") {
+    const failed = status === "failed" || status === "abandoned";
+    const sp = await searchParams;
+    const errors: Record<string, string> = {
+      limite: "Trop de tentatives. Réessaie dans une heure.",
+      encours: "Le paiement est peut-être encore en cours : attends quelques minutes avant de réessayer.",
+      commande: "Cette commande ne peut pas être relancée ici : repasse par la page du produit.",
+      ancienne: "Cette commande est trop ancienne : repasse par la page du produit.",
+      indisponible: "Le paiement n'a pas pu s'ouvrir. Réessaie dans un instant.",
+    };
+    const errorText = sp.erreur ? errors[sp.erreur] ?? null : null;
+    const retry = (
+      <form action="/api/commande/reessayer" method="post" className="row">
+        <input type="hidden" name="reference" value={reference} />
+        <button type="submit">Réessayer le paiement</button>
+      </form>
+    );
+    if (failed) {
+      return (
+        <main className="container narrow">
+          <h1>Le paiement n'est pas passé</h1>
+          {errorText && <p className="notice">{errorText}</p>}
+          <p>Ton paiement pour « {product.title} » n'a pas abouti. Aucun montant n'a été pris pour cette commande.</p>
+          <p className="muted">Causes fréquentes : solde Mobile Money insuffisant, code secret refusé, ou validation trop tardive sur le téléphone. Tu peux réessayer avec le même numéro ou un autre moyen.</p>
+          {retry}
+          <p className="small"><Link href={`/p/${product.slug}`}>Revenir à la page du produit</Link></p>
+        </main>
+      );
+    }
     return (
       <main className="container narrow">
+        {errorText && <p className="notice">{errorText}</p>}
         <h1>Paiement en attente</h1>
         <p>
           Nous n'avons pas encore la confirmation du paiement pour « {product.title} ». Si tu viens de valider sur ton téléphone,
@@ -79,6 +109,8 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
           <a className="button" href={`/merci/${reference}`}>Recharger</a>
           <Link className="button secondary" href={`/p/${product.slug}`}>Revenir à la page</Link>
         </div>
+        <p className="small muted">Rien ne se passe après plusieurs minutes ? Tu peux relancer le paiement.</p>
+        {retry}
       </main>
     );
   }
@@ -168,6 +200,7 @@ export default async function ThankYou({ params }: { params: Promise<{ reference
       parentReference={order.kind !== "main" ? order.parent_reference : null}
       pack={pack}
       receiptHref={receiptHref}
+      siteOrigin={siteUrl()}
       instructions={order.after_purchase ? fillTags(order.after_purchase, { name: order.buyer_name, product: product.title, email: order.buyer_email, link: `/merci/${reference}` }) : null}
       creation={creation && (
         <CreationStatus

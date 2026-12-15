@@ -26,7 +26,7 @@ function Item({ ok, title, text }: { ok: boolean; title: string; text: string })
 export default async function Launch() {
   const user = (await currentUser())!;
   const me = await one<{ is_platform_owner: boolean }>`select is_platform_owner from profiles where id = ${user.id}`;
-  if (!me?.is_platform_owner) notFound();
+  if (!me?.is_platform_owner) return notFound();
 
   const [sales, payouts, ai] = await Promise.all([
     one<{ n: number; total: number; last: Date | string | null }>`

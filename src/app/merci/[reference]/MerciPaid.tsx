@@ -1,6 +1,8 @@
 // Page de remerciement une fois le paiement confirmé : accès immédiat au produit (fichiers ou formation).
 import Link from "next/link";
-import { FaCircleCheck, FaDownload, FaPlay } from "react-icons/fa6";
+import { FaCircleCheck, FaDownload, FaPlay, FaWhatsapp } from "react-icons/fa6";
+import { waLink } from "@/lib/core/whatsapp.ts";
+import { InstallApp } from "@/components/InstallApp.tsx";
 import { formatXof } from "@/lib/core/money.ts";
 import { AfterPurchaseOffers, type MaketiaOfferView } from "@/components/UpsellOffer.tsx";
 import { FileHelp } from "./FileHelp.tsx";
@@ -33,8 +35,10 @@ export function MerciPaid(props: {
   /** Message du créateur après achat (texte brut, balises déjà remplacées). */
   instructions?: string | null;
   receiptHref?: string | null;
+  siteOrigin?: string;
 }) {
   const { reference, links, upsell } = props;
+  const siteOrigin = props.siteOrigin ?? "";
   return (
     <main className="container narrow merci">
       <div className="merci-head">
@@ -117,6 +121,13 @@ export function MerciPaid(props: {
         Tous tes achats restent dans <Link href="/mes-achats">Mes achats</Link> : il suffit de ton e-mail ou de ton numéro.
         {props.receiptHref && <> <a href={props.receiptHref}>Voir ton reçu vérifié</a>.</>}
       </p>
+      <p>
+        <a className="button secondary wa-btn" href={waLink(`Mon accès à « ${props.title} » sur Maketia : ${siteOrigin}/merci/${reference}`)} target="_blank" rel="noreferrer">
+          <FaWhatsapp aria-hidden /> Garder mon accès dans WhatsApp
+        </a>
+      </p>
+      <InstallApp offer />
+      <p className="small muted">Choisis ta propre discussion (« Moi » ou « Message à moi-même ») : ce lien ouvre ton achat, ne le donne à personne.</p>
       {props.parentReference && (
         <p><Link href={`/merci/${props.parentReference}`}>Revenir à mon premier achat</Link></p>
       )}

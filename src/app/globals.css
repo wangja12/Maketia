@@ -857,3 +857,12 @@ a.ds-row:hover { text-decoration: none; background: #fbfafc; }
 .launch-ko { color: var(--warn); flex: none; margin-top: 3px; }
 .launch-steps { padding-left: 20px; margin: 0; }
 .launch-steps li { margin-bottom: 6px; }
+.wa-btn { display: inline-flex; align-items: center; gap: 8px; }
+.wa-btn svg { color: #128c4a; }
+.ds-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.statement-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.statement h1 { font-size: 1.35rem; margin: 8px 0 12px; }
+.ds-inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ds-inline-form select { padding: 10px 12px; border: 1px solid var(--field); border-radius: 8px; font: inherit; background: #fff; min-height: 44px; }
+@media print { .print-hide { display: none !important; } .statement .card { border: 0; padding: 0; } }
+.install-app { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--soft); }

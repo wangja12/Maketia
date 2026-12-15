@@ -1,3 +1,4 @@
+import { InstallApp } from "@/components/InstallApp.tsx";
 import Link from "next/link";
 import { currentUser } from "@/lib/auth/index.ts";
 import { q } from "@/lib/db/index.ts";
@@ -54,6 +55,7 @@ export default async function MyPurchases() {
   return (
     <main className="container narrow buyer">
       <h1>Mes achats</h1>
+      <InstallApp offer />
       <p className="muted">
         {orders.length === 0
           ? `Aucun achat payé avec ${email}.`

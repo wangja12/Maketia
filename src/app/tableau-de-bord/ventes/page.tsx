@@ -3,6 +3,7 @@ import { q } from "@/lib/db/index.ts";
 import { FaShieldHalved } from "react-icons/fa6";
 import { formatXof } from "@/lib/core/money.ts";
 import { receiptUrl } from "@/lib/services/receipts.ts";
+import { waLink } from "@/lib/core/whatsapp.ts";
 
 export const metadata = { title: "Ventes" };
 
@@ -11,8 +12,8 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const days = sp.periode === "7" ? 7 : sp.periode === "90" ? 90 : 30;
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
-  const rows = await q<{ id: string; reference: string; title: string; buyer_email: string; buyer_name: string | null; amount_xof: number; commission_xof: number | null; paid_at: Date | string; source: string | null; answers: Record<string, string> | null }>`
-    select o.id, o.reference, p.title, o.buyer_email, o.buyer_name, o.amount_xof, o.commission_xof, o.paid_at, o.source, o.answers
+  const rows = await q<{ id: string; buyer_phone: string | null; reference: string; title: string; buyer_email: string; buyer_name: string | null; amount_xof: number; commission_xof: number | null; paid_at: Date | string; source: string | null; answers: Record<string, string> | null }>`
+    select o.id, o.buyer_phone, o.reference, p.title, o.buyer_email, o.buyer_name, o.amount_xof, o.commission_xof, o.paid_at, o.source, o.answers
     from orders o join products p on p.id = o.product_id
     where o.creator_id = ${user.id} and o.status = 'paid' and o.paid_at >= ${since}
     order by o.paid_at desc limit 200`;
@@ -45,7 +46,13 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
                 </span>
                 {r.buyer_name && <span className="small muted">{r.buyer_email}</span>}
                 {r.answers && <span className="small">{Object.entries(r.answers).map(([k, v]) => `${k} : ${v}`).join(" · ")}</span>}
-                {receipts[i] && <a className="small" href={receipts[i]!} target="_blank" rel="noreferrer">Reçu vérifié</a>}
+                <span className="small ds-links">
+                  {receipts[i] && <a href={receipts[i]!} target="_blank" rel="noreferrer">Reçu vérifié</a>}
+                  {r.buyer_phone && (
+                    <a href={waLink(`Bonjour${r.buyer_name ? " " + r.buyer_name : ""}, merci pour ton achat de « ${r.title} ». Ton accès est dans l'e-mail de Maketia. Je reste disponible si tu as une question.`, r.buyer_phone)} target="_blank" rel="noreferrer">Écrire sur WhatsApp</a>
+                  )}
+                  <a href={`/tableau-de-bord/ventes/${r.id}`}>Journal d'accès</a>
+                </span>
               </span>
               <b className="ds-amount">{formatXof(r.amount_xof)}</b>
             </li>

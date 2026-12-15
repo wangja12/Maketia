@@ -39,6 +39,8 @@ import { endPromo } from "../../promo-actions.ts";
 import { PromoForm } from "./PromoForm.tsx";
 import { MadeToOrderPanel, type JobRow } from "./MadeToOrderPanel.tsx";
 import { aiAllowance } from "@/lib/services/ai.ts";
+import { waLink } from "@/lib/core/whatsapp.ts";
+import { FaWhatsapp } from "react-icons/fa6";
 import { SellingPanel, type AutomationRow, type CampaignRow, type RecentSale, type SellingProduct } from "./SellingPanel.tsx";
 import { parseCheckoutFields } from "@/lib/core/selling.ts";
 import { parseCreation, parsePersonalization } from "@/lib/core/made-to-order.ts";
@@ -178,6 +180,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       <div className="row">
         <span className={`badge ${product.status === "published" ? "ok" : ""}`}>{product.status === "published" ? "en ligne" : "brouillon"}</span>
         {product.status === "published" && <a href={url} target="_blank" rel="noreferrer">{url}</a>}
+        {product.status === "published" && (
+          <a className="button secondary wa-btn" href={waLink(`${product.title} : ${url}`)} target="_blank" rel="noreferrer"><FaWhatsapp aria-hidden /> Partager sur WhatsApp</a>
+        )}
         <form action={setProductStatus}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="status" value={product.status === "published" ? "draft" : "published"} />

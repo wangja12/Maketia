@@ -89,6 +89,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
   }
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
-  await q`insert into download_events (grant_id, file_id, ip) values (${file.grant_id}, ${file.id}, ${ip})`;
+  const ua = (req.headers.get("user-agent") ?? "").slice(0, 300) || null;
+  await q`insert into download_events (grant_id, file_id, ip, user_agent) values (${file.grant_id}, ${file.id}, ${ip}, ${ua})`;
   return response;
 }
