@@ -947,3 +947,4 @@ a.ds-avatar:hover { text-decoration: none; opacity: .9; }
   .ds-hero b { font-size: 1.35rem; }
   .ds-two { grid-template-columns: 1fr 1fr; }
 }
+.ds-stats + .ds-start, .ds-stats + .ds-alert { margin-top: 18px; }
