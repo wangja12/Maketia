@@ -52,6 +52,12 @@ export default async function Launch({ searchParams }: { searchParams: Promise<{
   ]);
   const kyc = await q<{ id: string; email: string; payout_name: string | null; payout_phone: string | null; kyc_submitted_at: Date | string }>`
     select id, email, payout_name, payout_phone, kyc_submitted_at from profiles where kyc_status = 'pending' order by kyc_submitted_at limit 30`;
+  // Droits du rôle avec lequel l'app se connecte à la base (lecture seule).
+  const dbRole = await one<{ role: string; superuser: boolean; createrole: boolean; createdb: boolean; bypassrls: boolean; neon_admin: boolean; owns_db: boolean }>`
+    select current_user as role, r.rolsuper as superuser, r.rolcreaterole as createrole, r.rolcreatedb as createdb, r.rolbypassrls as bypassrls,
+           exists (select 1 from pg_auth_members m join pg_roles g on g.oid = m.roleid where m.member = r.oid and g.rolname = 'neon_superuser') as neon_admin,
+           (select pg_get_userbyid(datdba) = current_user from pg_database where datname = current_database()) as owns_db
+    from pg_roles r where r.rolname = current_user`.catch(() => null);
   const site = siteUrl();
   const ownDomain = !/vercel\.app|localhost/.test(site);
   const priceIn = Number(envOptional("GEMINI_PRICE_INPUT_PER_M") ?? NaN);
@@ -109,6 +115,21 @@ export default async function Launch({ searchParams }: { searchParams: Promise<{
           <Item ok={has("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY")} title="Anti-robots au paiement" text="Cloudflare Turnstile : NEXT_PUBLIC_TURNSTILE_SITE_KEY et TURNSTILE_SECRET_KEY." />
           <Item ok={false} title="Site surveillé" text="Une sonde UptimeRobot ou Better Stack sur /api/sante. Relances toutes les heures : cron-job.org sur /api/cron/recovery et /api/cron/whatsapp, avec l'en-tête Authorization: Bearer CRON_SECRET." />
         </ul>
+      </section>
+
+      <section className="ds-block">
+        <h2>Droits de la base de données</h2>
+        {dbRole ? (
+          <ul className="ds-list">
+            <Item ok={!dbRole.superuser} title="Pas de super-utilisateur" text={`Rôle utilisé par l'app : ${dbRole.role}. ${dbRole.superuser ? "Il a tous les droits sur le serveur." : "Il n'a pas les droits de super-utilisateur."}`} />
+            <Item ok={!dbRole.createrole && !dbRole.neon_admin} title="Ne peut pas créer d'autres rôles" text={dbRole.neon_admin ? "Le rôle fait partie du groupe d'administration Neon : il peut créer des rôles et des bases. C'est le réglage par défaut de Neon ; un rôle dédié à l'app, sans ces droits, est plus sûr." : dbRole.createrole ? "Le rôle peut créer d'autres rôles." : "Le rôle ne peut pas créer de rôles."} />
+            <Item ok={!dbRole.bypassrls} title="Ne contourne pas les règles de lignes" text={dbRole.bypassrls ? "Le rôle ignore les règles de sécurité par ligne." : "Le rôle respecte les règles de sécurité par ligne."} />
+            <Item ok={!dbRole.createdb} title="Ne peut pas créer de bases" text={dbRole.createdb ? "Le rôle peut créer des bases de données." : "Le rôle ne peut pas créer de bases."} />
+            <Item ok={true} title="Propriétaire des tables" text={dbRole.owns_db ? "Le rôle possède la base : il en a besoin pour appliquer le schéma à chaque mise en ligne." : "Le rôle ne possède pas la base."} />
+          </ul>
+        ) : (
+          <p className="muted">Lecture des droits impossible pour le moment.</p>
+        )}
       </section>
 
       <section className="ds-block">
