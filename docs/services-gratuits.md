@@ -12,7 +12,11 @@ Chaque service demande un compte à ton nom : rien n'est ouvert pour toi.
 | 5 | UptimeRobot ou Better Stack | Alerte si le site ou la passerelle WhatsApp tombe | Prêt : surveiller `/api/sante` (Maketia) et `/api/health/live` (OpenWA) | Compte, deux sondes |
 | 6 | healthchecks.io | Alerte si une tâche planifiée (relances, versements…) ne tourne plus ou échoue | Branché : `HC_PING_KEY` (les tâches se créent toutes seules) | Compte, une « ping key » de projet |
 | 7 | Cloudflare Turnstile | Bloquer les robots au paiement, sans image à cliquer pour les vrais acheteurs | Branché : `NEXT_PUBLIC_TURNSTILE_SITE_KEY` et `TURNSTILE_SECRET_KEY` | Compte Cloudflare, un widget Turnstile |
+| 9 | OpenRouter (modèles gratuits) | Si le quota gratuit de Gemini est atteint, l'IA de Maketia continue d'écrire les pages par un modèle gratuit | Branché : `OPENROUTER_API_KEY` et `OPENROUTER_MODEL` (un modèle marqué « free ») | Compte OpenRouter, une clé |
 | 8 | Cloudflare (DNS, CDN) | Avec ton domaine : site plus rapide en Afrique de l'Ouest, et plus de souci de protection Vercel pour OpenWA | À faire quand le domaine est acheté | Domaine |
 
-Laissés de côté pour l'instant : PostHog ou Umami (les pixels et les statistiques de Maketia suffisent),
+Regardés et laissés de côté pour l'instant : webpushr (notifications sur le navigateur : WhatsApp, Telegram et
+e-mail couvrent déjà les alertes), Gumlet ou ImageKit (vidéos et images : Mux et le stockage actuel suffisent),
+Backblaze B2 (copie de sauvegarde des fichiers, utile plus tard), Langfuse (suivi de l'IA, utile quand il y aura du volume),
+ PostHog ou Umami (les pixels et les statistiques de Maketia suffisent),
 Cloudinary (le stockage actuel suffit), OneSignal (notifications : Telegram, e-mail et WhatsApp couvrent déjà les alertes).

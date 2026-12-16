@@ -110,6 +110,59 @@ async function askGemini(
   schema: object = RESPONSE_SCHEMA,
   opts: { system?: string; apiKey?: string; maxTokens?: number } = {},
 ): Promise<{ text: string | null; blocked: boolean }> {
+  try {
+    return await askGeminiOnce(prompt, schema, opts);
+  } catch (e) {
+    // Quota gratuit de Gemini atteint ou Google indisponible : on passe par un modèle gratuit d'OpenRouter si Maketia
+    // l'a réglé (jamais avec la clé personnelle d'un créateur). Le résultat passe par les mêmes vérifications.
+    if (opts.apiKey || !envOptional("OPENROUTER_API_KEY") || !envOptional("OPENROUTER_MODEL")) throw e;
+    console.error("[ia] Gemini indisponible, relais OpenRouter", e instanceof Error ? e.message.slice(0, 120) : e);
+    return askOpenRouter(prompt, schema, opts);
+  }
+}
+
+interface OpenRouterResponse {
+  choices?: { message?: { content?: string | null }; finish_reason?: string }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  error?: { message?: string };
+}
+
+async function askOpenRouter(prompt: string, schema: object, opts: { system?: string; maxTokens?: number }): Promise<{ text: string | null; blocked: boolean }> {
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${envOptional("OPENROUTER_API_KEY")}`, "Content-Type": "application/json", "X-Title": "Maketia" },
+    body: JSON.stringify({
+      model: envOptional("OPENROUTER_MODEL"),
+      messages: [
+        { role: "system", content: opts.system ?? systemPrompt() },
+        { role: "user", content: `${prompt}\n\nRéponds uniquement par un objet JSON valide qui suit ce schéma, sans texte autour :\n${JSON.stringify(schema)}` },
+      ],
+      response_format: { type: "json_object" },
+      max_tokens: opts.maxTokens ?? 8192,
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(90_000),
+  });
+  const json = (await res.json().catch(() => null)) as OpenRouterResponse | null;
+  const meter = meterStore.getStore();
+  if (meter) {
+    meter.calls += 1;
+    meter.input += json?.usage?.prompt_tokens ?? 0;
+    meter.output += json?.usage?.completion_tokens ?? 0;
+  }
+  if (!res.ok) throw new GenerationError(`L'IA ne répond pas pour le moment (${json?.error?.message ?? res.status}). Réessaie dans un instant.`);
+  const choice = json?.choices?.[0];
+  const raw = choice?.message?.content ?? null;
+  // Certains modèles entourent le JSON de ```json … ``` malgré la consigne.
+  const text = raw ? raw.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim() || null : null;
+  return { text, blocked: choice?.finish_reason === "content_filter" };
+}
+
+async function askGeminiOnce(
+  prompt: string,
+  schema: object,
+  opts: { system?: string; apiKey?: string; maxTokens?: number },
+): Promise<{ text: string | null; blocked: boolean }> {
   const model = envOptional("GEMINI_MODEL") ?? "gemini-3.8-flash";
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",

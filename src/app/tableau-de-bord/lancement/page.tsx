@@ -101,6 +101,7 @@ export default async function Launch({ searchParams }: { searchParams: Promise<{
         <ul className="ds-list">
           <Item ok={has("SENTRY_DSN")} title="Suivi des erreurs" text="SENTRY_DSN (Sentry, GlitchTip ou Bugsink) : tu es prévenu d'une erreur du site, sans e-mail ni numéro de client dedans." />
           <Item ok={has("HC_PING_KEY")} title="Tâches planifiées surveillées" text="HC_PING_KEY (healthchecks.io) : alerte si les relances ou les versements ne tournent plus." />
+          <Item ok={has("OPENROUTER_API_KEY", "OPENROUTER_MODEL")} title="Relais de l'IA" text="OPENROUTER_API_KEY et OPENROUTER_MODEL (modèle gratuit) : si le quota de Gemini est atteint, l'écriture des pages continue." />
           <Item ok={has("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY")} title="Anti-robots au paiement" text="Cloudflare Turnstile : NEXT_PUBLIC_TURNSTILE_SITE_KEY et TURNSTILE_SECRET_KEY." />
           <Item ok={false} title="Site surveillé" text="Une sonde UptimeRobot ou Better Stack sur /api/sante. Relances toutes les heures : cron-job.org sur /api/cron/recovery et /api/cron/whatsapp, avec l'en-tête Authorization: Bearer CRON_SECRET." />
         </ul>
