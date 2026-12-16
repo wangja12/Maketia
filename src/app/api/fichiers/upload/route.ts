@@ -30,6 +30,10 @@ export async function POST(req: Request) {
     });
     return Response.json(result);
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "Envoi refusé." }, { status: 400 });
+    // Seuls nos propres messages sont montrés ; une erreur technique reste dans les journaux du serveur.
+    const shown = new Set(["Connecte-toi pour envoyer un fichier.", "Chemin de fichier invalide.", "Produit introuvable."]);
+    const message = e instanceof Error && shown.has(e.message) ? e.message : "Envoi refusé. Réessaie dans un instant.";
+    if (!(e instanceof Error && shown.has(e.message))) console.error("envoi de fichier refusé", e instanceof Error ? e.name : "erreur");
+    return Response.json({ error: message }, { status: 400 });
   }
 }

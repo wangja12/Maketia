@@ -1,3 +1,4 @@
+import { giveBackDiscount, reserveDiscount } from "@/lib/services/discount-reserve.ts";
 import { turnstileOk } from "@/lib/services/turnstile.ts";
 import { one, q } from "@/lib/db/index.ts";
 import { fail, json, randomReference } from "@/lib/http.ts";
@@ -77,14 +78,18 @@ export async function POST(req: Request) {
   if (code) {
     const d = await one<DiscountRow & { id: string }>`
       select id, kind, percent, buyer_email, expires_at, used_at, max_uses, uses from discounts where product_id = ${product.id} and code = ${code}`;
-    if (d && discountValid(d, email)) {
+    // Place prise tout de suite (compteur atomique) : un code limité ne peut pas servir plus de fois que prévu.
+    if (d && discountValid(d, email) && (await reserveDiscount(d.id))) {
       amount -= percentOf(amount, d.percent * 100);
       discountId = d.id;
     }
   }
 
   const plan = await planPayment(product.creator_id, amount);
-  if (!plan.ok) return fail(plan.error, plan.status);
+  if (!plan.ok) {
+    if (discountId) await giveBackDiscount(discountId);
+    return fail(plan.error, plan.status);
+  }
   const { provider, paymentMode } = plan;
 
   // Affilié : dernier lien cliqué sur ce produit (cookie posé par /a/<code>), part figée au moment de la commande.
@@ -103,15 +108,16 @@ export async function POST(req: Request) {
   try {
     await q`
       insert into orders (reference, product_id, creator_id, variant_id, visitor_id, buyer_email, buyer_name, buyer_phone, wa_optin,
-                          amount_xof, bump_included, discount_id, payment_mode, payment_provider, source,
+                          amount_xof, bump_included, discount_id, discount_reserved, payment_mode, payment_provider, source,
                           affiliate_link_id, affiliate_bps, ad_context, personalization, creation_input_path, creation_input_name, answers, buyer_country)
       values (${reference}, ${product.id}, ${product.creator_id},
               (select id from page_variants where id::text = ${variantId} and product_id = ${product.id}),
-              ${visitorId}, ${email}, ${name}, ${phone}, ${!!phone}, ${amount}, ${bump}, ${discountId}, ${paymentMode}, ${provider}, ${source},
+              ${visitorId}, ${email}, ${name}, ${phone}, ${!!phone}, ${amount}, ${bump}, ${discountId}, ${!!discountId}, ${paymentMode}, ${provider}, ${source},
               ${aff?.linkId ?? null}, ${aff?.bps ?? null}, ${adContext ? JSON.stringify(adContext) : null}::jsonb,
               ${personalName}, ${input?.path ?? null}, ${input?.name ?? null}, ${checked.answers ? JSON.stringify(checked.answers) : null}::jsonb, ${zoneForPhone(phone)?.country ?? null})`;
   } catch (error) {
     console.error("[checkout]", error);
+    if (discountId) await giveBackDiscount(discountId);
     return fail("Impossible de créer la commande.", 500);
   }
   if (visitorId) {

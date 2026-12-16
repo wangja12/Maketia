@@ -14,6 +14,8 @@ export async function POST(req: Request) {
   const p = await one<{ id: string; creator_id: string; status: string; ai_seller: boolean }>`
     select id, creator_id, status, ai_seller from products where id::text = ${body.productId}`;
   if (!p || p.status !== "published" || !p.ai_seller) return fail("Assistant indisponible.", 404);
+  // Plafond par page : quelqu'un qui change d'adresse IP ne peut pas épuiser les actions IA du créateur.
+  if (await overLimit("vendeur-produit", p.id, 300, 24 * 60)) return json({ answer: "L'assistant a beaucoup répondu aujourd'hui. Écris directement au créateur.", handoff: true });
   try {
     const facts = await loadFacts(p.id);
     const history = Array.isArray(body.history) ? body.history.filter((h) => typeof h?.q === "string" && typeof h?.a === "string") : [];

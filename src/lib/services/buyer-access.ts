@@ -35,13 +35,14 @@ export async function requestBuyerCode(raw: string, ip: string): Promise<CodeReq
           where status = 'paid' and buyer_phone is not null
             and right(regexp_replace(buyer_phone, ${"[^0-9]"}, '', 'g'), ${id.digits.length}::int) = ${id.digits}
           order by paid_at desc nulls last limit 1`;
-  if (!row) {
-    return {
-      ok: false,
-      error: id.kind === "email" ? "Aucun achat trouvé avec cet e-mail." : "Aucun achat trouvé avec ce numéro. Essaie avec ton e-mail.",
-    };
-  }
   if (!mailConfigured()) return { ok: false, error: "L'envoi des codes par e-mail n'est pas encore ouvert sur Maketia. Réessaie bientôt." };
+  // Même réponse qu'un achat existe ou non : personne ne peut savoir qui a acheté quoi en essayant des adresses
+  // ou des numéros. On ne montre que ce que la personne a tapé elle-même, jamais l'e-mail lié à un numéro.
+  const shown = id.kind === "email" ? maskEmail(id.email) : "l'adresse e-mail de cet achat";
+  if (!row) {
+    const ticket = await signToken({ exp: Math.floor(Date.now() / 1000) + CODE_MINUTES * 60, c: crypto.randomUUID() } satisfies Ticket, env("SESSION_SECRET"));
+    return { ok: true, masked: shown, ticket };
+  }
   if (await overLimit("acheteur-email", row.email, 5, 60)) return { ok: false, error: "Trop de codes demandés pour cet achat. Réessaie dans une heure." };
 
   const code = newCode();
@@ -56,7 +57,7 @@ export async function requestBuyerCode(raw: string, ip: string): Promise<CodeReq
     text: `Bonjour,\n\nVoici ton code pour ouvrir ton espace acheteur Maketia : ${code}\n\nIl est valable ${CODE_MINUTES} minutes. Si tu n'as rien demandé, ignore cet e-mail.`,
   });
   const ticket = await signToken({ exp: Math.floor(Date.now() / 1000) + CODE_MINUTES * 60, c: created!.id } satisfies Ticket, env("SESSION_SECRET"));
-  return { ok: true, masked: maskEmail(row.email), ticket };
+  return { ok: true, masked: shown, ticket };
 }
 
 /** Vérifie le code ; s'il est bon, ouvre la session de l'acheteur. */

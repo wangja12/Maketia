@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { one, q } from "../db/index.ts";
 import { env, envOptional, siteUrl } from "../env.ts";
 import { signToken, verifyToken, type TokenPayload } from "../core/tokens.ts";
@@ -7,6 +8,7 @@ import { toBase64Url, utf8 } from "../core/encoding.ts";
 import { isEmail } from "../core/validation.ts";
 import { sendMail, mailConfigured } from "../services/email.ts";
 import { hashPassword, passwordProblem, verifyPassword } from "../core/password.ts";
+import { logSecurity, maskEmailForLog } from "../services/security-log.ts";
 
 /**
  * Connexion sans mot de passe : un lien à usage unique envoyé par e-mail, valable 15 minutes,
@@ -25,6 +27,8 @@ export interface SessionUser {
 interface SessionClaims extends TokenPayload {
   u: string;
   e: string;
+  /** Génération des sessions du compte : un changement de mot de passe ou « me déconnecter partout » l'augmente. */
+  v?: number;
 }
 
 function sessionSecret(): string {
@@ -137,6 +141,7 @@ export async function loginWithPassword(rawEmail: string, password: string): Pro
   // Calcul fait même sans compte, pour ne pas révéler par le temps de réponse si l'adresse existe.
   const ok = await verifyPassword(password, row?.password_hash ?? "pbkdf2$210000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
   if (!row || !row.password_hash || !ok) {
+    await logSecurity("connexion_echec", { email: maskEmailForLog(email) }).catch(() => {});
     if (row && !row.password_hash) return { ok: false, message: "Ce compte n'a pas de mot de passe : connecte-toi avec Google ou demande un lien par e-mail." };
     return { ok: false, message: BAD_LOGIN };
   }
@@ -148,13 +153,17 @@ export async function loginWithPassword(rawEmail: string, password: string): Pro
 export async function setPassword(userId: string, password: string): Promise<string | null> {
   const problem = passwordProblem(password);
   if (problem) return problem;
-  await q`update profiles set password_hash = ${await hashPassword(password)} where id = ${userId}`;
+  // Nouveau mot de passe : les autres appareils sont déconnectés (celui-ci reçoit une nouvelle session).
+  await q`update profiles set password_hash = ${await hashPassword(password)}, session_epoch = session_epoch + 1 where id = ${userId}`;
+  const me = await one<{ id: string; email: string }>`select id, email from profiles where id = ${userId}`;
+  if (me) await startSession(me);
   return null;
 }
 
 export async function startSession(user: SessionUser): Promise<void> {
   const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86_400;
-  const token = await signToken({ exp, u: user.id, e: user.email } satisfies SessionClaims, sessionSecret());
+  const row = await one<{ session_epoch: number }>`select session_epoch from profiles where id = ${user.id}`;
+  const token = await signToken({ exp, u: user.id, e: user.email, v: row?.session_epoch ?? 0 } satisfies SessionClaims, sessionSecret());
   const store = await cookies();
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -177,5 +186,19 @@ export async function currentUser(): Promise<SessionUser | null> {
   if (!token || !process.env.SESSION_SECRET) return null;
   const claims = await verifyToken<SessionClaims>(token, sessionSecret());
   if (!claims || typeof claims.u !== "string" || typeof claims.e !== "string") return null;
+  // La session doit être de la génération en cours du compte (révocation côté serveur), et le compte exister.
+  const epoch = await sessionEpoch(claims.u);
+  if (epoch === null || epoch !== (typeof claims.v === "number" ? claims.v : 0)) return null;
   return { id: claims.u, email: claims.e };
+}
+
+const sessionEpoch = cache(async (userId: string): Promise<number | null> => {
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) return null;
+  const row = await one<{ session_epoch: number }>`select session_epoch from profiles where id = ${userId}`;
+  return row ? row.session_epoch : null;
+});
+
+/** Coupe toutes les sessions ouvertes du compte, sur tous les appareils. */
+export async function revokeAllSessions(userId: string): Promise<void> {
+  await q`update profiles set session_epoch = session_epoch + 1 where id = ${userId}`;
 }

@@ -28,6 +28,8 @@ export async function passwordLoginAction(email: string, password: string, next:
   try {
     const stop = await guard("login-mdp", signals, 20);
     if (stop) return { ok: false, message: stop };
+    // Limite par compte aussi : 10 essais par heure, même depuis des connexions différentes.
+    if (await overLimit("login-mdp-compte", email.trim().toLowerCase(), 10, 60)) return { ok: false, message: "Trop de tentatives pour ce compte. Réessaie dans une heure, ou connecte-toi par lien e-mail ou avec Google." };
     const r = await loginWithPassword(email, password);
     return r.ok ? { ok: true, message: "", next: safeNextPath(next) } : { ok: false, message: r.message };
   } catch (e) {

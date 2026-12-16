@@ -5,6 +5,7 @@ import { formatXof } from "../core/money.ts";
 import { siteUrl } from "../env.ts";
 import { sendMail } from "./email.ts";
 import { queueFollowUp } from "./wa-followup.ts";
+import { releaseDiscount } from "./discount-reserve.ts";
 
 /**
  * Relance une fois, par e-mail, les personnes qui ont commencé un paiement sans le terminer ou dont le paiement a
@@ -48,6 +49,7 @@ export async function runRecovery(now = new Date()): Promise<{ sent: number }> {
       where id = ${t.id} and recovery_sent_at is null and status in ('pending', 'failed')
       returning id`;
     if (!marked.length) continue;
+    await releaseDiscount({ id: t.id }).catch(() => {});
 
     const discount = await one<{ n: number }>`
       select count(*)::int as n from proposals

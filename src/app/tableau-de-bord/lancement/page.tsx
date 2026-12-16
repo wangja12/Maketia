@@ -10,6 +10,7 @@ import { estimateCostUsd } from "@/lib/core/ai-budget.ts";
 import { formatXof } from "@/lib/core/money.ts";
 import { q } from "@/lib/db/index.ts";
 import { reviewKyc } from "../kyc-actions.ts";
+import { logSecurity } from "@/lib/services/security-log.ts";
 import { createOpenWaPairing } from "../openwa-actions.ts";
 import { openWaConfigured, publicEndpoint } from "@/lib/services/openwa.ts";
 import { validPairingCode } from "@/lib/core/openwa.ts";
@@ -32,7 +33,10 @@ export default async function Launch({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const user = (await currentUser())!;
   const me = await one<{ is_platform_owner: boolean }>`select is_platform_owner from profiles where id = ${user.id}`;
-  if (!me?.is_platform_owner) return notFound();
+  if (!me?.is_platform_owner) {
+    await logSecurity("acces_refuse", { page: "lancement" }, user.id).catch(() => {});
+    return notFound();
+  }
 
   const waReady = await openWaConfigured();
   const pairCode = sp.appairage && validPairingCode(sp.appairage) ? sp.appairage : null;

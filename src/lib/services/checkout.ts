@@ -1,3 +1,4 @@
+import { releaseDiscount } from "./discount-reserve.ts";
 import "server-only";
 import { q } from "../db/index.ts";
 import { siteUrl } from "../env.ts";
@@ -61,6 +62,7 @@ export async function openPayment(
   } catch (e) {
     console.error(`[checkout] ${plan.provider}`, e);
     await q`update orders set status = 'failed' where reference = ${o.reference}`;
+    await releaseDiscount({ reference: o.reference }).catch(() => {});
     return { error: "Le service de paiement ne répond pas. Réessaie dans un instant." };
   }
 }

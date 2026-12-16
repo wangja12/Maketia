@@ -12,6 +12,9 @@ const nextConfig = {
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      // Défense en profondeur qui ne gêne ni Next.js ni les pixels : pas d'objets, pas de <base> détourné,
+      // formulaires seulement vers ce site ou en https, pas d'intégration du site ailleurs.
+      { key: "Content-Security-Policy", value: "object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self'; upgrade-insecure-requests" },
     ];
     return [{ source: "/:path*", headers: securite }];
   },

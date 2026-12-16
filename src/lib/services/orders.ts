@@ -1,3 +1,4 @@
+import { releaseDiscount } from "./discount-reserve.ts";
 import "server-only";
 import { one, q } from "../db/index.ts";
 import { routeFor, verifyTransaction, type CreatorPaymentProfile } from "./paystack.ts";
@@ -41,6 +42,7 @@ export async function confirmPayment(reference: string): Promise<"paid" | "pendi
     }
     if (["failed", "expired", "cancelled"].includes(pay.status)) {
       await q`update orders set status = 'failed' where reference = ${reference} and status = 'pending'`;
+      await releaseDiscount({ reference }).catch(() => {});
       return "failed";
     }
     return "pending";
@@ -54,6 +56,7 @@ export async function confirmPayment(reference: string): Promise<"paid" | "pendi
   }
   if (tx.status === "failed" || tx.status === "abandoned") {
     await q`update orders set status = 'failed' where reference = ${reference} and status = 'pending'`;
+    await releaseDiscount({ reference }).catch(() => {});
     return "failed";
   }
   return "pending";

@@ -36,7 +36,7 @@ export function BuyerLogin() {
   return sent ? (
     <form onSubmit={verify} className="card buyer-login">
       <p style={{ marginTop: 0 }}>
-        Un code à 6 chiffres vient d'être envoyé à <b>{sent.masked}</b>, l'adresse de ton achat.
+        Si un achat existe, un code à 6 chiffres vient d'être envoyé à <b>{sent.masked}</b>. Pense à regarder dans les courriers indésirables.
       </p>
       <label htmlFor="code">Code reçu</label>
       <input

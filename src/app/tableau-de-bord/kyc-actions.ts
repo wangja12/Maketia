@@ -7,6 +7,7 @@ import { one, q } from "@/lib/db/index.ts";
 import { randomHex, sniffImage } from "@/lib/core/upload.ts";
 import { removeStored, storeBytes } from "@/lib/storage.ts";
 import { notifyCreator } from "@/lib/services/notify.ts";
+import { logSecurity } from "@/lib/services/security-log.ts";
 
 const MAX = 1_900_000;
 
@@ -33,12 +34,16 @@ export async function reviewKyc(fd: FormData): Promise<void> {
   const user = await currentUser();
   if (!user) return redirect("/connexion");
   const me = await one<{ is_platform_owner: boolean }>`select is_platform_owner from profiles where id = ${user.id}`;
-  if (!me?.is_platform_owner) throw new Error("Réservé à Maketia.");
+  if (!me?.is_platform_owner) {
+    await logSecurity("acces_refuse", { action: "kyc" }, user.id).catch(() => {});
+    throw new Error("Réservé à Maketia.");
+  }
   const creatorId = String(fd.get("creator_id") ?? "");
   const decision = fd.get("decision") === "approve" ? "approved" : "rejected";
   const note = String(fd.get("note") ?? "").trim().slice(0, 300) || null;
   const done = await q`update profiles set kyc_status = ${decision}, kyc_note = ${note} where id::text = ${creatorId} and kyc_status = 'pending' returning id`;
   if (done.length) {
+    await logSecurity("kyc_decision", { decision }, user.id).catch(() => {});
     await notifyCreator(
       creatorId,
       "payout",

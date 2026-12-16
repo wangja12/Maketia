@@ -808,3 +808,21 @@ begin
   end if;
 end $$
 ;
+-- Code promo réservé dès le début du paiement (compteur atomique), rendu si le paiement échoue ou est abandonné.
+alter table orders add column if not exists discount_reserved boolean not null default false
+;
+-- Révocation des sessions côté serveur (changement de mot de passe, « me déconnecter partout »).
+alter table profiles add column if not exists session_epoch integer not null default 0
+;
+-- Journal de sécurité : échecs de connexion, accès refusés aux pages réservées, décisions sensibles. Sans secret
+-- ni donnée personnelle en clair. Les lignes ne sont jamais modifiées ; purge après 180 jours.
+create table if not exists security_events (
+  id bigserial primary key,
+  kind text not null,
+  actor_id uuid,
+  detail jsonb,
+  created_at timestamptz not null default now()
+)
+;
+create index if not exists security_events_kind_time on security_events (kind, created_at)
+;

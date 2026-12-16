@@ -8,7 +8,7 @@ import { WhatsAppFollowUps } from "./WhatsAppFollowUps.tsx";
 import { avatarSrc, initialOf } from "@/lib/core/avatar.ts";
 import { PasskeyAdd } from "@/components/Passkeys.tsx";
 import { deletePasskey, setDirectory } from "../kyc-actions.ts";
-import { connectPayoutAction, savePasswordAction, savePaystackKey, saveSettings } from "../actions.ts";
+import { connectPayoutAction, logoutEverywhere, savePasswordAction, savePaystackKey, saveSettings } from "../actions.ts";
 import { siteUrl } from "@/lib/env.ts";
 import { whatsappApiReady } from "@/lib/services/whatsapp-api.ts";
 
@@ -153,6 +153,13 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <label htmlFor="password2">Encore une fois</label>
         <input id="password2" name="password2" type="password" autoComplete="new-password" minLength={8} required />
         <button type="submit" style={{ marginTop: 12 }}>Enregistrer le mot de passe</button>
+        <p className="small muted" style={{ marginTop: 10 }}>Changer de mot de passe déconnecte tes autres appareils.</p>
+      </form>
+
+      <form action={logoutEverywhere} className="card">
+        <h2>Appareils connectés</h2>
+        <p className="small muted">Un téléphone perdu ou un ordinateur partagé ? Déconnecte ton compte de partout, puis reconnecte-toi ici.</p>
+        <button type="submit" className="secondary">Me déconnecter de tous les appareils</button>
       </form>
 
       <div className="card">

@@ -39,8 +39,9 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
     after_purchase: string | null;
     answers: Record<string, string> | null;
     payment_mode: string;
+    discount_reserved: boolean;
   }>`
-    select o.id, o.status, o.amount_xof, o.payment_mode, o.product_id, o.creator_id, o.buyer_email, o.buyer_name, o.bump_included, o.discount_id,
+    select o.id, o.status, o.amount_xof, o.payment_mode, o.discount_reserved, o.product_id, o.creator_id, o.buyer_email, o.buyer_name, o.bump_included, o.discount_id,
            p.title, p.type, c.commission_bps, o.kind, o.delivers_access, o.buyer_phone,
            pp.upsell_title, po.reference as parent_reference, p.after_purchase, o.answers
     from orders o
@@ -110,7 +111,8 @@ export async function fulfillOrder(reference: string, paid: { amountXof: number;
   } catch (e) {
     console.error(`[fulfill] création ${reference}`, e);
   }
-  if (order.discount_id) {
+  // Code déjà compté au début du paiement ; compté ici seulement si sa place avait été rendue (paiement arrivé en retard).
+  if (order.discount_id && !order.discount_reserved) {
     await q`update discounts set uses = uses + 1, used_at = case when kind = 'recovery' then now() else used_at end where id = ${order.discount_id}`;
   }
 

@@ -4,7 +4,8 @@ import { cleanDisplayName, fileKind, isApp, refusedName, sampleAllowed } from "@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { removeStored } from "@/lib/storage.ts";
-import { currentUser, setPassword } from "@/lib/auth/index.ts";
+import { currentUser, revokeAllSessions, setPassword } from "@/lib/auth/index.ts";
+import { logSecurity } from "@/lib/services/security-log.ts";
 import { one, q } from "@/lib/db/index.ts";
 import { parsePriceXof, requireText, normalizePhone } from "@/lib/core/validation.ts";
 import { slugify, uniqueSlug } from "@/lib/core/slug.ts";
@@ -438,4 +439,13 @@ export async function setAiHelpers(fd: FormData) {
   const tutor = fd.get("tutor") === "on";
   await q`update products set ai_seller = ${seller}, tutor = ${tutor} and type = 'course', updated_at = now() where id = ${id}`;
   revalidatePath(productPath(id));
+}
+
+/** Déconnecte le compte de tous les appareils (y compris celui-ci). */
+export async function logoutEverywhere(): Promise<void> {
+  const user = await currentUser();
+  if (!user) return redirect("/connexion");
+  await revokeAllSessions(user.id);
+  await logSecurity("deconnexion_partout", {}, user.id).catch(() => {});
+  redirect("/connexion");
 }
