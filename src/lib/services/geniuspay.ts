@@ -60,12 +60,12 @@ export async function createGeniusPayPayment(p: {
   paymentMethod?: string;
 }): Promise<{ url: string; providerRef: string }> {
   const zone = zoneForPhone(p.phone);
-  const data = await call<GeniusPayPayment>("/payments", {
+  const create = (paymentMethod: string | undefined) => call<GeniusPayPayment>("/payments", {
     method: "POST",
     body: JSON.stringify({
       amount: p.amountXof,
       currency: zone?.currency ?? "XOF",
-      ...(p.paymentMethod ? { payment_method: p.paymentMethod } : {}),
+      ...(paymentMethod ? { payment_method: paymentMethod } : {}),
       description: p.description.slice(0, 500),
       success_url: p.successUrl,
       error_url: p.errorUrl,
@@ -73,8 +73,19 @@ export async function createGeniusPayPayment(p: {
       metadata: { ...p.metadata, order_reference: p.orderReference },
     }),
   });
+  let direct = !!p.paymentMethod;
+  let data: GeniusPayPayment;
+  try {
+    data = await create(p.paymentMethod);
+  } catch (e) {
+    // Moyen refusé ou indisponible chez GeniusPay : on retombe sur sa page de choix plutôt que de bloquer l'achat.
+    if (!p.paymentMethod) throw e;
+    console.warn("[geniuspay] paiement direct refusé, page de choix utilisée", p.paymentMethod);
+    direct = false;
+    data = await create(undefined);
+  }
   // Avec un moyen choisi, GeniusPay renvoie payment_url (page de l'opérateur) ; sans, checkout_url (sa page de choix).
-  const url = p.paymentMethod ? (data.payment_url ?? data.checkout_url) : (data.checkout_url ?? data.payment_url);
+  const url = direct ? (data.payment_url ?? data.checkout_url) : (data.checkout_url ?? data.payment_url);
   if (!url) throw new Error("GeniusPay n'a pas renvoyé de page de paiement.");
   return { url, providerRef: data.reference };
 }

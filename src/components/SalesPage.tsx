@@ -4,7 +4,7 @@ import { DemoVisit, OrderFile } from "./MadeToOrder.tsx";
 import { PromoBanner } from "./PromoBanner.tsx";
 import type { Banner, CheckoutField } from "@/lib/core/selling.ts";
 import { LOGOS } from "./PaymentLogos.tsx";
-import { PAY_METHODS, payMethodLabel, type PayMethodId } from "@/lib/core/pay-methods.ts";
+import { PAY_METHODS, needsPhone, payMethodLabel, type PayMethodId } from "@/lib/core/pay-methods.ts";
 import { ExitOffer, type ExitOfferData } from "./ExitOffer.tsx";
 import { AiChat } from "./AiChat.tsx";
 import { AdPixels, adContextForCheckout, adTrack } from "./AdPixels.tsx";
@@ -257,8 +257,9 @@ function Checkout(props: {
       <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
       <label htmlFor="email">Ton e-mail (ton accès y sera envoyé)</label>
       <input id="email" type="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-      <label htmlFor="phone">Ton numéro (facultatif)</label>
-      <input id="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="07 07 00 00 00" pattern="[0-9 +().-]{8,20}" title="Numéro de 8 à 20 chiffres, par exemple 07 07 00 00 00" />
+      <PayMethodPicker value={method} onChange={setMethod} />
+      <label htmlFor="phone">{needsPhone(method) ? `Ton numéro ${payMethodLabel(method)}` : "Ton numéro (facultatif)"}</label>
+      <input id="phone" type="tel" inputMode="tel" required={needsPhone(method)} value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="07 07 00 00 00" pattern="[0-9 +().-]{8,20}" title="Numéro de 8 à 20 chiffres, par exemple 07 07 00 00 00" />
       {product.whatsappOptIn && (
         <p className="pg-optin small">
           {product.whatsappOptIn.from} peut t'écrire sur WhatsApp à ce numéro au sujet de cette commande (2 messages au plus). Réponds STOP pour arrêter.
@@ -275,7 +276,6 @@ function Checkout(props: {
       )}
       <PromoField productId={product.id} code={code} setCode={setCode} applied={applied} setApplied={setApplied} />
       {(product.bump || applied) && <OrderRecap price={product.priceXof} bump={bump && product.bump ? product.bump : null} percent={applied?.percent ?? 0} />}
-      <PayMethodPicker value={method} onChange={setMethod} />
       <button className="pg-btn pg-btn-lg" type="submit" disabled={busy || props.disabled || soldOut}>
         {busy ? (method ? `Ouverture de ${payMethodLabel(method)}…` : "Redirection vers le paiement…") : props.cta}
       </button>
@@ -305,7 +305,7 @@ function PayMethodPicker({ value, onChange }: { value: PayMethodId | null; onCha
           </label>
         ))}
       </div>
-      <p className="small muted pg-methods-note">Tu confirmes ensuite le paiement chez ton opérateur.</p>
+      <p className="small muted pg-methods-note">Tu valides ensuite le paiement chez Wave, ton opérateur ou ta banque.</p>
     </fieldset>
   );
 }

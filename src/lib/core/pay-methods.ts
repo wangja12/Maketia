@@ -6,8 +6,7 @@ export const PAY_METHODS = [
   { id: "wave", label: "Wave", geniusPay: "wave" },
   { id: "orange", label: "Orange Money", geniusPay: "orange_money" },
   { id: "mtn", label: "MTN MoMo", geniusPay: "mtn_money" },
-  // Moov ne figure pas parmi les valeurs de payment_method documentées : l'acheteur passe par la page de choix de GeniusPay.
-  { id: "moov", label: "Moov Money", geniusPay: null },
+  { id: "moov", label: "Moov Money", geniusPay: "moov_money" },
   { id: "card", label: "Carte bancaire", geniusPay: "card" },
 ] as const;
 
@@ -20,6 +19,11 @@ export function parsePayMethod(v: unknown): PayMethodId | null {
 
 export function geniusPayMethod(id: PayMethodId | null): string | undefined {
   return (id && PAY_METHODS.find((m) => m.id === id)?.geniusPay) || undefined;
+}
+
+/** Orange, MTN et Moov demandent le numéro du payeur : le champ téléphone devient obligatoire. */
+export function needsPhone(id: PayMethodId | null): boolean {
+  return id === "orange" || id === "mtn" || id === "moov";
 }
 
 export function payMethodLabel(id: PayMethodId | null): string | null {
