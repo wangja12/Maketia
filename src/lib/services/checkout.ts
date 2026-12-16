@@ -6,6 +6,7 @@ import { initializeTransaction, PaymentNotAllowed, routeFor, type PaymentRoute }
 import { createGeniusPayPayment } from "./geniuspay.ts";
 import { activeProvider, geniusPayAllowedFor } from "./payments.ts";
 import { creatorPaymentProfile } from "./orders.ts";
+import { geniusPayMethod, type PayMethodId } from "../core/pay-methods.ts";
 
 export type PaymentPlan =
   | { ok: true; provider: "geniuspay" | "paystack"; paymentMode: string; route: PaymentRoute | null }
@@ -32,7 +33,7 @@ export async function planPayment(creatorId: string, amountXof: number): Promise
 /** Ouvre la page de paiement pour une commande déjà enregistrée. Renvoie l'adresse où envoyer l'acheteur. */
 export async function openPayment(
   plan: Extract<PaymentPlan, { ok: true }>,
-  o: { reference: string; amountXof: number; email: string; name: string | null; phone: string | null; description: string; metadata: Record<string, unknown> },
+  o: { reference: string; amountXof: number; email: string; name: string | null; phone: string | null; description: string; metadata: Record<string, unknown>; method?: PayMethodId | null },
 ): Promise<{ url: string } | { error: string }> {
   const back = `${siteUrl()}/merci/${o.reference}`;
   try {
@@ -47,6 +48,7 @@ export async function openPayment(
         successUrl: back,
         errorUrl: back,
         metadata: o.metadata,
+        paymentMethod: geniusPayMethod(o.method ?? null),
       });
       await q`update orders set provider_ref = ${pay.providerRef} where reference = ${o.reference}`;
       return { url: pay.url };

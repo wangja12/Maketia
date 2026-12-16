@@ -15,6 +15,7 @@ import { checkAnswers, effectivePrice, parseCheckoutFields } from "@/lib/core/se
 import { verifyToken } from "@/lib/core/tokens.ts";
 import { env } from "@/lib/env.ts";
 import { zoneForPhone, zoneOpen } from "@/lib/core/currency-zone.ts";
+import { parsePayMethod } from "@/lib/core/pay-methods.ts";
 
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
@@ -135,6 +136,7 @@ export async function POST(req: Request) {
     phone,
     description: product.title,
     metadata: { product_id: product.id, bump },
+    method: parsePayMethod(body.method),
   });
   return "url" in opened ? json({ url: opened.url, reference }) : fail(opened.error, 502);
 }

@@ -3,7 +3,8 @@ import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile.tsx";
 import { DemoVisit, OrderFile } from "./MadeToOrder.tsx";
 import { PromoBanner } from "./PromoBanner.tsx";
 import type { Banner, CheckoutField } from "@/lib/core/selling.ts";
-import { PaymentLogos } from "./PaymentLogos.tsx";
+import { LOGOS } from "./PaymentLogos.tsx";
+import { PAY_METHODS, payMethodLabel, type PayMethodId } from "@/lib/core/pay-methods.ts";
 import { ExitOffer, type ExitOfferData } from "./ExitOffer.tsx";
 import { AiChat } from "./AiChat.tsx";
 import { AdPixels, adContextForCheckout, adTrack } from "./AdPixels.tsx";
@@ -163,6 +164,7 @@ function Checkout(props: {
   const [bump, setBump] = useState(false);
   const [hp, setHp] = useState("");
   const [captcha, setCaptcha] = useState("");
+  const [method, setMethod] = useState<PayMethodId | null>(null);
   const [busy, setBusy] = useState(false);
   const shownAt = useRef(0);
   useEffect(() => {
@@ -206,6 +208,7 @@ function Checkout(props: {
         answers,
         site_web: hp,
         turnstile: captcha,
+        method,
         elapsedMs: Date.now() - shownAt.current,
         ads: adContextForCheckout(),
       }),
@@ -272,10 +275,38 @@ function Checkout(props: {
       )}
       <PromoField productId={product.id} code={code} setCode={setCode} applied={applied} setApplied={setApplied} />
       {(product.bump || applied) && <OrderRecap price={product.priceXof} bump={bump && product.bump ? product.bump : null} percent={applied?.percent ?? 0} />}
-      <button className="pg-btn pg-btn-lg" type="submit" disabled={busy || props.disabled || soldOut}>{busy ? "Redirection vers le paiement…" : props.cta}</button>
-      <PaymentLogos />
+      <PayMethodPicker value={method} onChange={setMethod} />
+      <button className="pg-btn pg-btn-lg" type="submit" disabled={busy || props.disabled || soldOut}>
+        {busy ? (method ? `Ouverture de ${payMethodLabel(method)}…` : "Redirection vers le paiement…") : props.cta}
+      </button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
+  );
+}
+
+/** Choix du moyen de paiement sur la page Maketia : l'acheteur arrive ensuite directement chez son opérateur. */
+function PayMethodPicker({ value, onChange }: { value: PayMethodId | null; onChange: (m: PayMethodId) => void }) {
+  const logo = (name: string) => LOGOS.find((l) => l.name === name);
+  const logosFor: Record<PayMethodId, string[]> = { wave: ["Wave"], orange: ["Orange Money"], mtn: ["MTN MoMo"], moov: ["Moov Money"], card: ["Visa", "Mastercard"] };
+  return (
+    <fieldset className="pg-methods">
+      <legend>Payer avec</legend>
+      <div className="pg-methods-grid">
+        {PAY_METHODS.map((m) => (
+          <label key={m.id} className={`pg-method${value === m.id ? " is-on" : ""}`}>
+            <input type="radio" name="pay-method" value={m.id} checked={value === m.id} onChange={() => onChange(m.id)} />
+            <span className="pg-method-logos" aria-hidden>
+              {logosFor[m.id].map((n) => {
+                const l = logo(n);
+                return l?.src ? <img key={n} src={l.src} alt="" height={18} style={l.bg ? { background: l.bg, borderRadius: 3, padding: "0 2px" } : undefined} /> : null;
+              })}
+            </span>
+            <span className="pg-method-name">{m.label}</span>
+          </label>
+        ))}
+      </div>
+      <p className="small muted pg-methods-note">Tu confirmes ensuite le paiement chez ton opérateur.</p>
+    </fieldset>
   );
 }
 

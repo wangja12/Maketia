@@ -1,5 +1,5 @@
 /** Logos des moyens de paiement acceptés (fichiers dans public/logos/paiement). */
-const LOGOS: { name: string; src?: string; w: number; bg?: string }[] = [
+export const LOGOS: { name: string; src?: string; w: number; bg?: string }[] = [
   { name: "Wave", src: "/logos/paiement/wave.png", w: 26 },
   { name: "Orange Money", src: "/logos/paiement/orange-money.svg", w: 90 },
   { name: "MTN MoMo", src: "/logos/paiement/mtn.svg", w: 44, bg: "#ffcb05" },

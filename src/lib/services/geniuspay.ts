@@ -56,6 +56,8 @@ export async function createGeniusPayPayment(p: {
   successUrl: string;
   errorUrl: string;
   metadata: Record<string, unknown>;
+  /** Code GeniusPay du moyen choisi sur Maketia (wave, orange_money…) : l'acheteur saute la page de choix de GeniusPay. */
+  paymentMethod?: string;
 }): Promise<{ url: string; providerRef: string }> {
   const zone = zoneForPhone(p.phone);
   const data = await call<GeniusPayPayment>("/payments", {
@@ -63,6 +65,7 @@ export async function createGeniusPayPayment(p: {
     body: JSON.stringify({
       amount: p.amountXof,
       currency: zone?.currency ?? "XOF",
+      ...(p.paymentMethod ? { payment_method: p.paymentMethod } : {}),
       description: p.description.slice(0, 500),
       success_url: p.successUrl,
       error_url: p.errorUrl,
@@ -70,7 +73,8 @@ export async function createGeniusPayPayment(p: {
       metadata: { ...p.metadata, order_reference: p.orderReference },
     }),
   });
-  const url = data.checkout_url ?? data.payment_url;
+  // Avec un moyen choisi, GeniusPay renvoie payment_url (page de l'opérateur) ; sans, checkout_url (sa page de choix).
+  const url = p.paymentMethod ? (data.payment_url ?? data.checkout_url) : (data.checkout_url ?? data.payment_url);
   if (!url) throw new Error("GeniusPay n'a pas renvoyé de page de paiement.");
   return { url, providerRef: data.reference };
 }
