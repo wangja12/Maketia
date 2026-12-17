@@ -10,6 +10,7 @@ import { estimateCostUsd } from "@/lib/core/ai-budget.ts";
 import { formatXof } from "@/lib/core/money.ts";
 import { q } from "@/lib/db/index.ts";
 import { reviewKyc } from "../kyc-actions.ts";
+import { markPayoutSent } from "../payout-actions.ts";
 import { logSecurity } from "@/lib/services/security-log.ts";
 import { createOpenWaPairing } from "../openwa-actions.ts";
 import { openWaConfigured, publicEndpoint } from "@/lib/services/openwa.ts";
@@ -50,6 +51,10 @@ export default async function Launch({ searchParams }: { searchParams: Promise<{
       select count(*)::int as actions, coalesce(sum(input_tokens), 0)::int as input, coalesce(sum(output_tokens), 0)::int as output,
              count(distinct creator_id)::int as creators from ai_usage where created_at >= date_trunc('month', now())`,
   ]);
+  const withdrawals = await q<{ id: string; amount_xof: number; mobile: string; operator: string; created_at: Date | string; email: string; payout_name: string | null }>`
+    select w.id, w.amount_xof, w.mobile, w.operator, w.created_at, p.email, p.payout_name
+    from payouts w join profiles p on p.id = w.creator_id
+    where w.status in ('queued','manual') order by w.created_at limit 30`;
   const kyc = await q<{ id: string; email: string; payout_name: string | null; payout_phone: string | null; kyc_submitted_at: Date | string }>`
     select id, email, payout_name, payout_phone, kyc_submitted_at from profiles where kyc_status = 'pending' order by kyc_submitted_at limit 30`;
   // Droits du rôle avec lequel l'app se connecte à la base (lecture seule).
@@ -141,6 +146,28 @@ export default async function Launch({ searchParams }: { searchParams: Promise<{
           <Item ok={true} title="Identité vérifiée avant le premier versement" text="Aucun versement ne part vers un vendeur dont la pièce n'est pas validée ici." />
         </ul>
       </section>
+
+      {withdrawals.length > 0 && (
+        <section className="ds-block">
+          <h2>Retraits à verser</h2>
+          <ul className="ds-list">
+            {withdrawals.map((w) => (
+              <li key={w.id} className="ds-row ds-row-static">
+                <span className="ds-row-main">
+                  <b>{formatXof(w.amount_xof)} · {w.payout_name ?? w.email}</b>
+                  <span className="small muted">{w.operator} {w.mobile} · demandé le {new Date(w.created_at).toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "Africa/Abidjan" })}</span>
+                  <form action={markPayoutSent} className="ds-inline-form" style={{ marginTop: 8 }}>
+                    <input type="hidden" name="id" value={w.id} />
+                    <input name="ref" required maxLength={80} placeholder="Référence du transfert" aria-label="Référence du transfert" />
+                    <button type="submit">Marquer comme versé</button>
+                  </form>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="small muted">Envoie le montant depuis ton compte de paiement, puis note la référence de l'opérateur : le créateur est prévenu.</p>
+        </section>
+      )}
 
       {kyc.length > 0 && (
         <section className="ds-block">
