@@ -10,7 +10,7 @@ export default async function More() {
   const p = await one<{ shop_slug: string | null; is_platform_owner: boolean }>`select shop_slug, is_platform_owner from profiles where id = ${user.id}`;
   const items = [
     { href: "/tableau-de-bord/reglages", icon: FaWallet, title: "Recevoir mes gains", text: "Ton numéro Mobile Money." },
-    { href: "/tableau-de-bord/releve", icon: FaFileInvoiceDollar, title: "Relevés de revenus", text: "Un relevé vérifiable de tes ventes, pour une banque ou le fisc." },
+    { href: "/tableau-de-bord/releve", icon: FaFileInvoiceDollar, title: "Gains et relevés", text: "Ton solde, tes retraits et un relevé vérifiable de tes ventes." },
     { href: "/tableau-de-bord/affiliation", icon: FaHandshake, title: "Affiliation", text: "Vendre les produits des autres, ou les faire vendre." },
     { href: p?.shop_slug ? `/boutique/${p.shop_slug}` : "/tableau-de-bord/reglages", icon: FaStore, title: p?.shop_slug ? "Voir ma boutique" : "Créer ma boutique", text: "Tous tes produits sur une page." },
     { href: "/tableau-de-bord/reglages#ia", icon: FaRobot, title: "Ton IA", text: "Brancher Claude ou ChatGPT à ton compte." },

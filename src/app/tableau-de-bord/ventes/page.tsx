@@ -27,7 +27,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
       <div className="ds-chips">
         {[7, 30, 90].map((d) => <a key={d} href={`?periode=${d}`} className={days === d ? "on" : undefined}>{d} jours</a>)}
         <a href={`/tableau-de-bord/ventes/export?annee=${new Date().getUTCFullYear()}`}>Exporter l'année (Excel)</a>
-        <a href="/tableau-de-bord/releve">Relevé vérifiable</a>
+        <a href="/tableau-de-bord/releve">Gains et retraits</a>
       </div>
       <div className="ds-stats ds-stats-3">
         <div className="ds-stat"><span>Ventes</span><b>{rows.length}</b></div>
