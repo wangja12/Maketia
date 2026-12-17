@@ -6,6 +6,8 @@ import { parseCreation, parsePersonalization } from "@/lib/core/made-to-order.ts
 import { bannerFor, effectivePrice, parseCheckoutFields, salesCountLabel, spotsLeft, type CountDisplay } from "@/lib/core/selling.ts";
 import { openWaConfigured } from "@/lib/services/openwa.ts";
 import { SalesPage, type PublicProduct, type PublicVariant } from "@/components/SalesPage.tsx";
+import { payMethodsFor } from "@/lib/core/pay-methods.ts";
+import { activeProvider } from "@/lib/services/payments.ts";
 import { pageExtras } from "@/lib/services/page-extras.ts";
 import { exitOfferFor } from "@/lib/services/affiliation.ts";
 import { creatorAdIds } from "@/lib/services/ads.ts";
@@ -131,6 +133,7 @@ export default async function PublicProductPage({
       ? { whatsappHref: waPhone(product.creator_whatsapp) ? waLink(`Bonjour, j'ai une question sur « ${product.title} » : `, product.creator_whatsapp) : null }
       : null,
     whatsappOptIn: product.wa_ready && (await openWaConfigured()) ? { from: product.creator_name || "le créateur" } : null,
+    payMethods: payMethodsFor(activeProvider()),
   };
   // Offre de départ (choix du créateur) : seulement sur la page en ligne, jamais en aperçu.
   let exitOffer = null;

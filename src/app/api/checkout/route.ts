@@ -15,7 +15,7 @@ import { checkAnswers, effectivePrice, parseCheckoutFields } from "@/lib/core/se
 import { verifyToken } from "@/lib/core/tokens.ts";
 import { env } from "@/lib/env.ts";
 import { zoneForPhone, zoneOpen } from "@/lib/core/currency-zone.ts";
-import { needsPhone, parsePayMethod } from "@/lib/core/pay-methods.ts";
+import { jekoMethod, needsPhone, parsePayMethod } from "@/lib/core/pay-methods.ts";
 
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
@@ -93,6 +93,11 @@ export async function POST(req: Request) {
     return fail(plan.error, plan.status);
   }
   const { provider, paymentMode } = plan;
+  // Jèko demande le moyen à l'avance et ne prend pas la carte : on le dit avant de créer la commande.
+  if (provider === "jeko" && !jekoMethod(parsePayMethod(body.method))) {
+    if (discountId) await giveBackDiscount(discountId);
+    return fail("Choisis Wave, Orange Money, MTN ou Moov pour payer.");
+  }
 
   // Affilié : dernier lien cliqué sur ce produit (cookie posé par /a/<code>), part figée au moment de la commande.
   const aff = await attributionFor(req.headers.get("cookie"), product.id, product.creator_id, email);

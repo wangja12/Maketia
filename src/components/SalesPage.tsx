@@ -47,6 +47,8 @@ export interface PublicProduct extends RenderProduct {
   fields?: CheckoutField[];
   /** Le créateur a relié son numéro WhatsApp pour suivre ses commandes : on prévient l'acheteur sous le champ numéro. */
   whatsappOptIn?: { from: string } | null;
+  /** Moyens proposés selon le prestataire actif (Jèko ne prend pas la carte). Absent : tous. */
+  payMethods?: PayMethodId[];
 }
 
 function visitorId(): string {
@@ -257,7 +259,7 @@ function Checkout(props: {
       <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
       <label htmlFor="email">Ton e-mail (ton accès y sera envoyé)</label>
       <input id="email" type="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-      <PayMethodPicker value={method} onChange={setMethod} />
+      <PayMethodPicker value={method} onChange={setMethod} allowed={product.payMethods} />
       <label htmlFor="phone">{needsPhone(method) ? `Ton numéro ${payMethodLabel(method)}` : "Ton numéro (facultatif)"}</label>
       <input id="phone" type="tel" inputMode="tel" required={needsPhone(method)} value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="07 07 00 00 00" pattern="[0-9 +().-]{8,20}" title="Numéro de 8 à 20 chiffres, par exemple 07 07 00 00 00" />
       {product.whatsappOptIn && (
@@ -285,14 +287,14 @@ function Checkout(props: {
 }
 
 /** Choix du moyen de paiement sur la page Maketia : l'acheteur arrive ensuite directement chez son opérateur. */
-function PayMethodPicker({ value, onChange }: { value: PayMethodId | null; onChange: (m: PayMethodId) => void }) {
+function PayMethodPicker({ value, onChange, allowed }: { value: PayMethodId | null; onChange: (m: PayMethodId) => void; allowed?: PayMethodId[] }) {
   const logo = (name: string) => LOGOS.find((l) => l.name === name);
   const logosFor: Record<PayMethodId, string[]> = { wave: ["Wave"], orange: ["Orange Money"], mtn: ["MTN MoMo"], moov: ["Moov Money"], card: ["Visa", "Mastercard"] };
   return (
     <fieldset className="pg-methods">
       <legend>Payer avec</legend>
       <div className="pg-methods-grid">
-        {PAY_METHODS.map((m) => (
+        {PAY_METHODS.filter((m) => !allowed || allowed.includes(m.id)).map((m) => (
           <label key={m.id} className={`pg-method${value === m.id ? " is-on" : ""}`}>
             <input type="radio" name="pay-method" value={m.id} checked={value === m.id} onChange={() => onChange(m.id)} />
             <span className="pg-method-logos" aria-hidden>

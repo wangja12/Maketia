@@ -5,6 +5,7 @@ import { routeFor, verifyTransaction, type CreatorPaymentProfile } from "./payst
 import { fromPaystackAmount } from "../core/money.ts";
 import { fulfillOrder } from "./fulfillment.ts";
 import { getGeniusPayPayment } from "./geniuspay.ts";
+import { getJekoPayment, jekoPaidXof } from "./jeko.ts";
 
 export async function creatorPaymentProfile(creatorId: string): Promise<CreatorPaymentProfile | null> {
   return one<CreatorPaymentProfile>`
@@ -41,6 +42,28 @@ export async function confirmPayment(reference: string): Promise<"paid" | "pendi
       return r === "done" || r === "already" ? "paid" : "failed";
     }
     if (["failed", "expired", "cancelled"].includes(pay.status)) {
+      await q`update orders set status = 'failed' where reference = ${reference} and status = 'pending'`;
+      await releaseDiscount({ reference }).catch(() => {});
+      return "failed";
+    }
+    return "pending";
+  }
+
+  if (order.payment_provider === "jeko") {
+    if (!order.provider_ref) return "pending";
+    const pay = await getJekoPayment(order.provider_ref);
+    const ownOrder = !pay.reference || pay.reference === reference;
+    const currency = pay.transaction?.currency ?? pay.currency ?? "XOF";
+    if (ownOrder && pay.status === "success" && currency === "XOF") {
+      const paid = jekoPaidXof(pay);
+      if (paid == null) {
+        console.warn("[jeko] montant absent de la réponse, commande laissée en attente", reference);
+        return "pending";
+      }
+      const r = await fulfillOrder(reference, { amountXof: paid, channel: pay.paymentMethod ?? null });
+      return r === "done" || r === "already" ? "paid" : "failed";
+    }
+    if (pay.status === "error") {
       await q`update orders set status = 'failed' where reference = ${reference} and status = 'pending'`;
       await releaseDiscount({ reference }).catch(() => {});
       return "failed";

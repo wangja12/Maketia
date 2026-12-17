@@ -4,12 +4,13 @@ import { q } from "../db/index.ts";
 import { siteUrl } from "../env.ts";
 import { initializeTransaction, PaymentNotAllowed, routeFor, type PaymentRoute } from "./paystack.ts";
 import { createGeniusPayPayment } from "./geniuspay.ts";
+import { createJekoPayment } from "./jeko.ts";
 import { activeProvider, geniusPayAllowedFor } from "./payments.ts";
 import { creatorPaymentProfile } from "./orders.ts";
-import { geniusPayMethod, type PayMethodId } from "../core/pay-methods.ts";
+import { geniusPayMethod, jekoMethod, type PayMethodId } from "../core/pay-methods.ts";
 
 export type PaymentPlan =
-  | { ok: true; provider: "geniuspay" | "paystack"; paymentMode: string; route: PaymentRoute | null }
+  | { ok: true; provider: "geniuspay" | "jeko" | "paystack"; paymentMode: string; route: PaymentRoute | null }
   | { ok: false; status: number; error: string };
 
 /** Choisit le moyen d'encaisser pour ce créateur et ce montant, avant de créer la commande. */
@@ -17,7 +18,7 @@ export async function planPayment(creatorId: string, amountXof: number): Promise
   const creator = await creatorPaymentProfile(creatorId);
   if (!creator) return { ok: false, status: 404, error: "Vendeur introuvable." };
   const provider = activeProvider();
-  if (provider === "geniuspay") {
+  if (provider === "geniuspay" || provider === "jeko") {
     if (!geniusPayAllowedFor(creator)) return { ok: false, status: 503, error: "Le paiement n'est pas encore ouvert pour ce produit." };
     return { ok: true, provider, paymentMode: "platform", route: null };
   }
@@ -49,6 +50,24 @@ export async function openPayment(
         errorUrl: back,
         metadata: o.metadata,
         paymentMethod: geniusPayMethod(o.method ?? null),
+      });
+      await q`update orders set provider_ref = ${pay.providerRef} where reference = ${o.reference}`;
+      return { url: pay.url };
+    }
+    if (plan.provider === "jeko") {
+      const method = jekoMethod(o.method ?? null);
+      if (!method) {
+        await q`update orders set status = 'failed' where reference = ${o.reference}`;
+        await releaseDiscount({ reference: o.reference }).catch(() => {});
+        return { error: "Choisis Wave, Orange Money, MTN ou Moov pour payer." };
+      }
+      const pay = await createJekoPayment({
+        amountXof: o.amountXof,
+        orderReference: o.reference,
+        phone: o.phone,
+        paymentMethod: method,
+        successUrl: back,
+        errorUrl: back,
       });
       await q`update orders set provider_ref = ${pay.providerRef} where reference = ${o.reference}`;
       return { url: pay.url };
